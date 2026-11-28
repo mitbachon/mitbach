@@ -1,0 +1,309 @@
+/**
+ * Pure layout engine: turns a Project into positioned cabinets per wall.
+ *
+ * Plan coordinates (cm): x to the right along wall A when you face it, y into the room.
+ * Every run has a frame: start point, direction (left → right as you face it) and the
+ * normal pointing into the room. Position along the run is `u`, distance from the wall `d`.
+ */
+import { CATALOG, type CabDef } from './catalog';
+import type { Cabinet, Dims, Project, Row, Wall, WallId } from './types';
+
+/** width of the filler strip next to a corner */
+export const CORNER_FILLER = 3;
+/** gaps up to this size next to a corner / tall unit are closed with a filler automatically */
+export const MAX_AUTO_FILLER = 10;
+/** how far the room walls continue past an open end of a run (visual only) */
+export const WALL_EXTENSION = 200;
+/** front overhang of the countertop over the cabinet fronts */
+export const COUNTER_OVERHANG = 2;
+/** thickness of a finishing end panel at an open end */
+export const END_PANEL = 1.8;
+
+export interface Frame {
+  sx: number; sy: number;
+  dx: number; dy: number;
+  nx: number; ny: number;
+}
+
+export const framePoint = (f: Frame, u: number, d: number): [number, number] => [
+  f.sx + f.dx * u + f.nx * d,
+  f.sy + f.dy * u + f.ny * d,
+];
+
+export interface PlacedUnit {
+  cab: Cabinet;
+  def: CabDef;
+  index: number;
+  u0: number;
+  u1: number;
+  /** bottom / top heights in cm */
+  h0: number;
+  h1: number;
+}
+
+export interface Filler { u0: number; u1: number }
+
+export type FitStatus = 'exact' | 'filled' | 'free' | 'over' | 'empty';
+
+export interface RowLayout {
+  row: Row;
+  start: number;
+  end: number;
+  /** length available for cabinets in this row (after corners and tall units) */
+  available: number;
+  used: number;
+  /** available − used (negative = overflow) */
+  free: number;
+  status: FitStatus;
+  units: PlacedUnit[];
+  fillers: Filler[];
+  /** spans blocked by tall units (upper row only) */
+  blocked: Filler[];
+}
+
+export interface WallLayout {
+  id: WallId;
+  wall: Wall;
+  frame: Frame;
+  island: boolean;
+  startCorner: boolean;
+  endCorner: boolean;
+  /** walls are drawn past open ends */
+  extStart: number;
+  extEnd: number;
+  base: RowLayout;
+  upper: RowLayout;
+  /** countertop spans along u (cm), including corner squares */
+  counter: { u0: number; u1: number; d0: number; d1: number }[];
+  /** end panels at open ends (u0..u1), base row */
+  endPanels: Filler[];
+  sinkCenters: number[];
+  warnings: string[];
+}
+
+export interface Layout {
+  walls: WallLayout[];
+  bounds: { minX: number; maxX: number; minY: number; maxY: number };
+  warnings: string[];
+}
+
+export const WALL_NAMES: Record<WallId, string> = { A: 'קיר A', B: 'קיר B', C: 'קיר C', I: 'אי' };
+
+/** Which walls take part, in drawing order, with their frames and corners. */
+export function activeWalls(p: Project): { id: WallId; frame: Frame; startCorner: boolean; endCorner: boolean; island: boolean }[] {
+  const { shape, galley, island } = p.room;
+  const A = p.walls.A.length;
+  const out: { id: WallId; frame: Frame; startCorner: boolean; endCorner: boolean; island: boolean }[] = [];
+  if (shape === 'U') out.push({ id: 'C', frame: { sx: 0, sy: p.walls.C.length, dx: 0, dy: -1, nx: 1, ny: 0 }, startCorner: false, endCorner: true, island: false });
+  out.push({
+    id: 'A', frame: { sx: 0, sy: 0, dx: 1, dy: 0, nx: 0, ny: 1 },
+    startCorner: shape === 'U', endCorner: shape === 'L' || shape === 'U', island: false,
+  });
+  if (shape === 'L' || shape === 'U') out.push({ id: 'B', frame: { sx: A, sy: 0, dx: 0, dy: 1, nx: -1, ny: 0 }, startCorner: true, endCorner: false, island: false });
+  if (shape === 'parallel') out.push({ id: 'B', frame: { sx: p.walls.B.length, sy: galley, dx: -1, dy: 0, nx: 0, ny: -1 }, startCorner: false, endCorner: false, island: false });
+  if (island.enabled && shape !== 'parallel') {
+    const len = p.walls.I.length;
+    const yb = p.dims.baseDepth + island.gap + p.dims.baseDepth;
+    out.push({ id: 'I', frame: { sx: A / 2 + len / 2, sy: yb, dx: -1, dy: 0, nx: 0, ny: -1 }, startCorner: false, endCorner: false, island: true });
+  }
+  return out;
+}
+
+export function unitHeights(def: CabDef, c: Cabinet, dims: Dims): [number, number] {
+  if (def.tall) return [0, clamp(c.h ?? dims.upperTop, 120, 300)];
+  if (def.row === 'base') return [dims.plinth, dims.counterTop - dims.counterThick];
+  const def0 = def.shortUpper ? dims.shortHeight : dims.upperTop - dims.upperBottom;
+  const hh = clamp(c.h ?? def0, 15, dims.upperTop - 20);
+  return [dims.upperTop - hh, dims.upperTop];
+}
+
+export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+function overlap(a0: number, a1: number, b0: number, b1: number) {
+  return Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+}
+
+function status(free: number, hasUnits: boolean, fillers: Filler[]): FitStatus {
+  if (!hasUnits) return 'empty';
+  if (free < -0.05) return 'over';
+  if (Math.abs(free) <= 0.05) return 'exact';
+  const filled = fillers.reduce((s, f) => s + f.u1 - f.u0, 0);
+  if (Math.abs(free - filled) <= 0.05) return 'filled';
+  return 'free';
+}
+
+export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: boolean, endCorner: boolean, island: boolean): WallLayout {
+  const wall = p.walls[id];
+  const d = p.dims;
+  const L = wall.length;
+  const warnings: string[] = [];
+
+  // ---------------------------------------------------------------- base row
+  const bStart = startCorner ? d.baseDepth + CORNER_FILLER : 0;
+  const bEnd = endCorner ? L - d.baseDepth - CORNER_FILLER : L;
+  let u = bStart;
+  const baseUnits: PlacedUnit[] = wall.base.map((cab, index) => {
+    const def = CATALOG[cab.type];
+    const [h0, h1] = unitHeights(def, cab, d);
+    const pu = { cab, def, index, u0: u, u1: u + cab.w, h0, h1 };
+    u += cab.w;
+    return pu;
+  });
+  const baseUsed = wall.base.reduce((s, c) => s + c.w, 0);
+  const baseAvail = bEnd - bStart;
+  const baseFree = r1(baseAvail - baseUsed);
+  const baseFillers: Filler[] = [];
+  const lastEnd = baseUnits.length ? baseUnits[baseUnits.length - 1].u1 : bStart;
+  if (baseFree > 0.05 && baseFree <= MAX_AUTO_FILLER && endCorner) baseFillers.push({ u0: lastEnd, u1: bEnd });
+  else if (baseFree > 0.05 && baseFree <= MAX_AUTO_FILLER && startCorner && !endCorner && baseUnits.length) {
+    // close the corner side: shift the row towards the open end
+    for (const pu of baseUnits) { pu.u0 += baseFree; pu.u1 += baseFree; }
+    baseFillers.push({ u0: bStart, u1: bStart + baseFree });
+  }
+  const base: RowLayout = {
+    row: 'base', start: bStart, end: bEnd, available: baseAvail, used: r1(baseUsed), free: baseFree,
+    status: 'free', units: baseUnits, fillers: baseFillers, blocked: [],
+  };
+  base.status = status(baseFree, baseUnits.length > 0, baseFillers);
+
+  // ---------------------------------------------------------------- upper row
+  const uStart = startCorner ? d.upperDepth + CORNER_FILLER : 0;
+  const uEnd = endCorner ? L - d.upperDepth - CORNER_FILLER : L;
+  const blocked = baseUnits.filter((b) => b.def.tall).map((b) => ({ u0: b.u0, u1: b.u1 }));
+  const upperCabs = island ? [] : wall.upper;
+  let uu = uStart;
+  const upperUnits: PlacedUnit[] = upperCabs.map((cab, index) => {
+    const def = CATALOG[cab.type];
+    const [h0, h1] = unitHeights(def, cab, d);
+    // skip over tall units
+    for (let guard = 0; guard < 10; guard++) {
+      const hit = blocked.find((b) => overlap(uu, uu + cab.w, b.u0, b.u1) > 0.01);
+      if (!hit) break;
+      uu = hit.u1;
+    }
+    const pu = { cab, def, index, u0: uu, u1: uu + cab.w, h0, h1 };
+    uu += cab.w;
+    return pu;
+  });
+  const blockedLen = blocked.reduce((s, b) => s + overlap(uStart, uEnd, b.u0, b.u1), 0);
+  const upAvail = uEnd - uStart - blockedLen;
+  const upUsed = upperCabs.reduce((s, c) => s + c.w, 0);
+  let upFree = r1(upAvail - upUsed);
+  const upFillers: Filler[] = [];
+  // the last unit running past the end of the row also counts as overflow
+  const upLast = upperUnits.length ? upperUnits[upperUnits.length - 1].u1 : uStart;
+  if (upLast > uEnd + 0.05 && upFree >= 0) upFree = r1(uEnd - upLast);
+  if (upperUnits.length) {
+    // gaps between consecutive things (start, units, tall spans, end) that touch a corner or tall unit
+    const solids = [
+      ...upperUnits.map((x) => ({ u0: x.u0, u1: x.u1, kind: 'unit' })),
+      ...blocked.map((b) => ({ u0: b.u0, u1: b.u1, kind: 'tall' })),
+    ].sort((a, b) => a.u0 - b.u0);
+    const edges = [{ u0: uStart - 1, u1: uStart, kind: startCorner ? 'corner' : 'open' }, ...solids, { u0: uEnd, u1: uEnd + 1, kind: endCorner ? 'corner' : 'open' }];
+    for (let i = 0; i < edges.length - 1; i++) {
+      const a = edges[i], b = edges[i + 1];
+      const g = b.u0 - a.u1;
+      if (g > 0.05 && g <= MAX_AUTO_FILLER && a.u1 >= uStart - 0.01 && b.u0 <= uEnd + 0.01) {
+        const touchesFixed = ['corner', 'tall'].includes(a.kind) || ['corner', 'tall'].includes(b.kind);
+        const between = a.kind === 'unit' || b.kind === 'unit';
+        if (touchesFixed && between) upFillers.push({ u0: a.u1, u1: b.u0 });
+      }
+    }
+  }
+  const upper: RowLayout = {
+    row: 'upper', start: uStart, end: uEnd, available: r1(upAvail), used: r1(upUsed), free: upFree,
+    status: 'free', units: upperUnits, fillers: upFillers, blocked,
+  };
+  upper.status = island ? 'empty' : status(upFree, upperUnits.length > 0, upFillers);
+
+  // ---------------------------------------------------------------- countertop spans
+  const counter: WallLayout['counter'] = [];
+  const cd = d.baseDepth + COUNTER_OVERHANG;
+  const d0 = island ? -p.room.island.overhang : 0;
+  let seg: { u0: number; u1: number } | null = null;
+  const flush = () => {
+    if (!seg) return;
+    let { u0, u1 } = seg;
+    if (startCorner && u0 <= bStart + MAX_AUTO_FILLER + 0.01) u0 = cd; // meet the neighbour's counter
+    if (endCorner && u1 >= bEnd - MAX_AUTO_FILLER - 0.01) u1 = L; // this wall owns the corner square
+    if (!startCorner && Math.abs(u0) < 0.01) u0 = -END_PANEL;
+    if (!endCorner && Math.abs(u1 - L) < 0.01) u1 = L + END_PANEL;
+    counter.push({ u0, u1, d0, d1: cd });
+    seg = null;
+  };
+  const runs = [...baseUnits.map((b) => ({ u0: b.u0, u1: b.u1, tall: !!b.def.tall })), ...baseFillers.map((f) => ({ ...f, tall: false }))].sort((a, b) => a.u0 - b.u0);
+  for (const r of runs) {
+    if (r.tall) { flush(); continue; }
+    if (seg && Math.abs(r.u0 - seg.u1) < 0.05) seg.u1 = r.u1;
+    else { flush(); seg = { u0: r.u0, u1: r.u1 }; }
+  }
+  flush();
+  if (island) {
+    // finish the island counter past the end panels
+    for (const c of counter) { c.u0 = Math.min(c.u0, -END_PANEL); c.u1 = Math.max(c.u1, L + END_PANEL); }
+  }
+
+  // ---------------------------------------------------------------- end panels at open ends
+  const endPanels: Filler[] = [];
+  if (baseUnits.length) {
+    const first = baseUnits[0], last = baseUnits[baseUnits.length - 1];
+    if (!startCorner && !first.def.tall) endPanels.push({ u0: first.u0 - END_PANEL, u1: first.u0 });
+    if (!endCorner && !last.def.tall) endPanels.push({ u0: last.u1, u1: last.u1 + END_PANEL });
+  }
+
+  // ---------------------------------------------------------------- warnings
+  const wn = WALL_NAMES[id];
+  if (base.status === 'over') warnings.push(`${wn}: הארונות התחתונים חורגים ב־${-baseFree} ס״מ`);
+  if (upper.status === 'over') warnings.push(`${wn}: הארונות העליונים חורגים ב־${-upFree} ס״מ`);
+  for (const o of island ? [] : wall.openings) {
+    const oTop = o.sill + o.height;
+    const label = o.kind === 'window' ? 'חלון' : 'דלת';
+    for (const pu of upperUnits) {
+      if (pu.def.empty) continue;
+      if (overlap(pu.u0, pu.u1, o.offset, o.offset + o.width) > 0.5 && overlap(pu.h0, pu.h1, o.sill, oTop) > 0.5)
+        warnings.push(`${wn}: ארון עליון ${pu.index + 1} מסתיר ${label}`);
+    }
+    for (const pu of baseUnits) {
+      if (overlap(pu.u0, pu.u1, o.offset, o.offset + o.width) > 0.5 && overlap(pu.h0, Math.max(pu.h1, d.counterTop), o.sill, oTop) > 0.5)
+        warnings.push(`${wn}: ארון ${pu.index + 1} (${pu.def.name}) חוסם ${label}`);
+    }
+  }
+  for (const pu of baseUnits) if (pu.def.tall && pu.h1 > p.room.ceiling) warnings.push(`${wn}: ${pu.def.name} גבוה מהתקרה`);
+
+  const sinkCenters = baseUnits.filter((b) => b.def.sink).map((b) => r1((b.u0 + b.u1) / 2));
+
+  return {
+    id, wall, frame, island, startCorner, endCorner,
+    extStart: startCorner || island ? 0 : WALL_EXTENSION,
+    extEnd: endCorner || island ? 0 : WALL_EXTENSION,
+    base, upper, counter, endPanels, sinkCenters, warnings,
+  };
+}
+
+export function computeLayout(p: Project): Layout {
+  const walls = activeWalls(p).map((w) => computeWall(p, w.id, w.frame, w.startCorner, w.endCorner, w.island));
+  const xs: number[] = [], ys: number[] = [];
+  for (const w of walls) {
+    for (const [u, dd] of [[-w.extStart, 0], [w.wall.length + w.extEnd, 0], [0, p.dims.baseDepth], [w.wall.length, p.dims.baseDepth], [0, -(w.island ? p.room.island.overhang : 0)]] as const) {
+      const [x, y] = framePoint(w.frame, u, dd);
+      xs.push(x); ys.push(y);
+    }
+  }
+  return {
+    walls,
+    bounds: { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) },
+    warnings: walls.flatMap((w) => w.warnings),
+  };
+}
+
+export function fitText(r: RowLayout): { cls: 'ok' | 'more' | 'bad' | 'mute'; text: string } {
+  if (r.status === 'empty') return { cls: 'mute', text: 'אין ארונות' };
+  if (r.status === 'over') return { cls: 'bad', text: `חורג ב־${fmt(-r.free)} ס״מ` };
+  if (r.status === 'exact') return { cls: 'ok', text: 'מתאים בדיוק' };
+  if (r.status === 'filled') return { cls: 'ok', text: `מתאים, עם מילוי ${fmt(r.free)} ס״מ` };
+  return { cls: 'more', text: `נשארו ${fmt(r.free)} ס״מ` };
+}
+
+export const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
+

@@ -1,0 +1,318 @@
+import { create } from 'zustand';
+import { CATALOG } from './model/catalog';
+import { blankProject, cab, sampleProject, uid } from './model/defaults';
+import { normalizeProject } from './model/normalize';
+import { readShareHash } from './model/share';
+import type { Cabinet, CabType, Opening, Project, Row, Selection, Shape, WallId } from './model/types';
+import { storage, type ProjectMeta } from './lib/storage';
+
+export type View = '3d' | 'plan' | 'elev';
+export type Panel = 'cabinets' | 'room' | 'dims' | 'finish' | 'export';
+export type CamView = 'hero' | 'top' | `wall:${WallId}`;
+
+const HISTORY = 120;
+
+interface State {
+  ready: boolean;
+  project: Project;
+  past: Project[];
+  future: Project[];
+  coalesceKey: string | null;
+  coalesceAt: number;
+  sel: Selection | null;
+  view: View;
+  elevWall: WallId;
+  panel: Panel;
+  editWall: WallId;
+  night: boolean;
+  showDims: boolean;
+  showSketch: boolean;
+  cam: { name: CamView; n: number };
+  pathTrace: boolean;
+  sketch: string | null;
+  projects: ProjectMeta[];
+  toast: { text: string; n: number } | null;
+}
+
+export const useApp = create<State>(() => ({
+  ready: false,
+  project: sampleProject(),
+  past: [],
+  future: [],
+  coalesceKey: null,
+  coalesceAt: 0,
+  sel: null,
+  view: '3d',
+  elevWall: 'A',
+  panel: 'cabinets',
+  editWall: 'A',
+  night: false,
+  showDims: storage.pref('dims', true),
+  showSketch: false,
+  cam: { name: 'hero', n: 0 },
+  pathTrace: false,
+  sketch: null,
+  projects: [],
+  toast: null,
+}));
+
+const S = () => useApp.getState();
+const setS = useApp.setState;
+
+export function toast(text: string) {
+  setS({ toast: { text, n: Date.now() } });
+}
+
+// ------------------------------------------------------------------ history
+
+/**
+ * Apply a change to the project. Changes with the same `key` within a short time
+ * (dragging a slider, typing a number) are merged into one undo step.
+ */
+export function update(fn: (p: Project) => void, key?: string) {
+  const s = S();
+  const next = structuredClone(s.project);
+  fn(next);
+  next.updatedAt = Date.now();
+  const now = performance.now();
+  const merge = key && s.coalesceKey === key && now - s.coalesceAt < 1200;
+  setS({
+    project: next,
+    past: merge ? s.past : [...s.past.slice(-HISTORY), s.project],
+    future: [],
+    coalesceKey: key ?? null,
+    coalesceAt: now,
+  });
+}
+
+export function undo() {
+  const s = S();
+  const prev = s.past[s.past.length - 1];
+  if (!prev) return;
+  setS({ project: prev, past: s.past.slice(0, -1), future: [s.project, ...s.future], coalesceKey: null });
+  validateSel();
+}
+
+export function redo() {
+  const s = S();
+  const next = s.future[0];
+  if (!next) return;
+  setS({ project: next, future: s.future.slice(1), past: [...s.past, s.project], coalesceKey: null });
+  validateSel();
+}
+
+function validateSel() {
+  const { sel, project } = S();
+  if (sel && !findCab(project, sel)) setS({ sel: null });
+}
+
+// ------------------------------------------------------------------ selection & ui
+
+export function findCab(p: Project, sel: Selection | null): Cabinet | undefined {
+  if (!sel) return undefined;
+  return p.walls[sel.wall]?.[sel.row]?.find((c) => c.id === sel.id);
+}
+
+export function select(sel: Selection | null) {
+  setS(sel ? { sel, editWall: sel.wall } : { sel: null });
+}
+
+export function setUi(patch: Partial<Pick<State, 'view' | 'elevWall' | 'panel' | 'editWall' | 'night' | 'showDims' | 'showSketch' | 'pathTrace'>>) {
+  setS(patch);
+  if (patch.showDims !== undefined) storage.setPref('dims', patch.showDims);
+}
+
+export function camTo(name: CamView) {
+  setS((s) => ({ cam: { name, n: s.cam.n + 1 }, view: '3d' }));
+}
+
+// ------------------------------------------------------------------ cabinet actions
+
+export function addCabinet(wall: WallId, row: Row, type: CabType, at?: number) {
+  const c = cab(type);
+  update((p) => {
+    const list = p.walls[wall][row];
+    list.splice(at ?? list.length, 0, c);
+  });
+  select({ wall, row, id: c.id });
+}
+
+export function updateCabinet(sel: Selection, patch: Partial<Omit<Cabinet, 'id'>>, key?: string) {
+  update((p) => {
+    const c = findCab(p, sel);
+    if (!c) return;
+    if (patch.type && patch.type !== c.type) {
+      const before = CATALOG[c.type], after = CATALOG[patch.type];
+      // height overrides only make sense within the same family
+      if (before.group !== after.group || !!before.shortUpper !== !!after.shortUpper) delete c.h;
+    }
+    Object.assign(c, patch);
+    if (patch.h === undefined && 'h' in patch) delete c.h;
+  }, key);
+}
+
+export function moveCabinet(wall: WallId, row: Row, from: number, to: number) {
+  if (from === to) return;
+  update((p) => {
+    const list = p.walls[wall][row];
+    const [c] = list.splice(from, 1);
+    list.splice(to, 0, c);
+  });
+}
+
+export function duplicateCabinet(sel: Selection) {
+  const id = uid();
+  update((p) => {
+    const list = p.walls[sel.wall][sel.row];
+    const i = list.findIndex((c) => c.id === sel.id);
+    if (i < 0) return;
+    list.splice(i + 1, 0, { ...list[i], id });
+  });
+  select({ ...sel, id });
+}
+
+export function deleteCabinet(sel: Selection) {
+  update((p) => {
+    const list = p.walls[sel.wall][sel.row];
+    const i = list.findIndex((c) => c.id === sel.id);
+    if (i >= 0) list.splice(i, 1);
+  });
+  if (S().sel?.id === sel.id) select(null);
+}
+
+// ------------------------------------------------------------------ room actions
+
+export function setShape(shape: Shape) {
+  update((p) => {
+    p.room.shape = shape;
+    if (shape === 'parallel') p.room.island.enabled = false;
+  });
+  const w = S().editWall;
+  if ((w === 'C' && shape !== 'U') || (w === 'B' && shape === 'one')) setS({ editWall: 'A', elevWall: 'A' });
+  select(null);
+}
+
+export function addOpening(wall: WallId, kind: Opening['kind']) {
+  update((p) => {
+    const w = p.walls[wall];
+    w.openings.push(kind === 'door'
+      ? { id: uid(), kind, offset: Math.max(0, w.length / 2 - 45), width: 90, sill: 0, height: 210 }
+      : { id: uid(), kind, offset: Math.max(0, w.length / 2 - 50), width: 100, sill: 100, height: 120 });
+  });
+}
+
+// ------------------------------------------------------------------ projects
+
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let lastSaved: Project | null = null;
+
+async function writeIndexEntry(p: Project) {
+  const list = S().projects.filter((m) => m.id !== p.id);
+  const meta: ProjectMeta = { id: p.id, name: p.name, updatedAt: p.updatedAt, shape: p.room.shape };
+  const projects = [meta, ...list].sort((a, b) => b.updatedAt - a.updatedAt);
+  setS({ projects });
+  await storage.setIndex(projects);
+}
+
+export async function flushSave() {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  const p = S().project;
+  if (p === lastSaved) return;
+  lastSaved = p;
+  await storage.saveProject(p);
+  await writeIndexEntry(p);
+}
+
+function scheduleSave() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { void flushSave(); }, 500);
+}
+
+async function load(p: Project, sketch: string | null | undefined) {
+  setS({ project: p, past: [], future: [], sel: null, sketch: sketch ?? null, editWall: 'A', elevWall: 'A', showSketch: false, cam: { name: 'hero', n: S().cam.n + 1 } });
+  lastSaved = null;
+  storage.setCurrentId(p.id);
+  await flushSave();
+}
+
+export async function openProject(id: string) {
+  await flushSave();
+  const raw = await storage.project(id);
+  if (!raw) return;
+  await load(normalizeProject(raw), await storage.sketch(id));
+}
+
+export async function newProject(shape: Shape, island = false) {
+  await flushSave();
+  await load(blankProject(shape, island), null);
+  toast('נוצר פרויקט חדש');
+}
+
+export async function addProject(p: Project, sketch?: string | null) {
+  await flushSave();
+  const np = normalizeProject({ ...p, id: uid(), updatedAt: Date.now() });
+  if (sketch) await storage.saveSketch(np.id, sketch);
+  await load(np, sketch);
+}
+
+export async function duplicateProject() {
+  const { project, sketch } = S();
+  await addProject({ ...structuredClone(project), name: project.name + ' (עותק)' }, sketch);
+  toast('הפרויקט שוכפל');
+}
+
+export async function deleteProject(id: string) {
+  await storage.deleteProject(id);
+  const projects = S().projects.filter((m) => m.id !== id);
+  setS({ projects });
+  await storage.setIndex(projects);
+  if (S().project.id === id) {
+    lastSaved = S().project; // don't resurrect it
+    if (projects[0]) await openProject(projects[0].id);
+    else await addProject(sampleProject(), await sampleSketch());
+  }
+}
+
+export function renameProject(name: string) {
+  update((p) => { p.name = name.trim().slice(0, 60) || p.name; }, 'rename');
+}
+
+export async function setSketch(dataUrl: string | null) {
+  setS({ sketch: dataUrl, showSketch: !!dataUrl });
+  await storage.saveSketch(S().project.id, dataUrl);
+}
+
+async function sampleSketch(): Promise<string | null> {
+  try {
+    const r = await fetch(import.meta.env.BASE_URL + 'sample/sketch.jpg');
+    if (!r.ok) return null;
+    const b = await r.blob();
+    return await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result as string); fr.onerror = () => res(null); fr.readAsDataURL(b); });
+  } catch { return null; }
+}
+
+export async function init() {
+  const projects = (await storage.index()) ?? [];
+  setS({ projects });
+  const shared = readShareHash();
+  if (shared) {
+    history.replaceState(null, '', location.pathname + location.search);
+    await addProject({ ...shared, name: shared.name + ' (מקישור)' });
+    toast('נפתח פרויקט מקישור משותף');
+  } else {
+    const cur = storage.currentId();
+    const id = projects.find((m) => m.id === cur)?.id ?? projects[0]?.id;
+    const raw = id ? await storage.project(id) : undefined;
+    if (raw) await load(normalizeProject(raw), await storage.sketch(raw.id));
+    else {
+      const p = sampleProject();
+      const sk = await sampleSketch();
+      if (sk) await storage.saveSketch(p.id, sk);
+      await load(p, sk);
+    }
+  }
+  setS({ ready: true });
+  useApp.subscribe((s, prev) => { if (s.project !== prev.project) scheduleSave(); });
+  addEventListener('pagehide', () => { void flushSave(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushSave(); });
+}

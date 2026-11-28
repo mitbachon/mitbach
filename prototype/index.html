@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>המטבח שלך בתלת־ממד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm showroom presentation, few words, the kitchen does the talking
+   IDEA: a kitchen designer's presentation board you can redraw by hand
+   PICTURE: the live, editable 3D kitchen, full-bleed, tap a cabinet to change it
+   COLOUR and TYPE: storm blue-grey dominant, white stone support, warm LED amber accent; Frank Ruhl Libre + Assistant
+   LAYOUT: storm band title → 3D viewer → manual editor → finishes → render carousel */
+:root{color-scheme:light dark;
+  --storm:#58626A;--storm-d:#3f474e;
+  --bg:light-dark(#f4f3f0,#15181b);--panel:light-dark(#ffffff,#1e2226);--ink:light-dark(#1c2024,#eceae6);
+  --mute:light-dark(#5d656c,#a9b0b6);--line:light-dark(#dfdcd6,#30363b);--amber:#d9a45b;--warn:#c0492f;--ok:#3e7d4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:500;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.top{background:var(--storm-d);color:#f4f3f0;padding-bottom:18px}
+.top h1{font-size:clamp(30px,5vw,48px)}
+.top p{margin:8px 0 0;color:#cfd5da;font-size:17px}
+.dims{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-weight:600;font-size:15px;color:#fff}
+.dims span{white-space:nowrap}.dims b{color:var(--amber);font-weight:700}
+.stage{position:relative;height:min(68vh,640px);min-height:380px;background:#dfe3e6;touch-action:none;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%}
+.views{position:absolute;inset-inline:0;bottom:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 10px;pointer-events:none}
+.chip{pointer-events:auto;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:rgba(255,255,255,.9);color:#1c2024;font:600 15px Assistant,sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.chip[aria-pressed=true]{background:var(--storm);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.hint{position:absolute;top:12px;inset-inline-start:12px;background:rgba(28,32,36,.66);color:#fff;font-size:13px;padding:6px 12px;border-radius:16px;pointer-events:none;transition:opacity .6s}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#3f474e;font-weight:600;background:#e4e7ea}
+.lbl{background:var(--storm-d);color:#fff;font:700 14px Assistant,sans-serif;padding:3px 10px;border-radius:12px;white-space:nowrap;box-shadow:0 1px 6px rgba(0,0,0,.25);direction:rtl}
+.pop{position:absolute;inset-inline:10px;bottom:10px;max-width:520px;margin-inline:auto;background:var(--panel);color:var(--ink);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);padding:12px 14px;display:none}
+.pop.on{display:block}
+.pop .ttl{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;margin-bottom:8px}
+.x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--ink);font-size:22px;cursor:pointer;border-radius:10px}
+.fld{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input[type=number]{min-height:44px;font:16px Assistant,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 10px}
+select{flex:1 1 170px}
+input[type=number]{width:86px}
+.unit{color:var(--mute);font-size:14px}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Assistant,sans-serif;cursor:pointer}
+.btn.pri{background:var(--storm);border-color:var(--storm);color:#fff}
+.btn[aria-pressed=true]{background:var(--storm);border-color:var(--storm);color:#fff}
+.edit{background:var(--panel);border-bottom:1px solid var(--line)}
+.edit h2,.gal h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:6px}
+.sub{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.grp{max-width:860px;margin-bottom:18px}
+.gh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px;border-bottom:2px solid var(--storm);padding-bottom:4px;margin-bottom:8px}
+.gh h3{margin:0;font-size:18px}
+.free{font-weight:700;font-size:14px;white-space:nowrap}.free.ok{color:var(--ok)}.free.more{color:#a3701f}.free.bad{color:var(--warn)}
+.row{display:grid;grid-template-columns:30px minmax(0,1fr) 150px auto;gap:8px;align-items:center;padding:6px;border-radius:10px}
+.row.sel{background:light-dark(#f3ead9,#3a3226)}
+.num{width:30px;height:30px;border-radius:50%;background:var(--storm);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.acts{display:flex;gap:2px}
+.acts button{min-width:40px;min-height:44px;border:0;background:transparent;color:var(--ink);font-size:17px;cursor:pointer;border-radius:8px}
+.add{margin-top:6px}
+.col{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 18px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+textarea{width:100%;max-width:860px;min-height:150px;margin-top:10px;font:15px/1.5 Assistant,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.copied{color:var(--ok);font-weight:700;align-self:center}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px 32px;border-bottom:1px solid var(--line)}
+.tools h3{margin:0 0 10px;font-size:15px;color:var(--mute);font-weight:600}
+.rowf{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.sw[aria-pressed=true]{border-color:var(--amber)}
+.swname{font-weight:700;margin-inline-start:6px}
+.strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.strip figure{flex:0 0 min(88%,980px);margin:0;scroll-snap-align:center}
+.strip img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;display:block;background:#d9dde0}
+.strip figcaption{margin-top:8px;color:var(--mute);font-size:15px}
+.galnav{display:flex;gap:10px;margin-top:10px}
+.nav{min-height:44px;min-width:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 18px Assistant,sans-serif;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.hint{transition:none}}
+@media(max-width:600px){.stage{height:58vh}.chip{padding:0 12px;font-size:14px}.row{grid-template-columns:26px minmax(0,1fr) 118px}.row .acts{grid-column:2/4;justify-content:flex-start}input[type=number]{width:76px}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <h1>המטבח שלך, בתלת־ממד</h1>
+  <p>מטבח פינתי בצורת L לפי השרטוט: חזיתות בגוון סערה, שיש לבן וחיפוי קיר מאותה אבן.</p>
+  <div class="dims"><span>קיר הכיור <b>3.35 מ׳</b></span><span>קיר הגז והתנור <b>2.60 מ׳</b></span><span>מרכז הכיור <b>165 ס״מ</b> מהקצה</span></div>
+</header>
+
+<section class="stage" id="stage" aria-label="מודל תלת־ממדי של המטבח">
+  <div class="loading" id="loading">טוען את המטבח…</div>
+  <div class="hint" id="hint">גוררים לסיבוב · לוחצים על ארון כדי לשנות אותו</div>
+  <div class="views" id="views" role="group" aria-label="זוויות מבט">
+    <button class="chip" data-view="hero" aria-pressed="true">מבט כללי</button>
+    <button class="chip" data-view="wallA">קיר הכיור</button>
+    <button class="chip" data-view="wallB">גז ותנור</button>
+    <button class="chip" data-view="top">מלמעלה</button>
+  </div>
+  <div class="pop" id="pop" role="dialog" aria-label="עריכת ארון"></div>
+</section>
+
+<section class="band edit" aria-label="עריכה ידנית">
+  <h2>עריכה ידנית</h2>
+  <p class="sub">לוחצים על ארון במודל, או בוחרים אותו כאן ברשימה, ומשנים סוג ורוחב. הסדר הוא משמאל לימין, כמו שרואים את הקיר מהחדר. בסוף לוחצים ״העתקה ל־Claude״ ומדביקים בצ׳אט.</p>
+  <div class="tabs" role="group" aria-label="קיר">
+    <button class="btn" data-wall="A" aria-pressed="true">קיר 3.35 (כיור)</button>
+    <button class="btn" data-wall="B" aria-pressed="false">קיר 2.60 (גז ותנור)</button>
+  </div>
+  <div id="ed"></div>
+  <div class="bar">
+    <button class="btn pri" id="copy">העתקה ל־Claude</button>
+    <button class="btn" id="reset">חזרה לשרטוט</button>
+    <span class="copied" id="copied" hidden>הועתק! עכשיו מדביקים בצ׳אט</span>
+  </div>
+  <textarea id="out" readonly aria-label="תיאור הסידור"></textarea>
+</section>
+
+<section class="band tools" aria-label="גימורים">
+  <div><h3>צבע החזיתות</h3><div class="rowf" id="colors"></div></div>
+  <div><h3>ידיות</h3><div class="rowf" id="handles"></div></div>
+  <div><h3>תאורה ומידות</h3><div class="rowf">
+    <button class="btn" id="light" aria-pressed="false">מצב ערב</button>
+    <button class="btn" id="dimsBtn" aria-pressed="true">הצגת מידות</button></div></div>
+</section>
+
+<section class="band gal" aria-label="הדמיות">
+  <h2>הדמיות פוטו־ריאליסטיות</h2>
+  <p class="sub">רינדור באיכות גבוהה של הסידור לפי השרטוט, בגוון סערה ובשיש לבן.</p>
+  <div class="strip" id="strip" tabindex="0">
+    <figure><img src="hero.jpg" alt="מבט כללי על המטבח הפינתי"><figcaption>מבט כללי: קיר הכיור מקדימה, ומימין קיר הגז עם העמוד הגבוה</figcaption></figure>
+    <figure><img src="wallB.jpg" alt="קיר הגז והעמוד הגבוה" loading="lazy"><figcaption>קיר 2.60: גז מעל המגירות עם ארון קטן ארוך מעליו, וליד העמוד עם מגירה, תנור, מיקרו וארון</figcaption></figure>
+    <figure><img src="wallA.jpg" alt="קיר הכיור מלפנים" loading="lazy"><figcaption>קיר 3.35: מגירות, והכיור בנקודת 165 ס״מ מתחת לארון הקטן</figcaption></figure>
+    <figure><img src="evening.jpg" alt="המטבח בערב עם תאורת לד" loading="lazy"><figcaption>בערב: לד חם מתחת לארונות העליונים וספוטים בתקרה</figcaption></figure>
+  </div>
+  <div class="galnav"><button class="nav" id="prev" aria-label="הקודם">→</button><button class="nav" id="next" aria-label="הבא">←</button></div>
+</section>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+{
+// ---------------------------------------------------------------- data
+const W = 3.35, LB = 2.60, CT = 0.91, UB = 1.46, UT = 2.36, HT = 1.91, BF = 0.598, UF = 0.35, FT = 0.018, G = 0.0015;
+const BZ0 = 0.1035, BZ1 = 0.8765, COLW = 0.60;
+const BASE_T = {doors2:'2 דלתות', door1:'דלת אחת', drawers3:'3 מגירות', sink:'כיור (2 דלתות מתחת)', gas_drawers:'גז מעל מגירות', gas_doors:'גז מעל דלתות', gas_oven:'גז + תנור מתחת', dishwasher:'מדיח'};
+const UP_T = {doors2:'2 דלתות', door1:'דלת אחת', lift:'דלת הרמה', short_open:'ארון קטן, מתחתיו פתוח', tall_open:'ארון בינוני, מתחתיו פתוח 30 ס״מ', short_hood:'ארון קטן + קולט אדים', none:'בלי ארון'};
+const DRAWING = {
+  A: {base: [{t:'drawers3', w:60}, {t:'doors2', w:65}, {t:'sink', w:80}, {t:'doors2', w:67}],
+      upper: [{t:'doors2', w:125}, {t:'short_open', w:80}, {t:'doors2', w:92}]},
+  B: {col: true,
+      base: [{t:'drawers3', w:68.5}, {t:'gas_drawers', w:68.5}],
+      upper: [{t:'door1', w:42}, {t:'short_open', w:120}]}
+};
+let L;
+try { L = JSON.parse(localStorage.getItem('kitchen-layout-v4')) } catch (e) {}
+if (!L || !L.A || !L.B) L = structuredClone(DRAWING);
+const save = () => { try { localStorage.setItem('kitchen-layout-v4', JSON.stringify(L)) } catch (e) {} };
+// usable length (cm) for each row
+const ROWS = {
+  A: {base: {start: 0, end: () => 272}, upper: {start: 0, end: () => 297}},
+  B: {base: {start: 63, end: () => L.B.col ? 200 : 258.2}, upper: {start: 38, end: () => L.B.col ? 200 : 258.2}}
+};
+const avail = (w, r) => ROWS[w][r].end() - ROWS[w][r].start;
+const used = (w, r) => L[w][r].reduce((s, u) => s + (+u.w || 0), 0);
+const WALLNAME = {A: 'קיר 3.35', B: 'קיר 2.60'}, ROWNAME = {base: 'תחתון', upper: 'עליון'};
+
+// ---------------------------------------------------------------- renderer
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const labels = new CSS2DRenderer();
+labels.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;direction:ltr';
+stage.append(labels.domElement);
+const scene = new THREE.Scene();
+const DAYBG = new THREE.Color('#e3e7ea'), NIGHTBG = new THREE.Color('#1b1f24');
+scene.background = DAYBG.clone();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 60);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 0.5; controls.maxDistance = 8;
+
+// ---------------------------------------------------------------- materials
+const tl = new THREE.TextureLoader();
+const tex = (f, rep) => { const t = tl.load(f); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; return t; };
+const STORM = '#58626A';
+const M = {
+  storm: new THREE.MeshStandardMaterial({color: STORM, roughness: .48}),
+  carc: new THREE.MeshStandardMaterial({color: STORM, roughness: .55}),
+  plinth: new THREE.MeshStandardMaterial({color: STORM, roughness: .6}),
+  quartz: new THREE.MeshPhysicalMaterial({map: tex('quartz.jpg', 1 / 1.5), roughness: .16, clearcoat: .4, clearcoatRoughness: .1}),
+  floor: new THREE.MeshStandardMaterial({map: tex('floor.jpg', 1 / 1.2), roughness: .38}),
+  wall: new THREE.MeshStandardMaterial({color: '#ECE9E4', roughness: .92}),
+  white: new THREE.MeshStandardMaterial({color: '#F0EFEC', roughness: .5}),
+  frame: new THREE.MeshStandardMaterial({color: '#3C3E41', roughness: .4, metalness: .5}),
+  handle: new THREE.MeshStandardMaterial({color: '#C9CACC', roughness: .25, metalness: 1, envMapIntensity: 1.4}),
+  steel: new THREE.MeshStandardMaterial({color: '#BDBEC0', roughness: .3, metalness: 1, envMapIntensity: 1.4}),
+  steelD: new THREE.MeshStandardMaterial({color: '#55585B', roughness: .45, metalness: 1}),
+  glass: new THREE.MeshPhysicalMaterial({color: '#050506', roughness: .05, clearcoat: 1, clearcoatRoughness: .03}),
+  iron: new THREE.MeshStandardMaterial({color: '#1a1a1a', roughness: .55, metalness: .4}),
+  filter: new THREE.MeshStandardMaterial({color: '#2A2B2D', roughness: .5, metalness: .6}),
+  panel: new THREE.MeshStandardMaterial({color: '#2B2C2E', roughness: .3, metalness: .3}),
+  led: new THREE.MeshStandardMaterial({color: '#ffd9a8', emissive: '#ffc98f', emissiveIntensity: 2}),
+  pick: new THREE.MeshStandardMaterial({color: '#d9a45b', roughness: .45, emissive: '#7a4b12', emissiveIntensity: .35})
+};
+const setStorm = c => { const b = new THREE.Color(c); M.storm.color.copy(b); M.carc.color.copy(b).multiplyScalar(.9); M.plinth.color.copy(b).multiplyScalar(.55); };
+setStorm(STORM);
+
+// ---------------------------------------------------------------- geometry helpers (model coords: x along wall A, y out of wall A, z up)
+const T = (x, y, z) => new THREE.Vector3(-x, z, -y);
+let grp = null, picks = [];
+function addMesh(geo, mat, cast = true) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; grp.add(m); return m; }
+function boxW(x0, x1, y0, y1, z0, z1, mat, cast = true) {
+  const m = addMesh(new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(z1 - z0), Math.abs(y1 - y0)), mat, cast);
+  m.position.copy(T((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); return m;
+}
+const wbox = (w, u0, u1, d0, d1, z0, z1, mat, cast) => w === 'A' ? boxW(u0, u1, d0, d1, z0, z1, mat, cast) : boxW(W - d1, W - d0, u0, u1, z0, z1, mat, cast);
+const wp = (w, u, d, z) => w === 'A' ? T(u, d, z) : T(W - d, u, z);
+const UP = new THREE.Vector3(0, 1, 0);
+function cyl(p0, p1, r, mat, seg = 16) {
+  const d = new THREE.Vector3().subVectors(p1, p0), len = d.length();
+  const m = addMesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
+  m.position.copy(p0).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(UP, d.normalize()); return m;
+}
+function handle(w, uc, z, df, len = .16) {
+  len = Math.max(.08, len);
+  cyl(wp(w, uc - len / 2, df + .03, z), wp(w, uc + len / 2, df + .03, z), .006, M.handle);
+  for (const uu of [uc - len / 2 + .012, uc + len / 2 - .012]) cyl(wp(w, uu, df, z), wp(w, uu, df + .03, z), .0045, M.handle, 10);
+}
+function front(w, u0, u1, z0, z1, df, sel) {
+  const m = wbox(w, u0 + G, u1 - G, df - FT, df, z0 + G, z1 - G, M.storm);
+  if (sel) { m.userData.sel = sel; picks.push(m); }
+  return m;
+}
+
+// ---------------------------------------------------------------- units
+function doors2(w, u0, u1, z0, z1, df, hz, sel) {
+  const um = (u0 + u1) / 2, hw = (u1 - u0) / 2, off = Math.max(.05, Math.min(.11, hw - .1));
+  front(w, u0, um, z0, z1, df, sel); front(w, um, u1, z0, z1, df, sel);
+  const len = Math.min(.16, hw - .06);
+  handle(w, um - off, hz, df, len); handle(w, um + off, hz, df, len);
+}
+function drawers(w, u0, u1, df, sel) {
+  const zs = [BZ0, BZ0 + .30, BZ0 + .56, BZ1];
+  for (let i = 0; i < 3; i++) { front(w, u0, u1, zs[i], zs[i + 1], df, sel); handle(w, (u0 + u1) / 2, zs[i + 1] - .055, df, Math.min(.224, u1 - u0 - .12)); }
+}
+function hob(w, uc) {
+  const d0 = .31;
+  wbox(w, uc - .3, uc + .3, d0 - .255, d0 + .255, CT, CT + .006, M.glass);
+  const gz = CT + .006, zt = gz + .042;
+  for (const [bu, bd, r] of [[-.14, -.09, .034], [-.14, .11, .045], [.14, -.09, .05], [.14, .11, .03]]) {
+    cyl(wp(w, uc + bu, d0 + bd, gz), wp(w, uc + bu, d0 + bd, gz + .02), r + .012, M.steelD, 24);
+    cyl(wp(w, uc + bu, d0 + bd, gz + .02), wp(w, uc + bu, d0 + bd, gz + .027), r, M.iron, 24);
+  }
+  for (const [s0, s1] of [[-.29, -.005], [.005, .29]]) {
+    const a = uc + s0 + .005, b = uc + s1 - .005, dA = d0 - .235, dB = d0 + .215, m = (a + b) / 2;
+    for (const [p, q] of [[[a, dA], [b, dA]], [[a, dB], [b, dB]], [[a, dA], [a, dB]], [[b, dA], [b, dB]], [[a, d0 + .01], [b, d0 + .01]], [[m, dA], [m, dB]]])
+      cyl(wp(w, p[0], p[1], zt), wp(w, q[0], q[1], zt), .0045, M.iron, 6);
+  }
+  for (const ku of [-.21, -.07, .07, .21]) cyl(wp(w, uc + ku, d0 + .236, gz), wp(w, uc + ku, d0 + .236, gz + .022), .017, M.steel, 20);
+}
+const sinks = [];
+function sink(w, uc, sw) {
+  sinks.push({w, uc, sw});
+  const sb = CT - .23, st = CT - .03, th = .006;
+  const a = uc - sw / 2, b = uc + sw / 2;
+  wbox(w, a, b, .10, .50, sb, sb + th, M.steel);
+  wbox(w, a, a + th, .10, .50, sb, st, M.steel); wbox(w, b - th, b, .10, .50, sb, st, M.steel);
+  wbox(w, a, b, .10, .10 + th, sb, st, M.steel); wbox(w, a, b, .50 - th, .50, sb, st, M.steel);
+  const pts = [wp(w, uc, .062, CT + .04), wp(w, uc, .062, CT + .27)];
+  for (let i = 1; i <= 24; i++) { const t = Math.PI * i / 24; pts.push(wp(w, uc, .062 + .11 - .11 * Math.cos(t), CT + .27 + .11 * Math.sin(t))); }
+  pts.push(wp(w, uc, .282, CT + .20));
+  addMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, .0135, 12), M.steel);
+  cyl(wp(w, uc, .062, CT), wp(w, uc, .062, CT + .06), .026, M.steel, 24);
+}
+function oven(w, u0, u1, z0, z1) {
+  const cm = (u0 + u1) / 2;
+  wbox(w, u0 + .002, u1 - .002, BF - .014, BF, z0, z1, M.steel);
+  wbox(w, u0 + .012, u1 - .012, BF, BF + .006, z0 + .01, z1 - .10, M.glass);
+  wbox(w, cm - .06, cm + .06, BF, BF + .003, z1 - .072, z1 - .035, M.glass);
+  for (const du of [-.19, .19]) cyl(wp(w, cm + du, BF, z1 - .053), wp(w, cm + du, BF + .022, z1 - .053), .018, M.steel, 20);
+  cyl(wp(w, u0 + .05, BF + .045, z1 - .13), wp(w, u1 - .05, BF + .045, z1 - .13), .009, M.steel);
+  for (const uu of [u0 + .07, u1 - .07]) cyl(wp(w, uu, BF + .006, z1 - .13), wp(w, uu, BF + .045, z1 - .13), .006, M.steel, 10);
+}
+function baseUnit(w, u0, u1, un, sel) {
+  const um = (u0 + u1) / 2, hz = BZ1 - .06;
+  switch (un.t) {
+    case 'doors2': doors2(w, u0, u1, BZ0, BZ1, BF, hz, sel); break;
+    case 'door1': front(w, u0, u1, BZ0, BZ1, BF, sel); handle(w, u1 - .1, hz, BF, Math.min(.16, u1 - u0 - .12)); break;
+    case 'drawers3': drawers(w, u0, u1, BF, sel); break;
+    case 'sink': doors2(w, u0, u1, BZ0, BZ1, BF, hz, sel); sink(w, um, Math.max(.3, Math.min(.6, u1 - u0 - .2))); break;
+    case 'gas_drawers': drawers(w, u0, u1, BF, sel); hob(w, um); break;
+    case 'gas_doors': doors2(w, u0, u1, BZ0, BZ1, BF, hz, sel); hob(w, um); break;
+    case 'gas_oven': {
+      front(w, u0, u1, BZ0, .268, BF, sel); handle(w, um, .268 - .05, BF, Math.min(.224, u1 - u0 - .12));
+      const m = wbox(w, u0 + G, u1 - G, BF - .02, BF - .014, .27, BZ1, M.carc); m.userData.sel = sel; m.userData.base = M.carc; picks.push(m);
+      oven(w, u0 + G, u1 - G, .27, BZ1); hob(w, um); break;
+    }
+    case 'dishwasher': front(w, u0, u1, BZ0, BZ1, BF, sel); handle(w, um, BZ1 - .05, BF, Math.min(.3, u1 - u0 - .12)); break;
+  }
+}
+const ledRuns = [];
+function upperUnit(w, u0, u1, un, sel) {
+  const um = (u0 + u1) / 2;
+  if (un.t === 'none') return;
+  const z0 = (un.t === 'short_open' || un.t === 'short_hood') ? HT : un.t === 'tall_open' ? 1.76 : UB;
+  wbox(w, u0, u1, 0, UF - FT, z0, UT, M.carc);
+  if (un.t === 'doors2') doors2(w, u0, u1, UB, UT, UF, UB + .055, sel);
+  else if (un.t === 'door1') { front(w, u0, u1, UB, UT, UF, sel); handle(w, u1 - .1, UB + .055, UF, Math.min(.16, u1 - u0 - .12)); }
+  else { front(w, u0, u1, z0, UT, UF, sel); handle(w, um, z0 + .055, UF, Math.min(.224, u1 - u0 - .12)); }
+  if (z0 > UB) wbox(w, u0, u1, 0, .012, UB, z0, M.quartz);
+  if (un.t === 'short_hood') {
+    wbox(w, u0 + .02, u1 - .02, 0, .33, 1.70, HT, M.steel);
+    wbox(w, u0, u1, 0, .50, 1.62, 1.70, M.steel);
+    wbox(w, u0 + .04, u1 - .04, .03, .47, 1.6185, 1.621, M.filter, false);
+  } else ledRuns.push({w, u0, u1, z: z0});
+}
+function column(w, c0, c1) {
+  const sel = {w: 'B', r: 'col'}, i0 = c0 + .018, i1 = c1 - .018, cm = (i0 + i1) / 2;
+  wbox(w, c0, i0, 0, BF, 0, UT, M.storm); wbox(w, i1, c1, 0, BF, 0, UT, M.storm);
+  wbox(w, i0, i1, 0, .58, .10, UT, M.carc); wbox(w, i0, i1, 0, BF - .05, 0, .10, M.plinth);
+  front(w, i0, i1, BZ0, .435, BF, sel); handle(w, cm, .375, BF, .224);
+  front(w, i0, i1, 1.0335, 1.0495, BF, sel); front(w, i0, i1, 1.4435, UB + .0015, BF, sel);
+  oven(w, i0, i1, .437, 1.035);
+  wbox(w, i0 + .002, i1 - .002, BF - .014, BF, 1.048, 1.445, M.steel);
+  wbox(w, i0 + .012, i1 - .135, BF, BF + .006, 1.06, 1.433, M.glass);
+  wbox(w, i1 - .125, i1 - .012, BF, BF + .004, 1.06, 1.433, M.panel);
+  cyl(wp(w, i1 - .068, BF + .004, 1.178), wp(w, i1 - .068, BF + .024, 1.178), .019, M.steel, 20);
+  doors2(w, i0, i1, UB, UT, BF, UB + .055, sel);
+}
+
+// ---------------------------------------------------------------- room (static)
+const room = new THREE.Group(); scene.add(room);
+grp = room;
+boxW(-2.5, 3.5, -0.15, 4.6, -0.05, 0, M.floor, false);
+boxW(-2.5, 3.5, -0.15, 0, 0, 2.65, M.wall, false);
+for (const [y0, y1, z0, z1] of [[-0.15, 3.0, 0, 2.65], [4.2, 4.6, 0, 2.65], [3.0, 4.2, 0, .95], [3.0, 4.2, 2.25, 2.65]]) boxW(W, W + .2, y0, y1, z0, z1, M.wall);
+boxW(-2.5, -0.018, 0, .012, 0, .07, M.white); boxW(W - .012, W, LB, 4.6, 0, .07, M.white);
+for (const [y0, y1, z0, z1] of [[3.0, 4.2, .95, 1.005], [3.0, 4.2, 2.195, 2.25], [3.0, 3.055, .95, 2.25], [4.145, 4.2, .95, 2.25], [3.57, 3.63, .95, 2.25]]) boxW(W + .06, W + .12, y0, y1, z0, z1, M.frame);
+boxW(W - .04, W + .07, 2.97, 4.23, .93, .95, M.quartz);
+
+// ---------------------------------------------------------------- lights
+const hemi = new THREE.HemisphereLight(0xf2f5ff, 0xd9d3c9, .9); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffeedb, 3.2);
+sun.target.position.set(-1.5, 0, -3.2);
+sun.position.copy(sun.target.position).addScaledVector(new THREE.Vector3(1, -.62, .28).normalize(), -9);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 20});
+sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
+scene.add(sun, sun.target);
+const fill = new THREE.DirectionalLight(0xffffff, .8); fill.position.set(1.5, 3, -6); scene.add(fill);
+RectAreaLightUniformsLib.init();
+const spots = [];
+for (const [x, z] of [[-.55, -.95], [-1.65, -.95], [-2.6, -.95], [-2.55, -1.7], [-2.55, -2.4], [-1.2, -2.8]]) {
+  const s = new THREE.SpotLight(0xffe2c2, 0, 0, Math.PI / 3.2, .75, 2); s.position.set(x, 2.62, z); s.target.position.set(x, 0, z); scene.add(s, s.target); spots.push(s);
+}
+let night = false, leds = [];
+
+// dimension lines along the tops of the walls, like the sketch
+const dimGroup = new THREE.Group(); scene.add(dimGroup);
+function dim(a, b, text) {
+  const t = new THREE.Vector3(0, .06, 0);
+  dimGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([a, b, a.clone().add(t), a.clone().sub(t), b.clone().add(t), b.clone().sub(t)]), new THREE.LineBasicMaterial({color: 0x3f474e})));
+  const el = document.createElement('div'); el.className = 'lbl'; el.textContent = text;
+  const o = new CSS2DObject(el); o.position.copy(a).add(b).multiplyScalar(.5); dimGroup.add(o);
+}
+dim(new THREE.Vector3(0, 2.47, -.03), new THREE.Vector3(-3.35, 2.47, -.03), '3.35 מ׳');
+dim(new THREE.Vector3(-3.32, 2.47, 0), new THREE.Vector3(-3.32, 2.47, -2.6), '2.60 מ׳');
+
+// ---------------------------------------------------------------- build kitchen from L
+let kitchen = null, selected = null;
+function build() {
+  if (kitchen) { scene.remove(kitchen); kitchen.traverse(o => o.geometry && o.geometry.dispose()); }
+  leds.forEach(l => scene.remove(l)); leds = [];
+  kitchen = grp = new THREE.Group(); scene.add(kitchen);
+  picks = []; sinks.length = 0; ledRuns.length = 0;
+  const endB = L.B.col ? LB - COLW : LB - .018;
+  // carcasses, plinths, gables, fillers
+  boxW(-.018, 0, 0, BF, 0, .88, M.storm);
+  boxW(0, W, 0, .58, .10, .88, M.carc); boxW(0, W - BF + .05, 0, BF - .05, 0, .10, M.plinth);
+  wbox('B', .58, endB, 0, .58, .10, .88, M.carc); wbox('B', BF - .05, endB, 0, BF - .05, 0, .10, M.plinth);
+  wbox('B', 0, .38, 0, UF - FT, UB, UT, M.carc);
+  front('B', BF, .63, BZ0, BZ1, BF); front('B', UF, .38, UB, UT, UF);
+  if (!L.B.col) { wbox('B', LB - .018, LB, 0, BF, 0, .88, M.storm); wbox('B', LB - .018, LB, 0, UF, UB, UT, M.storm); }
+  // rows
+  for (const w of ['A', 'B']) for (const r of ['base', 'upper']) {
+    let u = ROWS[w][r].start / 100;
+    L[w][r].forEach((un, i) => {
+      const u1 = u + Math.max(10, +un.w || 0) / 100, sel = {w, r, i};
+      (r === 'base' ? baseUnit : upperUnit)(w, u, u1, un, sel); u = u1;
+    });
+    const lim = ROWS[w][r].end() / 100, fz = r === 'base' ? [BZ0, BZ1, BF] : [UB, UT, UF];
+    if (w === 'A') { const fe = r === 'base' ? W - BF : W - UF; if (u < fe - .002) front('A', u, fe, fz[0], fz[1], fz[2]); }
+    else if (u < lim - .002) front('B', u, lim, fz[0], fz[1], fz[2]);
+    if (w === 'A' && r === 'upper') wbox('A', Math.min(u, W - UF), W, 0, UF - FT, UB, UT, M.carc);
+  }
+  if (L.B.col) column('B', LB - COLW, LB);
+  // countertop with sink holes
+  const sh = new THREE.Shape([[-.018, 0], [W, 0], [W, endB], [W - .62, endB], [W - .62, .62], [-.018, .62]].map(([x, y]) => new THREE.Vector2(-x, y)));
+  for (const s of sinks) {
+    const a = s.uc - s.sw / 2, b = s.uc + s.sw / 2;
+    const r = s.w === 'A' ? [[a, .10], [b, .10], [b, .50], [a, .50]] : [[W - .50, a], [W - .10, a], [W - .10, b], [W - .50, b]];
+    sh.holes.push(new THREE.Path(r.map(([x, y]) => new THREE.Vector2(-x, y))));
+  }
+  const cg = new THREE.ExtrudeGeometry(sh, {depth: .03, bevelEnabled: true, bevelThickness: .002, bevelSize: .002, bevelSegments: 2});
+  const ct = addMesh(cg, M.quartz); ct.rotation.x = -Math.PI / 2; ct.position.y = CT - .03;
+  // backsplash
+  boxW(-.018, W - .012, 0, .012, CT, UB, M.quartz); boxW(W - .012, W, 0, endB, CT, UB, M.quartz);
+  // LED strips under the upper cabinets
+  for (const run of ledRuns) {
+    wbox(run.w, run.u0 + .02, run.u1 - .02, .29, .31, run.z - .006, run.z, M.led, false);
+    const len = run.u1 - run.u0 - .04, l = new THREE.RectAreaLight(0xffc98f, night ? 14 : 6, len, .03);
+    l.position.copy(wp(run.w, (run.u0 + run.u1) / 2, .30, run.z - .008));
+    l.rotation.set(-Math.PI / 2, run.w === 'B' ? Math.PI / 2 : 0, 0, 'YXZ');
+    scene.add(l); leds.push(l);
+  }
+  highlight();
+}
+function highlight() {
+  for (const m of picks) {
+    const s = m.userData.sel, on = selected && s.w === selected.w && s.r === selected.r && (s.r === 'col' || s.i === selected.i);
+    m.material = on ? M.pick : (m.material === M.pick ? (m.userData.base || M.storm) : m.material);
+  }
+}
+
+// ---------------------------------------------------------------- editor UI
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const opts = (types, cur) => Object.entries(types).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+let tab = 'A';
+const ed = document.getElementById('ed');
+function freeTxt(w, r) {
+  const f = Math.round((avail(w, r) - used(w, r)) * 10) / 10;
+  if (Math.abs(f) < .05) return ['ok', 'מתאים בדיוק לקיר'];
+  return f > 0 ? ['more', `נשארו ${f} ס״מ פנויים`] : ['bad', `חורג ב־${-f} ס״מ`];
+}
+function rowHtml(w, r) {
+  const [cls, txt] = freeTxt(w, r), types = r === 'base' ? BASE_T : UP_T;
+  const order = w === 'A' ? 'מהקצה הפתוח (שמאל) עד הפינה' : 'מהפינה (שמאל) עד הקצה';
+  return `<div class="grp"><div class="gh"><h3>ארונות ${ROWNAME[r]} <span class="unit">· ${order}</span></h3><span class="free ${cls}">${txt}</span></div>` +
+    L[w][r].map((u, i) => `<div class="row${selected && selected.w === w && selected.r === r && selected.i === i ? ' sel' : ''}" data-r="${r}" data-i="${i}">
+      <span class="num">${i + 1}</span>
+      <select data-k="t" aria-label="סוג ארון ${i + 1}">${opts(types, u.t)}</select>
+      <span class="fld"><input type="number" data-k="w" min="10" max="260" step="0.5" value="${esc(u.w)}" aria-label="רוחב בס״מ"><span class="unit">ס״מ</span></span>
+      <span class="acts"><button data-a="up" aria-label="הזזה שמאלה">‹</button><button data-a="down" aria-label="הזזה ימינה">›</button><button data-a="del" aria-label="מחיקה">✕</button></span>
+    </div>`).join('') + `<button class="btn add" data-add="${r}">+ הוספת ארון ${ROWNAME[r]}</button></div>`;
+}
+function renderEd() {
+  document.querySelectorAll('[data-wall]').forEach(b => b.setAttribute('aria-pressed', b.dataset.wall === tab));
+  ed.innerHTML = rowHtml(tab, 'base') + rowHtml(tab, 'upper') +
+    (tab === 'B' ? `<div class="col"><button class="btn" id="colBtn" aria-pressed="${L.B.col}">עמוד גבוה בקצה (מגירה, תנור, מיקרו, ארון)</button><span class="unit">רוחב 60 ס״מ</span></div>` : '');
+  document.getElementById('out').value = summary();
+}
+function summary() {
+  const line = (w, r) => L[w][r].map((u, i) => `${i + 1}. ${(r === 'base' ? BASE_T : UP_T)[u.t]} ${u.w} ס״מ`).join(' | ');
+  return `סידור המטבח שלי:\n` +
+    `קיר 3.35 (משמאל לימין, מהקצה הפתוח עד הפינה):\n  תחתון: ${line('A', 'base')}\n  עליון: ${line('A', 'upper')}\n` +
+    `קיר 2.60 (משמאל לימין, מהפינה עד הקצה):\n  תחתון: ${line('B', 'base')}\n  עליון: ${line('B', 'upper')}\n` +
+    `  עמוד גבוה בקצה: ${L.B.col ? 'כן (מגירה, תנור, מיקרו, ארון)' : 'לא'}\n` +
+    `צבע: ${document.getElementById('cname')?.textContent || 'סערה'}, שיש לבן`;
+}
+function changed(rebuild = true) { save(); if (rebuild) build(); renderEd(); renderPop(); }
+ed.addEventListener('change', e => {
+  const row = e.target.closest('.row'); if (!row) return;
+  const u = L[tab][row.dataset.r][+row.dataset.i];
+  if (e.target.dataset.k === 't') u.t = e.target.value;
+  if (e.target.dataset.k === 'w') u.w = Math.max(10, Math.min(260, +e.target.value || 10));
+  changed();
+});
+ed.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'colBtn') { L.B.col = !L.B.col; if (selected && selected.r === 'col') selected = null; return changed(); }
+  if (b.dataset.add) { const r = b.dataset.add; L[tab][r].push({t: 'doors2', w: 60}); selected = {w: tab, r, i: L[tab][r].length - 1}; return changed(); }
+  const row = b.closest('.row'); if (!row) return;
+  const r = row.dataset.r, i = +row.dataset.i, arr = L[tab][r];
+  if (b.dataset.a === 'del') { arr.splice(i, 1); selected = null; }
+  if (b.dataset.a === 'up' && i > 0) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; selected = {w: tab, r, i: i - 1}; }
+  if (b.dataset.a === 'down' && i < arr.length - 1) { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; selected = {w: tab, r, i: i + 1}; }
+  changed();
+});
+ed.addEventListener('focusin', e => {
+  const row = e.target.closest('.row'); if (!row) return;
+  const s = {w: tab, r: row.dataset.r, i: +row.dataset.i};
+  if (!selected || selected.w !== s.w || selected.r !== s.r || selected.i !== s.i) { selected = s; highlight(); document.querySelectorAll('.row').forEach(x => x.classList.toggle('sel', x === row)); renderPop(); }
+});
+document.querySelectorAll('[data-wall]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.wall; renderEd(); }));
+document.getElementById('reset').addEventListener('click', () => { L = structuredClone(DRAWING); selected = null; changed(); });
+document.getElementById('copy').addEventListener('click', async () => {
+  const txt = summary(), out = document.getElementById('out'), ok = document.getElementById('copied');
+  out.value = txt;
+  try { await navigator.clipboard.writeText(txt); ok.textContent = 'הועתק! עכשיו מדביקים בצ׳אט'; ok.hidden = false; setTimeout(() => ok.hidden = true, 3000); }
+  catch (e) { out.focus(); out.select(); ok.textContent = 'סמנו את הטקסט למטה והעתיקו אותו'; ok.hidden = false; }
+});
+
+// popover inside the 3D view
+const pop = document.getElementById('pop'), views = document.getElementById('views');
+function renderPop() {
+  if (!selected) { pop.classList.remove('on'); views.style.display = ''; return; }
+  views.style.display = 'none'; pop.classList.add('on');
+  if (selected.r === 'col') {
+    pop.innerHTML = `<div class="ttl"><span>קיר 2.60 · עמוד גבוה</span><button class="x" data-p="close" aria-label="סגירה">×</button></div>
+      <div class="fld"><span>מגירה, תנור, מיקרו וארון עם 2 דלתות</span><button class="btn" data-p="nocol">הסרת העמוד</button></div>`;
+    return;
+  }
+  const u = L[selected.w][selected.r][selected.i]; if (!u) { selected = null; return renderPop(); }
+  pop.innerHTML = `<div class="ttl"><span>${WALLNAME[selected.w]} · ${ROWNAME[selected.r]} · ארון ${selected.i + 1}</span><button class="x" data-p="close" aria-label="סגירה">×</button></div>
+    <div class="fld"><select data-p="t" aria-label="סוג">${opts(selected.r === 'base' ? BASE_T : UP_T, u.t)}</select>
+    <input type="number" data-p="w" min="10" max="260" step="0.5" value="${esc(u.w)}" aria-label="רוחב בס״מ"><span class="unit">ס״מ</span>
+    <button class="btn" data-p="del">מחיקה</button></div>`;
+}
+pop.addEventListener('change', e => {
+  const u = L[selected.w][selected.r][selected.i];
+  if (e.target.dataset.p === 't') u.t = e.target.value;
+  if (e.target.dataset.p === 'w') u.w = Math.max(10, Math.min(260, +e.target.value || 10));
+  changed();
+});
+pop.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p === 'close') { selected = null; highlight(); renderEd(); renderPop(); }
+  if (b.dataset.p === 'del') { L[selected.w][selected.r].splice(selected.i, 1); selected = null; changed(); }
+  if (b.dataset.p === 'nocol') { L.B.col = false; selected = null; changed(); }
+});
+pop.addEventListener('pointerdown', e => e.stopPropagation());
+
+// tap a cabinet in 3D
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY, t: performance.now()}; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || performance.now() - down.t > 500) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(kitchen.children, false).find(h => h.object.userData.sel);
+  selected = hit ? {...hit.object.userData.sel} : null;
+  if (selected) tab = selected.w;
+  highlight(); renderEd(); renderPop();
+  document.getElementById('hint').style.opacity = 0;
+});
+
+// ---------------------------------------------------------------- finishes
+const COLORS = [['סערה', '#58626A'], ['אנתרציט', '#3B3F43'], ['כחול לילה', '#2F3B4C'], ['ירוק מרווה', '#7E8B7B'], ['שמנת', '#E4DED2']];
+const HANDLES = [['נירוסטה', '#C9CACC', 1, .25], ['שחור מט', '#1E1F21', .3, .55], ['זהב מוברש', '#C7A465', 1, .3]];
+const cW = document.getElementById('colors'), hW = document.getElementById('handles');
+cW.innerHTML = COLORS.map(([n, c], i) => `<button class="sw" style="background:${c}" data-i="${i}" aria-pressed="${i === 0}" aria-label="${n}" title="${n}"></button>`).join('') + `<span class="swname" id="cname">${COLORS[0][0]}</span>`;
+hW.innerHTML = HANDLES.map(([n], i) => `<button class="btn" data-i="${i}" aria-pressed="${i === 0}">${n}</button>`).join('');
+cW.addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; const [n, c] = COLORS[+b.dataset.i];
+  cW.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b)); document.getElementById('cname').textContent = n; setStorm(c); renderEd(); });
+hW.addEventListener('click', e => { const b = e.target.closest('.btn'); if (!b) return; const [, c, mt, rg] = HANDLES[+b.dataset.i];
+  hW.querySelectorAll('.btn').forEach(x => x.setAttribute('aria-pressed', x === b)); M.handle.color.set(c); M.handle.metalness = mt; M.handle.roughness = rg; });
+const lightBtn = document.getElementById('light');
+lightBtn.addEventListener('click', () => {
+  night = !night; lightBtn.setAttribute('aria-pressed', night);
+  sun.intensity = night ? 0 : 3.2; fill.intensity = night ? .05 : .8; hemi.intensity = night ? .12 : .9;
+  scene.environmentIntensity = night ? .12 : .55; leds.forEach(l => l.intensity = night ? 14 : 6);
+  spots.forEach(s => s.intensity = night ? 9 : 0); scene.background.copy(night ? NIGHTBG : DAYBG);
+});
+const dimsBtn = document.getElementById('dimsBtn');
+dimsBtn.addEventListener('click', () => { const on = dimsBtn.getAttribute('aria-pressed') !== 'true';
+  dimsBtn.setAttribute('aria-pressed', on); dimGroup.visible = on; labels.domElement.style.display = on ? '' : 'none'; });
+
+// ---------------------------------------------------------------- camera presets
+const VIEWS = {hero: {p: [-.05, 1.62, -4.25], t: [-2.2, 1.05, -.7]}, wallA: {p: [-1.55, 1.45, -3.5], t: [-1.55, 1.2, 0]},
+  wallB: {p: [-.30, 1.62, -3.05], t: [-3.05, 1.1, -1.35]}, top: {p: [-1.2, 6.2, -3.6], t: [-2.0, .4, -1.1]}};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let glide = null;
+function setView(k, instant) {
+  const v = VIEWS[k];
+  document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.view === k));
+  const to = {p: new THREE.Vector3(...v.p), t: new THREE.Vector3(...v.t)};
+  const back = camera.aspect < .8 ? 1.6 : camera.aspect < 1.2 ? 1.25 : 1;
+  to.p.sub(to.t).multiplyScalar(back).add(to.t);
+  if (instant || reduce) { camera.position.copy(to.p); controls.target.copy(to.t); controls.update(); return; }
+  glide = {from: {p: camera.position.clone(), t: controls.target.clone()}, to, t0: performance.now()};
+}
+views.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setView(b.dataset.view); });
+controls.addEventListener('start', () => { glide = null; });
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); labels.setSize(w, h);
+  camera.aspect = w / h; camera.fov = w / h < 1 ? 68 : 55; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+const lo = new THREE.Vector3(-3.3, .05, -4.5), hi = new THREE.Vector3(2.4, 2.5, -.05);
+build(); renderEd(); setView('hero', true);
+document.getElementById('loading').remove();
+renderer.setAnimationLoop(() => {
+  if (glide) {
+    let k = Math.min((performance.now() - glide.t0) / 900, 1); k = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    camera.position.lerpVectors(glide.from.p, glide.to.p, k); controls.target.lerpVectors(glide.from.t, glide.to.t, k);
+    if (k === 1) glide = null;
+  }
+  controls.target.clamp(lo, hi); controls.update();
+  renderer.render(scene, camera); labels.render(scene, camera);
+});
+
+// ---------------------------------------------------------------- gallery
+const strip = document.getElementById('strip');
+const step = d => { const f = strip.querySelector('figure'); strip.scrollBy({left: d * (f.clientWidth + 14), behavior: reduce ? 'auto' : 'smooth'}); };
+document.getElementById('next').addEventListener('click', () => step(-1));
+document.getElementById('prev').addEventListener('click', () => step(1));
+strip.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+}
+</script>
+</body>
+</html>
