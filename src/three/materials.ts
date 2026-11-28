@@ -1,0 +1,251 @@
+import * as THREE from 'three';
+import type { Finish } from '../model/types';
+
+export type MatKey =
+  | 'front' | 'carcass' | 'plinth' | 'counter' | 'splash' | 'floor' | 'wall' | 'ceiling' | 'skirting'
+  | 'handle' | 'steel' | 'steelDark' | 'blackGlass' | 'iron' | 'filter' | 'panel' | 'led' | 'downlight'
+  | 'glass' | 'windowGlass' | 'frame' | 'shelf' | 'sill' | 'fridge';
+
+const BASE = import.meta.env.BASE_URL;
+
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+function canvas(w: number, h: number) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return [c, c.getContext('2d')!] as const;
+}
+
+function canvasTex(c: HTMLCanvasElement, metersPerRepeat: number) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / metersPerRepeat, 1 / metersPerRepeat);
+  t.anisotropy = 8;
+  return t;
+}
+
+/** Planks with long grain lines. */
+function woodTexture(light: string, dark: string, planks = 6, seed = 7) {
+  const [c, g] = canvas(1024, 1024);
+  const r = rng(seed);
+  const ph = 1024 / planks;
+  for (let i = 0; i < planks; i++) {
+    const y = i * ph;
+    g.fillStyle = light;
+    g.globalAlpha = 1;
+    g.fillRect(0, y, 1024, ph);
+    g.globalAlpha = 0.18 + r() * 0.15;
+    g.fillStyle = dark;
+    g.fillRect(0, y, 1024, ph);
+    for (let k = 0; k < 40; k++) {
+      g.globalAlpha = 0.05 + r() * 0.12;
+      g.strokeStyle = dark;
+      g.lineWidth = 0.6 + r() * 2.2;
+      g.beginPath();
+      const yy = y + r() * ph;
+      g.moveTo(0, yy);
+      for (let x = 0; x <= 1024; x += 64) g.lineTo(x, yy + Math.sin(x / (90 + r() * 80) + k) * (2 + r() * 5));
+      g.stroke();
+    }
+    g.globalAlpha = 0.45;
+    g.fillStyle = dark;
+    g.fillRect(0, y, 1024, 1.5);
+    // butt joints
+    const off = r() * 1024;
+    g.fillRect(off, y, 1.5, ph);
+  }
+  g.globalAlpha = 1;
+  return c;
+}
+
+function concreteTexture() {
+  const [c, g] = canvas(512, 512);
+  const r = rng(3);
+  g.fillStyle = '#a9a7a2';
+  g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 2600; i++) {
+    g.globalAlpha = 0.03 + r() * 0.06;
+    g.fillStyle = r() > 0.5 ? '#8d8b86' : '#c4c2bc';
+    const s = 4 + r() * 60;
+    g.beginPath();
+    g.arc(r() * 512, r() * 512, s, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  return c;
+}
+
+function tileTexture(kind: 'subway' | 'zellige') {
+  const [c, g] = canvas(1024, 1024);
+  const r = rng(kind === 'subway' ? 11 : 5);
+  const grout = kind === 'subway' ? '#d8d6d1' : '#e6e2d6';
+  g.fillStyle = grout;
+  g.fillRect(0, 0, 1024, 1024);
+  // 1024 px = 60 cm (subway 7.5×15), 40 cm (zellige 10×10)
+  const tw = kind === 'subway' ? 256 : 256, th = kind === 'subway' ? 128 : 256;
+  const gap = 5;
+  for (let row = 0; row < 1024 / th; row++) {
+    const off = kind === 'subway' && row % 2 ? tw / 2 : 0;
+    for (let col = -1; col < 1024 / tw + 1; col++) {
+      const x = col * tw + off, y = row * th;
+      if (kind === 'subway') {
+        const v = 244 - r() * 6;
+        g.fillStyle = `rgb(${v},${v},${v - 2})`;
+      } else {
+        const l = 38 + r() * 14;
+        g.fillStyle = `hsl(${150 + r() * 14}, ${22 + r() * 12}%, ${l}%)`;
+      }
+      g.fillRect(x + gap / 2, y + gap / 2, tw - gap, th - gap);
+      // glaze highlights
+      const grd = g.createLinearGradient(x, y, x + tw, y + th);
+      grd.addColorStop(0, 'rgba(255,255,255,0.14)');
+      grd.addColorStop(0.5, 'rgba(255,255,255,0)');
+      grd.addColorStop(1, 'rgba(0,0,0,0.08)');
+      g.fillStyle = grd;
+      g.fillRect(x + gap / 2, y + gap / 2, tw - gap, th - gap);
+    }
+  }
+  return [c, kind === 'subway' ? 0.6 : 0.4] as const;
+}
+
+/** Turns the white quartz image into a black stone with light veins. */
+function invertedStone(img: HTMLImageElement) {
+  const [c, g] = canvas(img.width, img.height);
+  g.drawImage(img, 0, 0);
+  g.globalCompositeOperation = 'difference';
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'multiply';
+  g.fillStyle = '#5a5a5c';
+  g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+export class Materials {
+  m: Record<MatKey, THREE.MeshStandardMaterial>;
+  private tex: Record<string, THREE.Texture> = {};
+  private quartzImg: HTMLImageElement | null = null;
+  private onChange: () => void;
+  private finish: Finish | null = null;
+
+  constructor(onChange: () => void = () => {}) {
+    this.onChange = onChange;
+    const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p);
+    const phys = (p: THREE.MeshPhysicalMaterialParameters) => new THREE.MeshPhysicalMaterial(p);
+    this.m = {
+      front: phys({ color: '#58626A', roughness: 0.48 }),
+      carcass: std({ color: '#58626A', roughness: 0.55 }),
+      plinth: std({ color: '#3a4046', roughness: 0.6 }),
+      counter: phys({ color: '#ffffff', roughness: 0.16, clearcoat: 0.4, clearcoatRoughness: 0.1 }),
+      splash: phys({ color: '#ffffff', roughness: 0.18, clearcoat: 0.3, clearcoatRoughness: 0.12 }),
+      floor: std({ color: '#ffffff', roughness: 0.38 }),
+      wall: std({ color: '#ECE9E4', roughness: 0.92 }),
+      ceiling: std({ color: '#f4f3f1', roughness: 0.95, emissive: '#f4f3f1', emissiveIntensity: 0.55 }),
+      skirting: std({ color: '#F0EFEC', roughness: 0.5 }),
+      handle: std({ color: '#C9CACC', roughness: 0.25, metalness: 1, envMapIntensity: 1.4 }),
+      steel: std({ color: '#BDBEC0', roughness: 0.3, metalness: 1, envMapIntensity: 1.4 }),
+      steelDark: std({ color: '#55585B', roughness: 0.45, metalness: 1 }),
+      blackGlass: phys({ color: '#050506', roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03 }),
+      iron: std({ color: '#1a1a1a', roughness: 0.55, metalness: 0.4 }),
+      filter: std({ color: '#2A2B2D', roughness: 0.5, metalness: 0.6 }),
+      panel: std({ color: '#2B2C2E', roughness: 0.3, metalness: 0.3 }),
+      led: std({ color: '#ffd9a8', emissive: '#ffc98f', emissiveIntensity: 2.2 }),
+      downlight: std({ color: '#ffffff', emissive: '#fff1de', emissiveIntensity: 1.6 }),
+      glass: phys({ color: '#dfe8e8', roughness: 0.04, transmission: 0.92, thickness: 0.004, ior: 1.5, transparent: true, opacity: 0.32, metalness: 0 }),
+      windowGlass: phys({ color: '#cfe3ef', roughness: 0.02, transmission: 0.95, thickness: 0.006, ior: 1.5, transparent: true, opacity: 0.22 }),
+      frame: std({ color: '#3C3E41', roughness: 0.4, metalness: 0.5 }),
+      shelf: std({ color: '#58626A', roughness: 0.55 }),
+      sill: std({ color: '#f2f1ee', roughness: 0.3 }),
+      fridge: std({ color: '#c8c9cb', roughness: 0.32, metalness: 0.9, envMapIntensity: 1.2 }),
+    };
+    this.m.glass.depthWrite = false;
+    this.m.windowGlass.depthWrite = false;
+    this.m.ceiling.side = THREE.FrontSide;
+    this.loadImages();
+  }
+
+  private loadImages() {
+    if (typeof document === 'undefined') return;
+    const loader = new THREE.TextureLoader();
+    const prep = (t: THREE.Texture, meters: number) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(1 / meters, 1 / meters);
+      t.anisotropy = 8;
+      return t;
+    };
+    this.tex.quartz = prep(loader.load(BASE + 'textures/quartz.jpg', (t) => {
+      this.quartzImg = t.image as HTMLImageElement;
+      this.tex.black = canvasTex(invertedStone(this.quartzImg), 1.5);
+      if (this.finish) this.apply(this.finish);
+      this.onChange();
+    }), 1.5);
+    this.tex.marble = this.tex.quartz.clone();
+    this.tex.marble.repeat.set(1 / 0.9, 1 / 0.9);
+    this.tex.marble.rotation = Math.PI / 2;
+    this.tex.tile = prep(loader.load(BASE + 'textures/floor.jpg', () => this.onChange()), 1.2);
+    this.tex.wood = canvasTex(woodTexture('#b98a5a', '#5b3a1f', 4, 9), 1.6);
+    this.tex.oak = canvasTex(woodTexture('#caa57a', '#6e4a2a', 6, 21), 1.4);
+    this.tex.concrete = canvasTex(concreteTexture(), 1.5);
+    const [sub, subM] = tileTexture('subway');
+    this.tex.subway = canvasTex(sub, subM);
+    const [zel, zelM] = tileTexture('zellige');
+    this.tex.zellige = canvasTex(zel, zelM);
+  }
+
+  /** Update shared materials in place; no geometry rebuild needed. */
+  apply(f: Finish) {
+    this.finish = f;
+    const m = this.m;
+    const front = new THREE.Color(f.front);
+    m.front.color.copy(front);
+    const fp = m.front as THREE.MeshPhysicalMaterial;
+    fp.roughness = f.gloss ? 0.14 : 0.5;
+    fp.clearcoat = f.gloss ? 0.9 : 0;
+    fp.clearcoatRoughness = 0.06;
+    fp.envMapIntensity = f.gloss ? 1.2 : 1;
+    m.carcass.color.copy(front).multiplyScalar(0.9);
+    m.shelf.color.copy(front).multiplyScalar(0.95);
+    // plinth: a darker shade of the front, but never darker than charcoal
+    const hsl = { h: 0, s: 0, l: 0 };
+    front.getHSL(hsl);
+    m.plinth.color.setHSL(hsl.h, hsl.s * 0.8, Math.max(0.12, hsl.l * 0.55));
+    m.handle.color.set(f.handleColor);
+    const hl = new THREE.Color(f.handleColor).getHSL({ h: 0, s: 0, l: 0 }).l;
+    m.handle.metalness = hl < 0.2 ? 0.3 : 1;
+    m.handle.roughness = hl < 0.2 ? 0.55 : 0.28;
+
+    const counter = m.counter as THREE.MeshPhysicalMaterial;
+    const setStone = (mat: THREE.MeshPhysicalMaterial, kind: Finish['counter']) => {
+      mat.map = kind === 'black' ? this.tex.black ?? null : kind === 'wood' ? this.tex.wood : kind === 'marble' ? this.tex.marble : this.tex.quartz;
+      mat.color.set(kind === 'marble' ? '#f1ebe3' : kind === 'black' ? (this.tex.black ? '#ffffff' : '#1d1d1f') : '#ffffff');
+      mat.roughness = kind === 'wood' ? 0.55 : kind === 'black' ? 0.2 : kind === 'marble' ? 0.1 : 0.16;
+      mat.clearcoat = kind === 'wood' ? 0.1 : 0.4;
+      mat.needsUpdate = true;
+    };
+    setStone(counter, f.counter);
+    const splash = m.splash as THREE.MeshPhysicalMaterial;
+    if (f.splash === 'counter') setStone(splash, f.counter);
+    else if (f.splash === 'paint') { splash.map = null; splash.color.set(f.wallColor); splash.roughness = 0.9; splash.clearcoat = 0; splash.needsUpdate = true; }
+    else { splash.map = this.tex[f.splash]; splash.color.set('#ffffff'); splash.roughness = 0.12; splash.clearcoat = 0.6; splash.needsUpdate = true; }
+
+    m.floor.map = this.tex[f.floor] ?? null;
+    m.floor.roughness = f.floor === 'oak' ? 0.55 : f.floor === 'concrete' ? 0.7 : 0.38;
+    m.floor.needsUpdate = true;
+    m.wall.color.set(f.wallColor);
+  }
+
+  setNight(night: boolean) {
+    this.m.led.emissiveIntensity = night ? 4 : 2.2;
+    this.m.downlight.emissiveIntensity = night ? 6 : 1.6;
+  }
+
+  dispose() {
+    Object.values(this.m).forEach((x) => x.dispose());
+    Object.values(this.tex).forEach((t) => t.dispose());
+  }
+}
