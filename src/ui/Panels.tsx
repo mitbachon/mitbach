@@ -3,7 +3,7 @@ import { DEFAULT_DIMS, FRONT_COLORS, HANDLE_COLORS, SHAPE_NAMES, WALL_COLORS } f
 import { COUNTER_NAMES, FLOOR_NAMES, SPLASH_NAMES } from '../model/describe';
 import { fmt, WALL_EXTENSION, WALL_NAMES } from '../model/layout';
 import type { Dims, Finish, Shape, WallId } from '../model/types';
-import { addOpening, setShape, setSketch, setUi, toast, update, useApp } from '../store';
+import { addOpening, setIsland, setShape, setSketch, setUi, toast, update, useApp } from '../store';
 import { NumberField, Segmented, Swatches } from './controls';
 import { useLayout } from './CabinetEditor';
 import { Icon } from './icons';
@@ -50,7 +50,7 @@ export function RoomPanel() {
         </div>
         <label className="switch">
           <input type="checkbox" checked={p.room.island.enabled && p.room.shape !== 'parallel'} disabled={p.room.shape === 'parallel'}
-            onChange={(e) => update((d) => { d.room.island.enabled = e.target.checked; })} />
+            onChange={(e) => setIsland(e.target.checked)} />
           <span>עם אי {p.room.shape === 'parallel' && <span className="mute">(לא במטבח מקביל)</span>}</span>
         </label>
       </section>

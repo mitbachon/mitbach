@@ -190,6 +190,14 @@ export function setShape(shape: Shape) {
   const w = S().editWall;
   if ((w === 'C' && shape !== 'U') || (w === 'B' && shape === 'one')) setS({ editWall: 'A', elevWall: 'A' });
   select(null);
+  camTo('hero');
+}
+
+export function setIsland(on: boolean) {
+  update((p) => { p.room.island.enabled = on; });
+  if (!on && S().editWall === 'I') setS({ editWall: 'A' });
+  select(null);
+  camTo('hero');
 }
 
 export function addOpening(wall: WallId, kind: Opening['kind']) {

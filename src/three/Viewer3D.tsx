@@ -210,14 +210,14 @@ export function cameraPose(name: CamView, res: BuildResult, aspect: number, fov:
   const walls = res.wallViews.filter((w) => !w.island);
   const sum = walls.reduce((s, w) => s.add(w.normal), new THREE.Vector3());
   let hero: THREE.Vector3;
-  if (sum.length() < 0.3) hero = new THREE.Vector3(-1, 0, 0.3).normalize();
+  if (sum.length() < 0.3) hero = new THREE.Vector3(-1, 0, 0.04).normalize();
   else {
     hero = sum.normalize();
     if (walls.length === 1) hero.add(new THREE.Vector3(-hero.z, 0, hero.x).multiplyScalar(-0.35)).normalize();
   }
   if (name === 'hero') {
     const r = Math.hypot(size.x, size.z) / 2;
-    const dist = Math.max(r / Math.tan(vf), r / Math.tan(hf)) * (aspect < 1 ? 0.9 : 0.78) + 0.5;
+    const dist = Math.max(r / Math.tan(vf), r / Math.tan(hf)) * (aspect < 1 ? 0.9 : 0.78) + (sum.length() < 0.3 ? 1.4 : 0.5);
     const target = new THREE.Vector3(c.x, 1.05, c.z);
     return { pos: target.clone().addScaledVector(hero, dist).setY(1.7), target };
   }
