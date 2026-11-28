@@ -1,0 +1,88 @@
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { Icon } from './icons';
+
+/** Number input with −/+ buttons (44px targets). Commits on blur/enter and on each button tap. */
+export function NumberField({ label, value, onChange, min, max, step = 1, unit = 'ס״מ', id, disabled, hint, compact }: {
+  label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; unit?: string; id?: string; disabled?: boolean; hint?: string; compact?: boolean;
+}) {
+  const auto = useId();
+  const fid = id ?? auto;
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v * 10) / 10));
+  const commit = (raw: string) => {
+    const v = parseFloat(raw.replace(',', '.'));
+    if (Number.isFinite(v)) {
+      const c = clamp(v);
+      if (c !== value) onChange(c);
+      setText(String(c));
+    } else setText(String(value));
+  };
+  return (
+    <div className={compact ? 'nf compact' : 'nf'}>
+      <label htmlFor={fid}>{label}{hint && <span className="nf-hint">{hint}</span>}</label>
+      <div className="nf-row">
+        <button type="button" className="nf-b" aria-label={`הפחתה: ${label}`} disabled={disabled || value <= min} onClick={() => onChange(clamp(value - step))}><Icon name="minus" size={18} /></button>
+        <input id={fid} inputMode="decimal" type="text" value={text} disabled={disabled}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={(e) => commit(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+        <button type="button" className="nf-b" aria-label={`הוספה: ${label}`} disabled={disabled || value >= max} onClick={() => onChange(clamp(value + step))}><Icon name="plus" size={18} /></button>
+        {unit && <span className="unit">{unit}</span>}
+      </div>
+    </div>
+  );
+}
+
+export function Segmented<T extends string>({ value, options, onChange, label, small }: {
+  value: T; options: { value: T; label: ReactNode; title?: string }[]; onChange: (v: T) => void; label: string; small?: boolean;
+}) {
+  return (
+    <div className={small ? 'seg small' : 'seg'} role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} title={o.title}
+          className={o.value === value ? 'on' : ''} onClick={() => onChange(o.value)}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
+
+export function Swatches({ items, value, onChange, label, custom }: {
+  items: { name: string; hex: string }[]; value: string; onChange: (hex: string, name: string) => void; label: string; custom?: boolean;
+}) {
+  const known = items.some((i) => i.hex.toLowerCase() === value.toLowerCase());
+  return (
+    <div className="sw-row" role="radiogroup" aria-label={label}>
+      {items.map((i) => (
+        <button key={i.hex} type="button" role="radio" aria-checked={i.hex.toLowerCase() === value.toLowerCase()} className="sw" title={i.name} aria-label={i.name}
+          style={{ background: i.hex }} onClick={() => onChange(i.hex, i.name)} />
+      ))}
+      {custom && (
+        <label className={'sw sw-custom' + (!known ? ' on' : '')} title="צבע חופשי" style={!known ? { background: value } : undefined}>
+          <span className="visually-hidden">צבע חופשי</span>
+          <input type="color" value={value} onChange={(e) => onChange(e.target.value.toUpperCase(), 'צבע מותאם')} />
+          {known && <Icon name="plus" size={18} />}
+        </label>
+      )}
+    </div>
+  );
+}
+
+export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="sheet-back" onClick={onClose}>
+      <div className={wide ? 'sheet wide' : 'sheet'} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-h">
+          <h2>{title}</h2>
+          <button type="button" className="icon-btn" aria-label="סגירה" onClick={onClose}><Icon name="close" /></button>
+        </div>
+        <div className="sheet-b">{children}</div>
+      </div>
+    </div>
+  );
+}
