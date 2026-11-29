@@ -236,3 +236,26 @@ describe('text, cut list, persistence', () => {
     expect(normalizeProject(null).walls.B.base).toEqual([]);
   });
 });
+
+describe('auto-fit a row', () => {
+  it('spreads an overflow over regular cabinets and keeps appliances', async () => {
+    const { autoFitWidths } = await import('../src/model/layout');
+    const p = sampleProject();
+    p.walls.A.base.splice(1, 0, cab('dishwasher', 60)); // +60 → overflow
+    const A = computeLayout(p).walls[0];
+    expect(A.base.status).toBe('over');
+    const widths = autoFitWidths(A.base)!;
+    expect(widths.has(p.walls.A.base[1].id)).toBe(false); // dishwasher untouched
+    for (const c of p.walls.A.base) { const w = widths.get(c.id); if (w !== undefined) c.w = w; }
+    expect(computeLayout(p).walls[0].base.status).toBe('exact');
+  });
+
+  it('fills free space', async () => {
+    const { autoFitWidths } = await import('../src/model/layout');
+    const p = sampleProject();
+    p.walls.A.base.pop();
+    const widths = autoFitWidths(computeLayout(p).walls[0].base)!;
+    for (const c of p.walls.A.base) { const w = widths.get(c.id); if (w !== undefined) c.w = w; }
+    expect(computeLayout(p).walls[0].base.status).toBe('exact');
+  });
+});

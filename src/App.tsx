@@ -76,6 +76,7 @@ function Stage() {
   const sketch = useApp((s) => s.sketch);
   const showSketch = useApp((s) => s.showSketch);
   const sel = useApp((s) => s.sel);
+  const dragging = useApp((s) => s.dragging);
   const cam = useApp((s) => s.cam.name);
   const pt = useApp((s) => s.pathTrace);
   const ready = useApp((s) => s.ready);
@@ -129,7 +130,7 @@ function Stage() {
           <button type="button" className="render-cta" onClick={() => { select(null); setUi({ pathTrace: true }); }}>
             <Icon name="sparkle" size={20} /><span className="cta-l">הדמיה ריאליסטית</span><span className="cta-s">הדמיה</span>
           </button>
-          {sel ? <CabinetPopover /> : (
+          {dragging ? <div className="hint drag-hint">משחררים כדי להניח את הארון</div> : sel ? <CabinetPopover /> : (
             <div className="chips" role="group" aria-label="זוויות מבט">
               <button type="button" className="chip" aria-pressed={cam === 'hero'} onClick={() => camTo('hero')}>מבט כללי</button>
               {layout.walls.map((w) => (

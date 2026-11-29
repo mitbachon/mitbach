@@ -342,3 +342,42 @@ export function fitText(r: RowLayout): { cls: 'ok' | 'more' | 'bad' | 'mute'; te
 
 export const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
 
+
+/** appliance cabinets keep their width when a row is auto-fitted */
+const FIXED_WIDTH = new Set(['dishwasher', 'oven_col', 'fridge', 'gas_oven']);
+
+/**
+ * New widths that make a row fit its wall exactly: the difference is spread over the regular
+ * cabinets in proportion to their width (within their min/max), rounded to 0.5 cm.
+ * Returns null when nothing can be adjusted.
+ */
+export function autoFitWidths(r: RowLayout): Map<string, number> | null {
+  if (r.status === 'exact' || r.status === 'filled' || r.status === 'empty') return null;
+  const adj = r.units.filter((u) => !FIXED_WIDTH.has(u.cab.type) && !u.def.tall);
+  if (!adj.length) return null;
+  let delta = r.free;
+  const out = new Map<string, number>();
+  for (let pass = 0; pass < 4 && Math.abs(delta) > 0.25; pass++) {
+    const open = adj.filter((u) => {
+      const w = out.get(u.cab.id) ?? u.cab.w;
+      return delta > 0 ? w < u.def.maxW : w > u.def.minW;
+    });
+    const total = open.reduce((s, u) => s + (out.get(u.cab.id) ?? u.cab.w), 0);
+    if (!total) break;
+    let used = 0;
+    for (const u of open) {
+      const w = out.get(u.cab.id) ?? u.cab.w;
+      const nw = Math.min(u.def.maxW, Math.max(u.def.minW, Math.round((w + (delta * w) / total) * 2) / 2));
+      used += nw - w;
+      out.set(u.cab.id, nw);
+    }
+    delta -= used;
+  }
+  // put any rounding remainder on the widest adjustable cabinet
+  if (Math.abs(delta) >= 0.25) {
+    const wid = [...adj].sort((a, b) => (out.get(b.cab.id) ?? b.cab.w) - (out.get(a.cab.id) ?? a.cab.w))[0];
+    const w = (out.get(wid.cab.id) ?? wid.cab.w) + Math.round(delta * 2) / 2;
+    if (w >= wid.def.minW && w <= wid.def.maxW) out.set(wid.cab.id, w);
+  }
+  return out.size ? out : null;
+}

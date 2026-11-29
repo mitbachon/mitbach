@@ -9,6 +9,10 @@ export const viewer = {
   ptTarget: 0,
   /** this device cannot path trace: a high-quality raster image is shown instead */
   ptFallback: false,
+  /** height (px) of the editor covering the bottom of the 3D view */
+  bottomInset: 0,
+  /** a cabinet is being dragged: the camera must not jump to it */
+  dragging: false,
   invalidate: null as null | (() => void),
   queue: [] as ((url: string) => void)[],
   /** PNG of the next rendered frame */

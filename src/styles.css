@@ -521,3 +521,11 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
 .shape.big svg { width: 64px; height: 64px; }
 .logo { border-radius: 8px; }
 .brand .ic { opacity: .7; }
+
+/* v3: the editor never covers more than half the 3D view; no browser zoom/selection on the canvas */
+.pop { max-height: min(50%, 420px); }
+.stage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.canvas3d, .canvas3d canvas { touch-action: none; }
+.fit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.fit-row .chipbtn { display: inline-flex; align-items: center; gap: 4px; }
+.drag-hint { top: auto; bottom: 14px; }

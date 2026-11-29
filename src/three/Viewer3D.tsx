@@ -5,7 +5,10 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { select, useApp, type CamView } from '../store';
+import { moveCabinetTo, select, toast, useApp, type CamView } from '../store';
+import { computeLayout } from '../model/layout';
+import type { Selection } from '../model/types';
+import { storage } from '../lib/storage';
 import { buildKitchen, SHADOW_CASTERS, type BuildResult } from './builder';
 import { Materials, type MatKey } from './materials';
 import { PathTraceDriver } from './pathtrace';
@@ -156,9 +159,13 @@ function Labels({ res }: { res: BuildResult }) {
   );
 }
 
-/** Tap (not drag) on a cabinet selects it. */
+/**
+ * Tap a cabinet to select it. Long-press a cabinet and drag to move it: it snaps into the
+ * order of its row, on whichever wall the finger is over (base / tall stay low, uppers stay high).
+ */
 function Picker({ res }: { res: BuildResult }) {
   const { gl, camera } = useThree();
+  const controls = useThree((s) => s.controls) as unknown as OrbitControlsImpl | null;
   const group = useMemo(() => {
     const g = new THREE.Group();
     const box = new THREE.BoxGeometry(1, 1, 1);
@@ -174,29 +181,131 @@ function Picker({ res }: { res: BuildResult }) {
     g.updateMatrixWorld(true);
     return g;
   }, [res]);
+  // listeners stay attached while the kitchen rebuilds during a drag
+  const groupRef = useRef(group);
+  groupRef.current = group;
   useEffect(() => {
     const el = gl.domElement;
     const ray = new THREE.Raycaster();
     const v = new THREE.Vector2();
     let down: { x: number; y: number; t: number } | null = null;
-    const pd = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; };
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let drag: Selection | null = null;
+    let pointers = 0;
+    const toNdc = (x: number, y: number) => {
+      const r = el.getBoundingClientRect();
+      v.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(v, camera);
+    };
+    const pickAt = (x: number, y: number) => {
+      toNdc(x, y);
+      return ray.intersectObjects(groupRef.current.children, false)[0];
+    };
+    const endDrag = () => {
+      if (!drag) return;
+      drag = null;
+      viewer.dragging = false;
+      useApp.setState({ dragging: false });
+      if (controls) controls.enabled = true;
+      el.style.cursor = '';
+    };
+    const pd = (e: PointerEvent) => {
+      pointers++;
+      if (pointers > 1 || useApp.getState().pathTrace) { down = null; if (timer) clearTimeout(timer); return; }
+      down = { x: e.clientX, y: e.clientY, t: performance.now() };
+      timer = setTimeout(() => {
+        if (!down) return;
+        const hit = pickAt(down.x, down.y);
+        if (!hit) return;
+        const s = hit.object.userData as Selection;
+        drag = { ...s };
+        viewer.dragging = true;
+        useApp.setState({ dragging: true });
+        if (controls) controls.enabled = false;
+        el.style.cursor = 'grabbing';
+        select(drag);
+        try { navigator.vibrate?.(15); } catch { /* not supported */ }
+        if (!storage.pref('dragTip', false)) { toast('גוררים את הארון למקום החדש ומשחררים'); storage.setPref('dragTip', true); }
+      }, 430);
+    };
+    const pm = (e: PointerEvent) => {
+      if (down && !drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 && timer) { clearTimeout(timer); timer = null; }
+      if (!drag) return;
+      e.preventDefault();
+      const p = useApp.getState().project;
+      const d = p.dims;
+      toNdc(e.clientX, e.clientY);
+      const layout = computeLayout(p);
+      // the first cabinet-front plane the finger points at decides the wall and the position on it
+      let best: { wl: (typeof layout.walls)[number]; u: number; score: number } | null = null;
+      const hitPt = new THREE.Vector3();
+      for (const wl of layout.walls) {
+        if (drag.row === 'upper' && wl.island) continue;
+        const f = wl.frame, L = wl.wall.length;
+        const depth = drag.row === 'upper' ? d.upperDepth : d.baseDepth;
+        const n = new THREE.Vector3(f.nx, 0, f.ny);
+        if (ray.ray.direction.dot(n) >= -0.02) continue; // seen from behind
+        const origin = new THREE.Vector3((f.sx + f.nx * depth) / 100, 0, (f.sy + f.ny * depth) / 100);
+        const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, origin);
+        if (!ray.ray.intersectPlane(plane, hitPt)) continue;
+        const px = hitPt.x * 100, py = hitPt.z * 100, h = hitPt.y * 100;
+        const u = (px - f.sx) * f.dx + (py - f.sy) * f.dy;
+        if (u < -60 || u > L + 60 || h < -250 || h > p.room.ceiling + 20) continue;
+        const score = ray.ray.origin.distanceTo(hitPt);
+        if (!best || score < best.score) best = { wl, u, score };
+      }
+      if (!best) return;
+      const row = drag.row === 'upper' ? best.wl.upper : best.wl.base;
+      const others = row.units.filter((x) => x.cab.id !== drag!.id);
+      const index = others.filter((x) => (x.u0 + x.u1) / 2 < best!.u).length;
+      const cur = p.walls[drag.wall][drag.row].findIndex((c) => c.id === drag!.id);
+      if (best.wl.id === drag.wall && index === cur) return;
+      moveCabinetTo(drag, best.wl.id, index, 'drag' + drag.id);
+      drag = { ...drag, wall: best.wl.id };
+    };
     const pu = (e: PointerEvent) => {
+      pointers = Math.max(0, pointers - 1);
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (drag) { endDrag(); down = null; return; }
       if (!down || useApp.getState().pathTrace) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       const dt = performance.now() - down.t;
       down = null;
       if (moved > 8 || dt > 600) return;
-      const r = el.getBoundingClientRect();
-      v.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(v, camera);
-      const hit = ray.intersectObjects(group.children, false)[0];
-      if (hit) select({ ...(hit.object.userData as { wall: 'A'; row: 'base'; id: string }) });
+      const hit = pickAt(e.clientX, e.clientY);
+      if (hit) select({ ...(hit.object.userData as Selection) });
       else select(null);
     };
+    const cancel = () => { pointers = Math.max(0, pointers - 1); if (timer) clearTimeout(timer); timer = null; down = null; endDrag(); };
+    const noMenu = (e: Event) => e.preventDefault();
+    // OrbitControls ignores pointercancel: a cancelled touch stays "down" and the next single
+    // finger is read as a second one (zoom instead of rotate). Release it, and clear stale ones.
+    type OC = { _pointers?: number[]; _onPointerUp?: (e: PointerEvent) => void; state?: number };
+    const oc = controls as unknown as OC | null;
+    const releaseStale = (e: PointerEvent) => {
+      if (oc?._pointers?.includes(e.pointerId)) oc._onPointerUp?.(e);
+    };
+    const freshStart = (e: PointerEvent) => {
+      if (e.isPrimary && oc?._pointers && oc._pointers.length > 0) { oc._pointers.length = 0; oc.state = -1; }
+    };
+    el.addEventListener('pointercancel', releaseStale);
+    el.addEventListener('pointerdown', freshStart, { capture: true });
     el.addEventListener('pointerdown', pd);
+    el.addEventListener('pointermove', pm);
     el.addEventListener('pointerup', pu);
-    return () => { el.removeEventListener('pointerdown', pd); el.removeEventListener('pointerup', pu); };
-  }, [gl, camera, group]);
+    el.addEventListener('pointercancel', cancel);
+    el.addEventListener('contextmenu', noMenu);
+    return () => {
+      el.removeEventListener('pointerdown', pd);
+      el.removeEventListener('pointermove', pm);
+      el.removeEventListener('pointerup', pu);
+      el.removeEventListener('pointercancel', cancel);
+      el.removeEventListener('contextmenu', noMenu);
+      el.removeEventListener('pointercancel', releaseStale);
+      el.removeEventListener('pointerdown', freshStart, { capture: true });
+      endDrag();
+    };
+  }, [gl, camera, controls]);
   return null;
 }
 
@@ -275,6 +384,39 @@ function CameraRig({ res }: { res: BuildResult }) {
     return () => controls.removeEventListener('start', stop);
   }, [controls]);
 
+  // focus the selected cabinet, in the part of the view the editor does not cover
+  const selId = useApp((s) => s.sel?.id);
+  useEffect(() => {
+    if (!selId || !controls || viewer.dragging || useApp.getState().pathTrace) return;
+    const info = res.picks.find((p) => p.id === selId);
+    const wv = info && res.wallViews.find((w) => w.id === info.wall);
+    if (!info || !wv) return;
+    const target = info.center.clone();
+    const cur = camera.position.clone().sub(controls.target).setY(0).normalize();
+    const dir = cur.lerp(wv.normal, 0.6).normalize();
+    const aspect = size.width / size.height;
+    const dist = Math.min(3.4, Math.max(1.7, info.size.x * 1.7 + 1.1)) / Math.min(1, Math.pow(aspect, 0.55));
+    const pos = target.clone().addScaledVector(dir, dist).setY(target.y + 0.5);
+    glide.current = { fp: camera.position.clone(), ft: controls.target.clone(), tp: pos, tt: target, t0: performance.now() };
+    invalidate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selId]);
+
+  // shift the picture up by half the editor's height so the focus stays visible
+  const offset = useRef(0);
+  useFrame(() => {
+    const pc = camera as THREE.PerspectiveCamera;
+    const st = useApp.getState();
+    const want = st.sel && !st.pathTrace && !st.dragging ? viewer.bottomInset / 2 : 0;
+    if (Math.abs(want - offset.current) > 0.5) {
+      offset.current += (want - offset.current) * 0.25;
+      if (Math.abs(want - offset.current) < 0.5) offset.current = want;
+      if (offset.current > 0.5) pc.setViewOffset(size.width, size.height, 0, offset.current, size.width, size.height);
+      else { offset.current = 0; pc.clearViewOffset(); }
+      invalidate();
+    }
+  });
+
   useFrame(() => {
     const g = glide.current;
     if (!g || !controls) return;
@@ -330,7 +472,12 @@ function Kitchen() {
   const lo = useMemo(() => res.bounds.min.clone().addScalar(-1.5).setY(0.05), [res]);
   const hi = useMemo(() => res.bounds.max.clone().addScalar(1.5).setY(2.5), [res]);
   const controls = useThree((s) => s.controls) as unknown as OrbitControlsImpl | null;
-  useFrame(() => { if (controls) controls.target.clamp(lo, hi); });
+  useEffect(() => {
+    if (!controls) return;
+    const end = () => { controls.target.clamp(lo, hi); controls.update(); };
+    controls.addEventListener('end', end);
+    return () => controls.removeEventListener('end', end);
+  }, [controls, lo, hi]);
   return (
     <>
       <Environment night={night} />
@@ -363,7 +510,9 @@ export default function Viewer3D() {
           gl.domElement.addEventListener('webglcontextrestored', () => setLost(false));
         }}
       >
-        <OrbitControls makeDefault enableDamping dampingFactor={0.12} maxPolarAngle={Math.PI * 0.495} minDistance={0.6} maxDistance={14} />
+        <OrbitControls makeDefault enableDamping dampingFactor={0.14} rotateSpeed={0.85} zoomSpeed={0.9} panSpeed={0.9}
+          touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
+          maxPolarAngle={Math.PI * 0.495} minDistance={0.6} maxDistance={14} />
         <Kitchen />
       </Canvas>
       {lost && <div className="lost">התצוגה התלת־ממדית אותחלה מחדש. אם המסך ריק, רעננו את הדף.</div>}

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { CATALOG } from './model/catalog';
 import { cab, emptyProject, sampleProject, uid } from './model/defaults';
 import { normalizeProject } from './model/normalize';
+import { autoFitWidths, computeLayout } from './model/layout';
 import { readShareHash } from './model/share';
 import type { Cabinet, CabType, Opening, Project, Row, Selection, Shape, TextureSlot, WallId } from './model/types';
 
@@ -44,6 +45,8 @@ interface State {
   screen: 'home' | 'editor';
   /** project thumbnails for the home screen */
   thumbs: Record<string, string>;
+  /** a cabinet is being dragged in 3D */
+  dragging: boolean;
 }
 
 export const useApp = create<State>(() => ({
@@ -73,6 +76,7 @@ export const useApp = create<State>(() => ({
   panelSize: 'half',
   screen: 'home',
   thumbs: {},
+  dragging: false,
 }));
 
 const S = () => useApp.getState();
@@ -181,6 +185,28 @@ export function moveCabinet(wall: WallId, row: Row, from: number, to: number) {
     const [c] = list.splice(from, 1);
     list.splice(to, 0, c);
   });
+}
+
+/** move a cabinet to a position (and possibly another wall) in the same row: used by drag in 3D */
+export function moveCabinetTo(sel: Selection, toWall: WallId, index: number, key?: string) {
+  update((p) => {
+    const from = p.walls[sel.wall][sel.row];
+    const i = from.findIndex((c) => c.id === sel.id);
+    if (i < 0) return;
+    const [c] = from.splice(i, 1);
+    const to = p.walls[toWall][sel.row];
+    to.splice(Math.max(0, Math.min(index, to.length)), 0, c);
+  }, key);
+  setS({ sel: { ...sel, wall: toWall }, editWall: toWall });
+}
+
+/** make a row fit its wall exactly (see autoFitWidths) */
+export function autoFitRow(wall: WallId, row: Row) {
+  const w = computeLayout(S().project).walls.find((x) => x.id === wall);
+  const widths = w && autoFitWidths(row === 'base' ? w.base : w.upper);
+  if (!widths) { toast('אין ארונות שאפשר לשנות להם רוחב בשורה הזו'); return; }
+  update((p) => { for (const c of p.walls[wall][row]) { const nw = widths.get(c.id); if (nw !== undefined) c.w = nw; } });
+  toast('הרוחבים הותאמו לקיר');
 }
 
 export function duplicateCabinet(sel: Selection) {

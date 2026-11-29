@@ -6,8 +6,9 @@ import { BASE_TYPES, CATALOG, TALL_TYPES, UPPER_TYPES, type CabDef } from '../mo
 import { computeLayout, fitText, fmt, unitHeights, WALL_NAMES, type RowLayout, type WallLayout } from '../model/layout';
 import type { Cabinet, CabType, HandleStyle, Project, Row, Selection, WallId } from '../model/types';
 import { FRONT_COLORS, HANDLE_COLORS } from '../model/defaults';
-import { addCabinet, deleteCabinet, duplicateCabinet, findCab, moveCabinet, select, setUi, update, updateCabinet, useApp } from '../store';
+import { addCabinet, autoFitRow, deleteCabinet, duplicateCabinet, findCab, moveCabinet, select, setUi, update, updateCabinet, useApp } from '../store';
 import { Glyph } from '../views/draw';
+import { viewer } from '../three/viewerApi';
 import { NumberField, Segmented, Sheet, Swatches, useBackClose } from './controls';
 import { Icon } from './icons';
 
@@ -27,7 +28,7 @@ function orderHint(w: WallLayout) {
 }
 
 /** Proportional bar: cabinets, fillers, tall units, free space and overflow. */
-export function FitMeter({ r }: { r: RowLayout }) {
+export function FitMeter({ r, wall }: { r: RowLayout; wall?: WallId }) {
   const last = r.units.length ? Math.max(...r.units.map((u) => u.u1)) : r.start;
   const span = Math.max(r.end, last) - r.start || 1;
   const pct = (v: number) => `${((v - r.start) / span) * 100}%`;
@@ -42,7 +43,12 @@ export function FitMeter({ r }: { r: RowLayout }) {
         {r.fillers.map((x, i) => <span key={'f' + i} className="seg-fill" style={{ insetInlineEnd: pct(x.u0), width: wid(x.u0, x.u1) }} />)}
         <span className="seg-end" style={{ insetInlineEnd: pct(r.end) }} />
       </div>
-      <span className={'fit-t ' + f.cls} role="status">{f.text}</span>
+      <div className="fit-row">
+        <span className={'fit-t ' + f.cls} role="status">{f.text}</span>
+        {wall && (r.status === 'over' || r.status === 'free') && (
+          <button type="button" className="chipbtn" onClick={() => autoFitRow(wall, r.row)}><Icon name="ruler" size={16} /> התאמה אוטומטית</button>
+        )}
+      </div>
     </div>
   );
 }
@@ -95,7 +101,7 @@ function RowList({ w, r, project }: { w: WallLayout; r: RowLayout; project: Proj
         <h3>{ROW_TITLE[r.row]}</h3>
         <span className="mute">{orderHint(w)}</span>
       </div>
-      <FitMeter r={r} />
+      <FitMeter r={r} wall={w.id} />
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
         <SortableContext items={list.map((c) => c.id)} strategy={verticalListSortingStrategy}>
           <ol className="clist">
@@ -185,6 +191,15 @@ const swipeEnd = (e: React.PointerEvent) => {
 export function CabinetPopover() {
   const sel = useApp((s) => s.sel);
   useBackClose(() => select(null), !!sel);
+  // tell the 3D view how much of it is covered, so the selected cabinet stays visible
+  const popRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = popRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => { viewer.bottomInset = el.offsetHeight + 8; viewer.invalidate?.(); });
+    ro.observe(el);
+    return () => { ro.disconnect(); viewer.bottomInset = 0; viewer.invalidate?.(); };
+  });
   const project = useApp((s) => s.project);
   const layout = useLayout();
   const cab = findCab(project, sel);
@@ -199,11 +214,12 @@ export function CabinetPopover() {
   const curH = def.group === 'tall' ? h1 : h1 - h0;
   const row = wl ? (sel.row === 'base' ? wl.base : wl.upper) : null;
   return (
-    <div className="pop" role="dialog" aria-label="עריכת ארון">
+    <div className="pop" role="dialog" aria-label="עריכת ארון" ref={popRef}>
       <div className="pop-h" onPointerDown={swipeStart} onPointerUp={swipeEnd}>
         <span className="grabber" aria-hidden="true" />
         <b>{WALL_NAMES[sel.wall]} · {sel.row === 'base' ? (def.tall ? 'גבוה' : 'תחתון') : 'עליון'} · ארון {i + 1}</b>
         {row && <span className={'fit-t ' + fitText(row).cls}>{fitText(row).text}</span>}
+        {row && (row.status === 'over' || row.status === 'free') && <button type="button" className="chipbtn" onClick={() => autoFitRow(sel.wall, sel.row)}>התאמה</button>}
         <button type="button" className="icon-btn" aria-label="סגירה" onClick={() => select(null)}><Icon name="close" /></button>
       </div>
       <TypeGrid row={sel.row} current={cab.type} project={project} compact onPick={(t) => updateCabinet(sel, { type: t })} />
