@@ -1,7 +1,7 @@
 /** Validate and repair any project-like value (imports, share links, old saves). */
 import { CATALOG, isCabType, WIDTH_MAX, WIDTH_MIN } from './catalog';
 import { DEFAULT_DIMS, DEFAULT_FINISH, uid } from './defaults';
-import type { Cabinet, Dims, Finish, IslandShape, StoolStyle, Opening, PhotoTexture, Project, Shape, TextureSlot, Wall, WallId } from './types';
+import type { Cabinet, Dims, Finish, Island, IslandShape, StoolStyle, Opening, PhotoTexture, Project, Shape, TextureSlot, Wall, WallId } from './types';
 
 type Any = Record<string, unknown>;
 const obj = (v: unknown): Any => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Any) : {});
@@ -59,7 +59,7 @@ function wall(id: WallId, v: unknown, defLen: number): Wall {
     length: num(o.length, defLen, 40, 1500),
     openings: openings(o.openings),
     base: cabinets(o.base, 'base'),
-    upper: id === 'I' ? [] : cabinets(o.upper, 'upper'),
+    upper: id === 'I' || id === 'J' ? [] : cabinets(o.upper, 'upper'),
   };
 }
 
@@ -74,10 +74,26 @@ function photos(v: unknown): Partial<Record<TextureSlot, PhotoTexture>> {
   return out;
 }
 
+function island(v: unknown, defGap: number): Island {
+  const isl = obj(v);
+  return {
+    enabled: isl.enabled === true,
+    gap: num(isl.gap, defGap, 30, 800),
+    overhang: num(isl.overhang, 30, 0, 60),
+    shape: oneOf<IslandShape>(isl.shape, ['rect', 'rounded', 'semi', 'oval'], 'rect'),
+    offset: num(isl.offset, 0, -600, 600),
+    angle: ((num(isl.angle, 0, -720, 720) % 360) + 360) % 360,
+    extend: num(isl.extend, 0, 0, 120),
+    waterfall: isl.waterfall === true,
+    stools: num(isl.stools, 3, 0, 8),
+    stoolStyle: oneOf<StoolStyle>(isl.stoolStyle, ['bar', 'back', 'wood', 'square'], 'bar'),
+    stoolColor: hex(isl.stoolColor, '#A87A4F'),
+  };
+}
+
 export function normalizeProject(input: unknown): Project {
   const o = obj(input);
   const room = obj(o.room);
-  const isl = obj(room.island);
   const walls = obj(o.walls);
   const dims = obj(o.dims);
   const fin = obj(o.finish);
@@ -120,24 +136,15 @@ export function normalizeProject(input: unknown): Project {
       shape: oneOf<Shape>(room.shape, ['one', 'L', 'U', 'parallel'], 'L'),
       ceiling: num(room.ceiling, 260, 200, 400),
       galley: num(room.galley, 240, 150, 600),
-      island: {
-        enabled: isl.enabled === true,
-        gap: num(isl.gap, 110, 60, 300),
-        overhang: num(isl.overhang, 30, 0, 60),
-        shape: oneOf<IslandShape>(isl.shape, ['rect', 'rounded', 'semi', 'oval'], 'rect'),
-        offset: num(isl.offset, 0, -400, 400),
-        extend: num(isl.extend, 0, 0, 120),
-        waterfall: isl.waterfall === true,
-        stools: num(isl.stools, 3, 0, 8),
-        stoolStyle: oneOf<StoolStyle>(isl.stoolStyle, ['bar', 'back', 'wood', 'square'], 'bar'),
-        stoolColor: hex(isl.stoolColor, '#A87A4F'),
-      },
+      island: island(room.island, 110),
+      island2: island(room.island2, 320),
     },
     walls: {
       A: wall('A', walls.A, 300),
       B: wall('B', walls.B, 240),
       C: wall('C', walls.C, 240),
       I: wall('I', walls.I, 180),
+      J: wall('J', walls.J, 180),
     },
     dims: nd,
     finish: nf,

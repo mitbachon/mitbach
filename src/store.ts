@@ -278,7 +278,7 @@ export function deleteCabinet(sel: Selection) {
 export function setShape(shape: Shape) {
   update((p) => {
     p.room.shape = shape;
-    if (shape === 'parallel') p.room.island.enabled = false;
+    if (shape === 'parallel') { p.room.island.enabled = false; p.room.island2.enabled = false; }
   });
   const w = S().editWall;
   if ((w === 'C' && shape !== 'U') || (w === 'B' && shape === 'one')) setS({ editWall: 'A', elevWall: 'A' });
@@ -286,13 +286,17 @@ export function setShape(shape: Shape) {
   camTo('hero');
 }
 
-export function setIsland(on: boolean) {
+export function setIsland(on: boolean, id: 'I' | 'J' = 'I') {
   update((p) => {
-    p.room.island.enabled = on;
+    const isl = id === 'J' ? p.room.island2 : p.room.island;
+    isl.enabled = on;
     // an island without cabinets would be invisible: start it with three
-    if (on && !p.walls.I.base.length) { p.walls.I.base = islandStarter(); p.walls.I.length = 180; }
+    if (on && !p.walls[id].base.length) { p.walls[id].base = islandStarter(); p.walls[id].length = 180; }
+    // the second island needs the first one
+    if (!on && id === 'I') p.room.island2.enabled = false;
   });
-  if (!on && S().editWall === 'I') setS({ editWall: 'A' });
+  const ew = S().editWall;
+  if (!on && (ew === id || (id === 'I' && ew === 'J'))) setS({ editWall: 'A' });
   select(null);
   camTo('hero');
 }

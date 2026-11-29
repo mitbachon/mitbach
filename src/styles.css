@@ -537,3 +537,9 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
 .toast-undo { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(255,255,255,.16); color: var(--amber); font-weight: 700; }
 .pop-h .chipbtn { min-height: 34px; padding: 0 8px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .crash { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 20px; text-align: center; background: var(--panel); }
+.isl-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.isl-h .seg { margin-top: 0; }
+.isl-move { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.pad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px; direction: ltr; }
+.pad-c { display: grid; place-items: center; font-size: 11px; color: var(--mute); text-align: center; }
+.turns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

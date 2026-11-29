@@ -21,7 +21,7 @@ export function describeProject(p: Project, layout: Layout = computeLayout(p)): 
   const d = p.dims, f = p.finish;
   const lines: string[] = [];
   lines.push(`סידור המטבח: ${p.name}`);
-  lines.push(`צורה: ${SHAPE_NAMES[p.room.shape]}${p.room.island.enabled && p.room.shape !== 'parallel' ? ' עם אי' : ''}. גובה תקרה ${p.room.ceiling} ס״מ.`);
+  lines.push(`צורה: ${SHAPE_NAMES[p.room.shape]}${p.room.island.enabled && p.room.shape !== 'parallel' ? (p.room.island2.enabled ? ' עם שני איים' : ' עם אי') : ''}. גובה תקרה ${p.room.ceiling} ס״מ.`);
   lines.push(`גבהים: סוקל ${d.plinth}, משטח בגובה ${d.counterTop} ובעובי ${d.counterThick}, עומק ${d.baseDepth}; ארונות עליונים ${d.upperBottom}–${d.upperTop} בעומק ${d.upperDepth}; ארון קטן בגובה ${d.shortHeight}.`);
   for (const w of layout.walls) {
     lines.push('');

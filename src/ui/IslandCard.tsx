@@ -1,7 +1,9 @@
 import type { IslandShape, StoolStyle } from '../model/types';
 import { STOOL_COLORS } from '../model/defaults';
 import { update, useApp } from '../store';
+import { useState } from 'react';
 import { NumberField, Segmented, Swatches } from './controls';
+import { Icon } from './icons';
 
 const SHAPES: { id: IslandShape; name: string; d: string }[] = [
   { id: 'rect', name: 'ישר', d: 'M6 14h36v20H6z' },
@@ -12,12 +14,43 @@ const SHAPES: { id: IslandShape; name: string; d: string }[] = [
 
 /** Island settings: shape, size, position, waterfall and stools. */
 export function IslandCard() {
-  const isl = useApp((s) => s.project.room.island);
-  const len = useApp((s) => s.project.walls.I.length);
-  const set = (patch: Partial<typeof isl>, key?: string) => update((d) => { Object.assign(d.room.island, patch); }, key);
+  const second = useApp((s) => s.project.room.island2.enabled);
+  const [which, setWhich] = useState<'I' | 'J'>('I');
+  const id = second ? which : 'I';
+  const isl = useApp((s) => (id === 'J' ? s.project.room.island2 : s.project.room.island));
+  const len = useApp((s) => s.project.walls[id].length);
+  const set = (patch: Partial<typeof isl>, key?: string) => update((d) => { Object.assign(id === 'J' ? d.room.island2 : d.room.island, patch); }, key + id);
+  const move = (dx: number, dy: number) => set({ offset: Math.max(-600, Math.min(600, isl.offset + dx)), gap: Math.max(30, Math.min(800, isl.gap + dy)) }, 'move');
+  const turn = (deg: number) => set({ angle: (((isl.angle + deg) % 360) + 360) % 360 }, 'turn');
   return (
     <section className="card">
-      <h3>האי</h3>
+      <div className="isl-h">
+        <h3>{second ? 'האיים' : 'האי'}</h3>
+        {second && (
+          <Segmented small label="איזה אי" value={id} onChange={(v) => setWhich(v)} options={[{ value: 'I', label: 'אי 1' }, { value: 'J', label: 'אי 2' }]} />
+        )}
+      </div>
+      <h4>מיקום וסיבוב</h4>
+      <div className="isl-move">
+        <div className="pad" role="group" aria-label="הזזת האי">
+          <span />
+          <button type="button" className="nf-b" aria-label="הזזה אחורה (רחוק מקיר A)" onClick={() => move(0, 10)}><Icon name="arrowUp" /></button>
+          <span />
+          <button type="button" className="nf-b" aria-label="הזזה שמאלה" onClick={() => move(-10, 0)}><Icon name="arrowL" /></button>
+          <span className="pad-c" aria-hidden="true">10 ס״מ</span>
+          <button type="button" className="nf-b" aria-label="הזזה ימינה" onClick={() => move(10, 0)}><Icon name="arrowR" /></button>
+          <span />
+          <button type="button" className="nf-b" aria-label="הזזה קדימה (קרוב לקיר A)" onClick={() => move(0, -10)}><Icon name="arrowDown" /></button>
+          <span />
+        </div>
+        <div className="turns" role="group" aria-label="סיבוב האי">
+          <button type="button" className="btn sm" onClick={() => turn(-15)}><Icon name="undo" size={18} /> 15°</button>
+          <button type="button" className="btn sm" onClick={() => turn(15)}><Icon name="redo" size={18} /> 15°</button>
+          <button type="button" className="btn sm" onClick={() => turn(90)}>סיבוב 90°</button>
+          <span className="mute small">כרגע: {Math.round(isl.angle)}°</span>
+        </div>
+      </div>
+      <h4>צורה</h4>
       <div className="shapes" role="radiogroup" aria-label="צורת האי">
         {SHAPES.map((s) => (
           <button key={s.id} type="button" role="radio" aria-checked={isl.shape === s.id} className={'shape' + (isl.shape === s.id ? ' on' : '')} onClick={() => set({ shape: s.id })}>
@@ -27,11 +60,12 @@ export function IslandCard() {
         ))}
       </div>
       <div className="grid2" style={{ marginTop: 10 }}>
-        <NumberField label="אורך הארונות באי" value={len} min={60} max={500} onChange={(v) => update((d) => { d.walls.I.length = v; }, 'lenI')} />
-        <NumberField label="מעבר עד האי" value={isl.gap} min={60} max={300} onChange={(v) => set({ gap: v }, 'gap')} />
+        <NumberField label="אורך הארונות באי" value={len} min={60} max={500} onChange={(v) => update((d) => { d.walls[id].length = v; }, 'len' + id)} />
+        <NumberField label="מעבר מקיר A" value={isl.gap} min={30} max={800} onChange={(v) => set({ gap: v }, 'gap')} />
         <NumberField label="בליטה לישיבה" value={isl.overhang} min={0} max={60} onChange={(v) => set({ overhang: v }, 'over')} />
         <NumberField label="משטח מעבר לארונות" hint=" (בכל צד)" value={isl.extend} min={0} max={120} onChange={(v) => set({ extend: v }, 'ext')} />
-        <NumberField label="הזזה ימינה / שמאלה" hint=" (+ ימינה)" value={isl.offset} min={-400} max={400} onChange={(v) => set({ offset: v }, 'off')} />
+        <NumberField label="הזזה ימינה / שמאלה" hint=" (+ ימינה)" value={isl.offset} min={-600} max={600} onChange={(v) => set({ offset: v }, 'off')} />
+        <NumberField label="זווית" value={Math.round(isl.angle)} min={0} max={359} unit="°" onChange={(v) => set({ angle: v }, 'ang')} />
       </div>
       <h4>כיסאות</h4>
       <Segmented label="סוג כיסא" value={isl.stools > 0 ? isl.stoolStyle : 'none'}
@@ -50,7 +84,7 @@ export function IslandCard() {
         <input type="checkbox" checked={isl.waterfall} disabled={isl.shape === 'semi' || isl.shape === 'oval'} onChange={(e) => set({ waterfall: e.target.checked })} />
         <span>משטח ״מפל״ שיורד עד הרצפה בצדדים {(isl.shape === 'semi' || isl.shape === 'oval') && <span className="mute">(רק באי ישר)</span>}</span>
       </label>
-      <p className="mute small">את הארונות של האי עורכים בלשונית ״ארונות״ ← ״אי״.</p>
+      <p className="mute small">את הארונות של האי עורכים בלשונית ״ארונות״ ← ״{id === 'J' ? 'אי 2' : 'אי'}״.</p>
     </section>
   );
 }

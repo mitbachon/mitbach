@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { computeLayout, END_PANEL, framePoint, islandOutline, WALL_NAMES, type Frame, type Layout, type PlacedUnit, type WallLayout } from '../model/layout';
+import { computeLayout, END_PANEL, framePoint, islandCfg, islandOutline, WALL_NAMES, type Frame, type Layout, type PlacedUnit, type WallLayout } from '../model/layout';
 import type { Dims, HandleStyle, Project, Row, WallId } from '../model/types';
 import type { MatKey } from './materials';
 
@@ -811,14 +811,14 @@ export function buildKitchen(p: Project): BuildResult {
     }
     unitStyle(null, baseTone);
     buildCorners(c, wl, upperTone);
-    buildCounter(c, wl, sinks, p.room.island);
+    buildCounter(c, wl, sinks, islandCfg(p, wl.id));
     unitStyle(null, null);
     buildSplash(c, wl);
-    stools(c, wl, p.room.island);
+    stools(c, wl, islandCfg(p, wl.id));
 
     // dimension line along the top of the wall (or the back of the island)
     const dh = wl.island ? d.counterTop + 6 : Math.min(p.room.ceiling - 8, d.upperTop + 14);
-    const dd = wl.island ? -p.room.island.overhang - 4 : 4;
+    const dd = wl.island ? -islandCfg(p, wl.id).overhang - 4 : 4;
     const a = c.w(0, dd, dh), b = c.w(L, dd, dh);
     const tick = new THREE.Vector3(0, 0.05, 0);
     dimPts.push(a, b, a.clone().add(tick), a.clone().sub(tick), b.clone().add(tick), b.clone().sub(tick));
@@ -868,7 +868,7 @@ export function buildKitchen(p: Project): BuildResult {
   for (const wl of layout.walls) {
     c.setFrame(wl.frame);
     const L = wl.wall.length;
-    const dd = wl.island ? d.baseDepth / 2 - p.room.island.overhang / 2 : d.baseDepth + 30;
+    const dd = wl.island ? d.baseDepth / 2 - islandCfg(p, wl.id).overhang / 2 : d.baseDepth + 30;
     const n = Math.max(1, Math.round((L - 60) / 120));
     for (let i = 0; i < n; i++) {
       const u = n === 1 ? L / 2 : 50 + ((L - 100) * i) / (n - 1);

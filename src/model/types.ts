@@ -1,6 +1,7 @@
 // All lengths are in centimetres unless stated otherwise.
 
-export type WallId = 'A' | 'B' | 'C' | 'I';
+export type WallId = 'A' | 'B' | 'C' | 'I' | 'J';
+export type IslandId = 'I' | 'J';
 export type Row = 'base' | 'upper';
 export type Shape = 'one' | 'L' | 'U' | 'parallel';
 
@@ -62,6 +63,8 @@ export interface Room {
   /** parallel (galley) kitchens: distance between the two walls */
   galley: number;
   island: Island;
+  /** a second island (wall J) */
+  island2: Island;
 }
 
 export type IslandShape = 'rect' | 'rounded' | 'semi' | 'oval';
@@ -75,6 +78,8 @@ export interface Island {
   shape: IslandShape;
   /** sideways shift from centred under wall A (cm, + = right) */
   offset: number;
+  /** rotation in degrees (0 = parallel to wall A, fronts facing it) */
+  angle: number;
   /** countertop extends past the cabinets at both ends (cm) */
   extend: number;
   /** stone panels down to the floor at both ends */

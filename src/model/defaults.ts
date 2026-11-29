@@ -58,7 +58,7 @@ export const DEFAULT_FINISH: Finish = {
   decor: true,
 };
 
-export const DEFAULT_ISLAND = { enabled: false, gap: 110, overhang: 30, shape: 'rect', offset: 0, extend: 0, waterfall: false, stools: 3, stoolStyle: 'bar', stoolColor: '#A87A4F' } as const;
+export const DEFAULT_ISLAND = { enabled: false, gap: 110, overhang: 30, shape: 'rect', offset: 0, angle: 0, extend: 0, waterfall: false, stools: 3, stoolStyle: 'bar', stoolColor: '#A87A4F' } as const;
 
 export const STOOL_COLORS: { name: string; hex: string }[] = [
   { name: 'אלון', hex: '#A87A4F' },
@@ -95,7 +95,7 @@ export function sampleProject(): Project {
     id: uid(),
     name: 'המטבח שלי',
     updatedAt: Date.now(),
-    room: { shape: 'L', ceiling: 265, galley: 240, island: { ...DEFAULT_ISLAND } },
+    room: { shape: 'L', ceiling: 265, galley: 240, island: { ...DEFAULT_ISLAND }, island2: { ...DEFAULT_ISLAND, gap: 320 } },
     walls: {
       A: wall('A', 335,
         [cab('drawers3', 60), cab('doors2', 65), cab('sink', 80), cab('doors2', 67)],
@@ -106,6 +106,7 @@ export function sampleProject(): Project {
         [{ id: uid(), kind: 'window', offset: 300, width: 120, sill: 95, height: 130 }]),
       C: wall('C', 240, [cab('drawers3', 60), cab('doors2', 80)], [cab('up_doors2', 80), cab('up_doors2', 60)]),
       I: wall('I', 180, [cab('drawers3', 60), cab('doors2', 60), cab('drawers2', 60)]),
+      J: wall('J', 180, [cab('drawers3', 60), cab('doors2', 60), cab('drawers2', 60)]),
     },
     dims: { ...DEFAULT_DIMS },
     finish: { ...DEFAULT_FINISH, photo: {} },
@@ -119,7 +120,7 @@ export function blankProject(shape: Shape, island = false): Project {
     id: uid(),
     name: `מטבח ${SHAPE_NAMES[shape]}`,
     updatedAt: Date.now(),
-    room: { shape, ceiling: 260, galley: 240, island: { ...DEFAULT_ISLAND, enabled: island } },
+    room: { shape, ceiling: 260, galley: 240, island: { ...DEFAULT_ISLAND, enabled: island }, island2: { ...DEFAULT_ISLAND, gap: 320 } },
     walls: {
       A: wall('A', 300, [cab('drawers3', 60), cab('dishwasher', 60), cab('sink', 80), cab('doors2', 37)],
         [cab('up_doors2', 80), cab('up_short_open', 80), cab('up_doors2', 77)]),
@@ -127,6 +128,7 @@ export function blankProject(shape: Shape, island = false): Project {
         [cab('up_short_hood', 60), cab('up_door1', 40)]),
       C: wall('C', 240, [cab('pantry', 60), cab('drawers2', 60), cab('doors2', 57)], [cab('up_doors2', 80), cab('up_lift', 62)]),
       I: wall('I', 180, [cab('drawers3', 60), cab('doors2', 60), cab('drawers2', 60)]),
+      J: wall('J', 180, [cab('drawers3', 60), cab('doors2', 60), cab('drawers2', 60)]),
     },
     dims: { ...DEFAULT_DIMS },
     finish: { ...DEFAULT_FINISH, photo: {} },
@@ -158,7 +160,7 @@ export function emptyProject(shape: Shape, island = false): Project {
   const p = blankProject(shape, island);
   p.name = 'מטבח חדש';
   for (const w of Object.values(p.walls)) {
-    if (w.id === 'I') continue; // an island needs its cabinets to exist at all
+    if (w.id === 'I' || w.id === 'J') continue; // an island needs its cabinets to exist at all
     w.base = []; w.upper = []; w.openings = [];
   }
   return p;

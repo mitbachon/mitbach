@@ -259,3 +259,25 @@ describe('auto-fit a row', () => {
     expect(computeLayout(p).walls[0].base.status).toBe('exact');
   });
 });
+
+describe('islands: two of them, moved and turned', () => {
+  it('second island appears as wall J', () => {
+    const p = blankProject('L', true);
+    p.room.island2.enabled = true;
+    expect(computeLayout(p).walls.map((w) => w.id)).toEqual(['A', 'B', 'I', 'J']);
+  });
+
+  it('turning keeps the island centred and turns its front', async () => {
+    const { islandFrame } = await import('../src/model/layout');
+    const p = blankProject('L', true);
+    const centre = (f: ReturnType<typeof islandFrame>) => framePoint(f, p.walls.I.length / 2, p.dims.baseDepth / 2).map((v) => Math.round(v));
+    const f0 = islandFrame(p, 'I');
+    p.room.island.angle = 90;
+    const f90 = islandFrame(p, 'I');
+    expect(centre(f90)).toEqual(centre(f0));
+    expect([Math.round(f90.nx) + 0, Math.round(f90.ny) + 0]).toEqual([1, 0]);
+    p.room.island.offset = 50; p.room.island.gap += 20;
+    const c = centre(islandFrame(p, 'I'));
+    expect(c).toEqual([centre(f0)[0] + 50, centre(f0)[1] + 20]);
+  });
+});

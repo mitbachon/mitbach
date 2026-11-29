@@ -34,6 +34,8 @@ const P: Record<string, string> = {
   check: 'M5 12l5 5L20 7',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  arrowUp: 'M6 15l6-6 6 6',
+  arrowDown: 'M6 9l6 6 6-6',
   arrowL: 'M15 6l-6 6 6 6',
   arrowR: 'M9 6l6 6-6 6',
   window: 'M5 4h14v16H5zM12 4v16M5 12h14',

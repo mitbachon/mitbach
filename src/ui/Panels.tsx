@@ -59,6 +59,12 @@ export function RoomPanel() {
             onChange={(e) => setIsland(e.target.checked)} />
           <span>עם אי {p.room.shape === 'parallel' && <span className="mute">(לא במטבח מקביל)</span>}</span>
         </label>
+        {p.room.island.enabled && p.room.shape !== 'parallel' && (
+          <label className="switch">
+            <input type="checkbox" checked={p.room.island2.enabled} onChange={(e) => setIsland(e.target.checked, 'J')} />
+            <span>עם אי שני</span>
+          </label>
+        )}
       </section>
 
       <section className="card">

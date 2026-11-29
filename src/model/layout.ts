@@ -6,7 +6,7 @@
  * normal pointing into the room. Position along the run is `u`, distance from the wall `d`.
  */
 import { CATALOG, type CabDef } from './catalog';
-import type { Cabinet, Dims, Project, Row, Wall, WallId } from './types';
+import type { Cabinet, Dims, Island, Project, Row, Wall, WallId } from './types';
 
 /** width of the filler strip next to a corner */
 export const CORNER_FILLER = 3;
@@ -87,11 +87,11 @@ export interface Layout {
   warnings: string[];
 }
 
-export const WALL_NAMES: Record<WallId, string> = { A: 'קיר A', B: 'קיר B', C: 'קיר C', I: 'אי' };
+export const WALL_NAMES: Record<WallId, string> = { A: 'קיר A', B: 'קיר B', C: 'קיר C', I: 'אי', J: 'אי 2' };
 
 /** Which walls take part, in drawing order, with their frames and corners. */
 export function activeWalls(p: Project): { id: WallId; frame: Frame; startCorner: boolean; endCorner: boolean; island: boolean }[] {
-  const { shape, galley, island } = p.room;
+  const { shape, galley } = p.room;
   const A = p.walls.A.length;
   const out: { id: WallId; frame: Frame; startCorner: boolean; endCorner: boolean; island: boolean }[] = [];
   if (shape === 'U') out.push({ id: 'C', frame: { sx: 0, sy: p.walls.C.length, dx: 0, dy: -1, nx: 1, ny: 0 }, startCorner: false, endCorner: true, island: false });
@@ -101,12 +101,30 @@ export function activeWalls(p: Project): { id: WallId; frame: Frame; startCorner
   });
   if (shape === 'L' || shape === 'U') out.push({ id: 'B', frame: { sx: A, sy: 0, dx: 0, dy: 1, nx: -1, ny: 0 }, startCorner: true, endCorner: false, island: false });
   if (shape === 'parallel') out.push({ id: 'B', frame: { sx: p.walls.B.length, sy: galley, dx: -1, dy: 0, nx: 0, ny: -1 }, startCorner: false, endCorner: false, island: false });
-  if (island.enabled && shape !== 'parallel') {
-    const len = p.walls.I.length;
-    const yb = p.dims.baseDepth + island.gap + p.dims.baseDepth;
-    out.push({ id: 'I', frame: { sx: A / 2 + len / 2 + island.offset, sy: yb, dx: -1, dy: 0, nx: 0, ny: -1 }, startCorner: false, endCorner: false, island: true });
+  for (const id of ['I', 'J'] as const) {
+    const isl = islandCfg(p, id);
+    if (!isl.enabled || shape === 'parallel') continue;
+    out.push({ id, frame: islandFrame(p, id), startCorner: false, endCorner: false, island: true });
   }
   return out;
+}
+
+export const islandCfg = (p: Project, id: WallId): Island => (id === 'J' ? p.room.island2 : p.room.island);
+
+/**
+ * An island's frame: placed `gap` cm in front of wall A's cabinets, shifted sideways by `offset`
+ * and turned by `angle` degrees around its own centre. Fronts face wall A at angle 0.
+ */
+export function islandFrame(p: Project, id: 'I' | 'J'): Frame {
+  const isl = islandCfg(p, id);
+  const L = p.walls[id].length, bd = p.dims.baseDepth;
+  const cx = p.walls.A.length / 2 + isl.offset;
+  const cy = bd + isl.gap + bd / 2;
+  const a = (isl.angle * Math.PI) / 180;
+  const rot = (x: number, y: number): [number, number] => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+  const [dx, dy] = rot(-1, 0);
+  const [nx, ny] = rot(0, -1);
+  return { sx: cx - (dx * L) / 2 - (nx * bd) / 2, sy: cy - (dy * L) / 2 - (ny * bd) / 2, dx, dy, nx, ny };
 }
 
 export function unitHeights(def: CabDef, c: Cabinet, dims: Dims): [number, number] {
@@ -223,7 +241,7 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   // ---------------------------------------------------------------- countertop spans
   const counter: WallLayout['counter'] = [];
   const cd = d.baseDepth + COUNTER_OVERHANG;
-  const d0 = island ? -p.room.island.overhang : 0;
+  const d0 = island ? -islandCfg(p, id).overhang : 0;
   let seg: { u0: number; u1: number } | null = null;
   const flush = () => {
     if (!seg) return;
@@ -245,7 +263,7 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   flush();
   if (island) {
     // finish the island counter past the end panels
-    const ext = p.room.island.extend;
+    const ext = islandCfg(p, id).extend;
     for (const c of counter) { c.u0 = Math.min(c.u0, -END_PANEL) - ext; c.u1 = Math.max(c.u1, L + END_PANEL) + ext; }
   }
 
@@ -320,11 +338,11 @@ export function computeLayout(p: Project): Layout {
   const walls = activeWalls(p).map((w) => computeWall(p, w.id, w.frame, w.startCorner, w.endCorner, w.island));
   const xs: number[] = [], ys: number[] = [];
   for (const w of walls) {
-    for (const [u, dd] of [[-w.extStart, 0], [w.wall.length + w.extEnd, 0], [0, p.dims.baseDepth], [w.wall.length, p.dims.baseDepth], [0, -(w.island ? p.room.island.overhang : 0)]] as const) {
+    for (const [u, dd] of [[-w.extStart, 0], [w.wall.length + w.extEnd, 0], [0, p.dims.baseDepth], [w.wall.length, p.dims.baseDepth], [0, -(w.island ? islandCfg(p, w.id).overhang : 0)]] as const) {
       const [x, y] = framePoint(w.frame, u, dd);
       xs.push(x); ys.push(y);
     }
-    if (w.island) for (const c of w.counter) for (const [u, dd] of islandOutline(c, p.room.island.shape, 4)) {
+    if (w.island) for (const c of w.counter) for (const [u, dd] of islandOutline(c, islandCfg(p, w.id).shape, 4)) {
       const [x, y] = framePoint(w.frame, u, dd);
       xs.push(x); ys.push(y);
     }

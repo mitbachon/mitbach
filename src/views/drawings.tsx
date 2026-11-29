@@ -1,7 +1,7 @@
 /** Technical drawings: wall elevations and the plan, as SVG with dimension chains. */
 import type { ReactNode } from 'react';
 import { CATALOG } from '../model/catalog';
-import { fmt, islandOutline, WALL_NAMES, type Layout, type WallLayout } from '../model/layout';
+import { fmt, islandCfg, islandOutline, WALL_NAMES, type Layout, type WallLayout } from '../model/layout';
 import type { Project } from '../model/types';
 import { UnitShape, Y } from './draw';
 
@@ -142,7 +142,7 @@ export function PlanDrawing({ p, layout, fs = 10, selectedId, onPick }: { p: Pro
         const f = w.frame;
         const L = w.wall.length;
         const flip = f.dx < -0.5 || f.dy > 0.5;
-        const off = w.island ? -p.room.island.overhang : -WT;
+        const off = w.island ? -islandCfg(p, w.id).overhang : -WT;
         const m = `matrix(${f.dx} ${f.dy} ${f.nx} ${f.ny} ${f.sx} ${f.sy})`;
         const a = -w.extStart, e = L + w.extEnd + (w.endCorner ? WT : 0);
         // wall pieces with gaps for openings
@@ -161,7 +161,7 @@ export function PlanDrawing({ p, layout, fs = 10, selectedId, onPick }: { p: Pro
             ))}
             {/* counter outline */}
             {w.counter.map((c, i) => w.island
-              ? <polygon key={'c' + i} className="pct" points={islandOutline(c, p.room.island.shape).map(([u, dd]) => `${u},${dd}`).join(' ')} />
+              ? <polygon key={'c' + i} className="pct" points={islandOutline(c, islandCfg(p, w.id).shape).map(([u, dd]) => `${u},${dd}`).join(' ')} />
               : <rect key={'c' + i} className="pct" x={c.u0} y={c.d0} width={c.u1 - c.u0} height={c.d1 - c.d0} />)}
             {/* base & tall */}
             {w.base.units.map((u) => (
