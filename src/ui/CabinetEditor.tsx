@@ -8,7 +8,7 @@ import type { Cabinet, CabType, HandleStyle, Project, Row, Selection, WallId } f
 import { FRONT_COLORS, HANDLE_COLORS } from '../model/defaults';
 import { addCabinet, deleteCabinet, duplicateCabinet, findCab, moveCabinet, select, setUi, update, updateCabinet, useApp } from '../store';
 import { Glyph } from '../views/draw';
-import { NumberField, Segmented, Sheet, Swatches } from './controls';
+import { NumberField, Segmented, Sheet, Swatches, useBackClose } from './controls';
 import { Icon } from './icons';
 
 export function useLayout() {
@@ -174,8 +174,17 @@ export function CabinetsPanel() {
 }
 
 /** Floating editor over the 3D view for the selected cabinet. */
+let swipeY: number | null = null;
+const swipeStart = (e: React.PointerEvent) => { swipeY = e.clientY; };
+const swipeEnd = (e: React.PointerEvent) => {
+  // swipe down on the header closes the editor
+  if (swipeY !== null && e.clientY - swipeY > 50) select(null);
+  swipeY = null;
+};
+
 export function CabinetPopover() {
   const sel = useApp((s) => s.sel);
+  useBackClose(() => select(null), !!sel);
   const project = useApp((s) => s.project);
   const layout = useLayout();
   const cab = findCab(project, sel);
@@ -191,7 +200,8 @@ export function CabinetPopover() {
   const row = wl ? (sel.row === 'base' ? wl.base : wl.upper) : null;
   return (
     <div className="pop" role="dialog" aria-label="עריכת ארון">
-      <div className="pop-h">
+      <div className="pop-h" onPointerDown={swipeStart} onPointerUp={swipeEnd}>
+        <span className="grabber" aria-hidden="true" />
         <b>{WALL_NAMES[sel.wall]} · {sel.row === 'base' ? (def.tall ? 'גבוה' : 'תחתון') : 'עליון'} · ארון {i + 1}</b>
         {row && <span className={'fit-t ' + fitText(row).cls}>{fitText(row).text}</span>}
         <button type="button" className="icon-btn" aria-label="סגירה" onClick={() => select(null)}><Icon name="close" /></button>

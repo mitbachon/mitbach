@@ -38,6 +38,8 @@ interface State {
   aiImport: 'sketch' | 'room' | null;
   ptQuality: 'fast' | 'high';
   exposure: number;
+  /** phones: how much of the screen the editing panel takes */
+  panelSize: 'peek' | 'half' | 'full';
 }
 
 export const useApp = create<State>(() => ({
@@ -64,6 +66,7 @@ export const useApp = create<State>(() => ({
   aiImport: null,
   ptQuality: storage.pref('ptq', 'fast'),
   exposure: storage.pref('exposure', 1.15),
+  panelSize: 'half',
 }));
 
 const S = () => useApp.getState();
@@ -124,10 +127,11 @@ export function findCab(p: Project, sel: Selection | null): Cabinet | undefined 
 }
 
 export function select(sel: Selection | null) {
+  if (sel && S().sel?.id !== sel.id) { try { navigator.vibrate?.(8); } catch { /* not supported */ } }
   setS(sel ? { sel, editWall: sel.wall } : { sel: null });
 }
 
-export function setUi(patch: Partial<Pick<State, 'view' | 'elevWall' | 'panel' | 'editWall' | 'night' | 'showDims' | 'showSketch' | 'pathTrace' | 'aiImport' | 'ptQuality' | 'exposure'>>) {
+export function setUi(patch: Partial<Pick<State, 'view' | 'elevWall' | 'panel' | 'editWall' | 'night' | 'showDims' | 'showSketch' | 'pathTrace' | 'aiImport' | 'ptQuality' | 'exposure' | 'panelSize'>>) {
   setS(patch);
   if (patch.ptQuality) storage.setPref('ptq', patch.ptQuality);
   if (patch.exposure !== undefined) storage.setPref('exposure', patch.exposure);

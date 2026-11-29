@@ -144,7 +144,7 @@ button:disabled { cursor: default; opacity: .4; }
   .sketch { top: 110px; inset-inline-start: auto; inset-inline-end: 8px; width: 96px; }
   .ptabs button { min-height: 54px; }
 }
-@media (max-width: 380px) { .render-cta span { display: none; } }
+
 
 /* cabinet popover over the 3D view */
 .pop {
@@ -472,3 +472,32 @@ table.cut { border-collapse: collapse; width: 100%; font-size: 14px; background:
 .rb-more .seg { margin-top: 0; }
 .rb-exp { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; }
 .rb-exp input { flex: 1; accent-color: var(--storm); min-height: 44px; }
+
+/* ------------------------------------------------------------ v2: phones */
+button, a, input, select, label { touch-action: manipulation; }
+textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-zoom on iPhone */
+.grab { display: none; }
+.pop-h { touch-action: none; position: relative; }
+.pop-h .grabber { position: absolute; top: -2px; left: 50%; transform: translateX(-50%); width: 36px; height: 4px; border-radius: 2px; background: var(--line); }
+@media (max-width: 899px) {
+  .panel { grid-template-rows: auto auto minmax(0, 1fr); }
+  .grab { display: grid; place-items: center; height: 22px; width: 100%; border: 0; background: var(--panel); touch-action: none; cursor: grab; }
+  .grab span { width: 44px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+  .app.panel-peek .main { grid-template-rows: minmax(0, 1fr) auto; }
+  .app.panel-peek .panel-scroll { display: none; }
+  .app.panel-full .main { grid-template-rows: minmax(150px, 22fr) minmax(0, 78fr); }
+  .app.panel-full .rail, .app.panel-full .render-cta, .app.panel-full .hint { display: none; }
+}
+.tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tips li { display: flex; gap: 12px; align-items: flex-start; }
+.install-box summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; color: var(--storm); }
+.install-steps { margin: 4px 0 0; padding-inline-start: 20px; display: grid; gap: 6px; }
+.install-steps .ic { display: inline-block; vertical-align: -3px; }
+
+.cta-s { display: none; }
+@media (max-width: 420px) {
+  .cta-l { display: none; }
+  .cta-s { display: inline; }
+  .rail { gap: 4px; }
+  .rail-b { width: 42px; min-height: 44px; }
+}

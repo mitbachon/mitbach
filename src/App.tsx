@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { WALL_NAMES } from './model/layout';
 import { camTo, deleteCabinet, redo, select, setUi, undo, useApp, type Panel, type View } from './store';
 import { shareProject } from './lib/shareProject';
 import { CabinetPopover, CabinetsPanel, useLayout } from './ui/CabinetEditor';
 import { ExportPanel, PrintRoot } from './ui/ExportPanel';
 import { AiImportSheet } from './ui/AiImport';
+import { Welcome } from './ui/Welcome';
 import { Icon, type IconName } from './ui/icons';
 import { DimsPanel, FinishPanel, RoomPanel } from './ui/Panels';
 import { ProjectsSheet } from './ui/Projects';
@@ -115,7 +116,7 @@ function Stage() {
             </button>
           </div>
           <button type="button" className="render-cta" onClick={() => { select(null); setUi({ pathTrace: true }); }}>
-            <Icon name="sparkle" size={20} /> הדמיה ריאליסטית
+            <Icon name="sparkle" size={20} /><span className="cta-l">הדמיה ריאליסטית</span><span className="cta-s">הדמיה</span>
           </button>
           {sel ? <CabinetPopover /> : (
             <div className="chips" role="group" aria-label="זוויות מבט">
@@ -131,6 +132,27 @@ function Stage() {
       {pt && <RenderBar />}
       {!pt && <SketchCard />}
     </section>
+  );
+}
+
+/** Phones: drag (or tap) the handle to give the 3D view or the panel more room. */
+function PanelGrabber() {
+  const size = useApp((s) => s.panelSize);
+  const start = useRef<number | null>(null);
+  const order = ['peek', 'half', 'full'] as const;
+  const step = (dir: 1 | -1) => setUi({ panelSize: order[Math.max(0, Math.min(2, order.indexOf(size) + dir))] });
+  return (
+    <button type="button" className="grab" aria-label={size === 'full' ? 'הקטנת הלוח' : 'הגדלת הלוח'}
+      onPointerDown={(e) => { start.current = e.clientY; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); }}
+      onPointerUp={(e) => {
+        const dy = start.current === null ? 0 : e.clientY - start.current;
+        start.current = null;
+        if (dy < -30) step(1);
+        else if (dy > 30) step(-1);
+        else setUi({ panelSize: size === 'half' ? 'full' : 'half' });
+      }}>
+      <span />
+    </button>
   );
 }
 
@@ -150,6 +172,7 @@ export default function App() {
   const panel = useApp((s) => s.panel);
   const pt = useApp((s) => s.pathTrace);
   const ready = useApp((s) => s.ready);
+  const panelSize = useApp((s) => s.panelSize);
   const [projects, setProjects] = useState(false);
 
   useEffect(() => {
@@ -172,14 +195,16 @@ export default function App() {
   }, []);
 
   return (
-    <div className={pt ? 'app pt' : 'app'}>
+    <div className={`app panel-${panelSize}${pt ? ' pt' : ''}`}>
       <Header onProjects={() => setProjects(true)} />
       <main className="main">
         <Stage />
         <aside className="panel" aria-label="עריכה">
+          <PanelGrabber />
           <nav className="ptabs" role="tablist" aria-label="לשוניות עריכה">
             {PANELS.map((p) => (
-              <button key={p.id} type="button" role="tab" aria-selected={panel === p.id} className={panel === p.id ? 'on' : ''} onClick={() => setUi({ panel: p.id })}>
+              <button key={p.id} type="button" role="tab" aria-selected={panel === p.id} className={panel === p.id ? 'on' : ''}
+                onClick={() => setUi(panelSize === 'peek' ? { panel: p.id, panelSize: 'half' } : { panel: p.id })}>
                 <Icon name={p.icon} /><span>{p.label}</span>
               </button>
             ))}
@@ -198,6 +223,7 @@ export default function App() {
       <Toast />
       <PrintRoot />
       <AiImportSheet />
+      <Welcome />
     </div>
   );
 }

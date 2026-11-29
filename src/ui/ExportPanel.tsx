@@ -10,6 +10,7 @@ import { PlanDrawing, WallElevation } from '../views/drawings';
 import { shareProject } from '../lib/shareProject';
 import { Icon, type IconName } from './icons';
 import { useLayout } from './CabinetEditor';
+import { InstallHelp } from './Welcome';
 
 export function cleanPhotos(v: unknown): Photos {
   const out: Photos = {};
@@ -181,6 +182,11 @@ export function ExportPanel() {
         </div>
         <button type="button" className="linkish" onClick={() => setShowText((v) => !v)} aria-expanded={showText}>{showText ? 'הסתרת הטקסט' : 'הצגת הטקסט'}</button>
         {showText && <textarea className="desc" readOnly value={text} aria-label="תיאור הסידור" onFocus={(e) => e.target.select()} />}
+      </section>
+      <section className="card">
+        <h3>אפליקציה בטלפון</h3>
+        <p className="mute small">אחרי ההתקנה יש אייקון במסך הבית, והאתר עובד גם בלי אינטרנט.</p>
+        <InstallHelp />
       </section>
       <section className="card">
         <h3>קובץ פרויקט</h3>

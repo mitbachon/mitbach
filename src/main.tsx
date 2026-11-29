@@ -10,6 +10,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { init } from './store';
+import './lib/install';
 import './styles.css';
 
 void init();

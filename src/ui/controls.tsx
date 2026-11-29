@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './icons';
 
 /** Number input with −/+ buttons (44px targets). Commits on blur/enter and on each button tap. */
@@ -68,12 +68,48 @@ export function Swatches({ items, value, onChange, label, custom }: {
   );
 }
 
-export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+/**
+ * Close on Escape and on the phone's Back button (Android): opening pushes a history entry,
+ * Back pops it and closes, closing any other way removes it again.
+ */
+export function useBackClose(onClose: () => void, active = true) {
+  const ref = useRef(onClose);
+  ref.current = onClose;
+  // the history entry survives a quick unmount/remount (React StrictMode, re-renders)
+  const entry = useRef<{ id: number; timer: ReturnType<typeof setTimeout> | null } | null>(null);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    if (!active) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') ref.current(); };
     addEventListener('keydown', k);
-    return () => removeEventListener('keydown', k);
-  }, [onClose]);
+    if (entry.current?.timer) {
+      clearTimeout(entry.current.timer);
+      entry.current.timer = null;
+    } else {
+      entry.current = { id: Math.random(), timer: null };
+      history.pushState({ kpSheet: entry.current.id }, '');
+    }
+    const mine = entry.current;
+    const pop = () => {
+      if ((history.state as { kpSheet?: number } | null)?.kpSheet === mine.id) return;
+      entry.current = null;
+      ref.current();
+    };
+    addEventListener('popstate', pop);
+    return () => {
+      removeEventListener('keydown', k);
+      removeEventListener('popstate', pop);
+      if (entry.current !== mine) return;
+      // closed from the UI: drop our history entry, unless we are remounted right away
+      mine.timer = setTimeout(() => {
+        if (entry.current === mine) entry.current = null;
+        if ((history.state as { kpSheet?: number } | null)?.kpSheet === mine.id) history.back();
+      }, 0);
+    };
+  }, [active]);
+}
+
+export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  useBackClose(onClose);
   return (
     <div className="sheet-back" onClick={onClose}>
       <div className={wide ? 'sheet wide' : 'sheet'} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
