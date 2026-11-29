@@ -5,6 +5,10 @@ export const viewer = {
   result: null as BuildResult | null,
   samples: 0,
   ptReady: false,
+  /** samples at which the render is considered finished */
+  ptTarget: 0,
+  /** this device cannot path trace: a high-quality raster image is shown instead */
+  ptFallback: false,
   invalidate: null as null | (() => void),
   queue: [] as ((url: string) => void)[],
   /** PNG of the next rendered frame */
@@ -15,3 +19,5 @@ export const viewer = {
     });
   },
 };
+
+if (import.meta.env.DEV) (globalThis as unknown as { __viewer: typeof viewer }).__viewer = viewer;

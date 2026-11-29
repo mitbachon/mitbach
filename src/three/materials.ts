@@ -174,7 +174,7 @@ export class Materials {
       tapGold: std({ color: '#c9a466', roughness: 0.28, metalness: 1, envMapIntensity: 1.3 }),
       ring: std({ color: '#6a6c70', roughness: 0.4 }),
       stoolSeat: std({ color: '#a87a4f', roughness: 0.55 }),
-      board: std({ color: '#ffffff', roughness: 0.6 }),
+      board: std({ color: '#b9895a', roughness: 0.6 }),
       ceramic: std({ color: '#f3f1ec', roughness: 0.35 }),
       leaf: std({ color: '#4f7a3f', roughness: 0.6, side: THREE.DoubleSide }),
       fruitA: std({ color: '#e8a33a', roughness: 0.5 }),
@@ -216,8 +216,6 @@ export class Materials {
     this.tex.subway = canvasTex(sub, subM);
     const [zel, zelM] = tileTexture('zellige');
     this.tex.zellige = canvasTex(zel, zelM);
-    this.m.board.map = this.tex.wood;
-    this.m.stoolSeat.map = this.tex.oak;
   }
 
   /** material for a key, creating per-cabinet colour variants as needed */

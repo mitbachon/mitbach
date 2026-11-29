@@ -18,7 +18,18 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
   const controls = useThree((s) => s.controls) as unknown as THREE.EventDispatcher<{ change: object }> | null;
   const pt = useApp((s) => s.pathTrace);
   const night = useApp((s) => s.night);
+  const quality = useApp((s) => s.ptQuality);
+  const exposure = useApp((s) => s.exposure);
   const tracer = useRef<WebGLPathTracer | null>(null);
+
+  // brightness applies to both the path tracer and the fallback image
+  useEffect(() => {
+    if (!pt) return;
+    const prevExp = gl.toneMappingExposure;
+    gl.toneMappingExposure = exposure;
+    invalidate();
+    return () => { gl.toneMappingExposure = prevExp; invalidate(); };
+  }, [pt, exposure, gl, invalidate]);
 
   useEffect(() => { viewer.invalidate = invalidate; }, [invalidate]);
 
@@ -27,19 +38,42 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
     let cancelled = false;
     viewer.samples = 0;
     viewer.ptReady = false;
+    viewer.ptFallback = false;
+    viewer.ptTarget = quality === 'high' ? 600 : 160;
+    // Path tracing needs WebGL2 with float render targets. Some phones (older iPhones) lack them:
+    // show a high-resolution, soft-shadowed raster image instead of a broken one.
+    const ctx = gl.getContext();
+    const capable = typeof WebGL2RenderingContext !== 'undefined' && ctx instanceof WebGL2RenderingContext && !!ctx.getExtension('EXT_color_buffer_float');
+    const fallback = (reason: string) => {
+      console.warn('realistic render: using the high-quality image instead (' + reason + ')');
+      viewer.ptFallback = true;
+      viewer.ptReady = true;
+      tracer.current = null;
+      const prevPr = gl.getPixelRatio();
+      gl.setPixelRatio(Math.min(3, Math.max(2, prevPr)));
+      gl.shadowMap.needsUpdate = true;
+      invalidate();
+      return () => { gl.setPixelRatio(prevPr); };
+    };
+    if (!capable) {
+      const undo = fallback('no float render targets');
+      return () => { cancelled = true; undo(); viewer.ptFallback = false; viewer.ptReady = false; invalidate(); };
+    }
     const warn = console.warn;
     // the library logs a deprecation notice for the WebGL tracer; it is the one that works with WebGL
     console.warn = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].includes('deprecated')) return; warn(...a); };
     const t = new WebGLPathTracer(gl);
     console.warn = warn;
-    t.bounces = 6;
+    t.bounces = quality === 'high' ? 8 : 5;
     t.filterGlossyFactor = 0.5;
     t.minSamples = 1;
     t.renderDelay = 0;
     t.fadeDuration = 400;
     t.dynamicLowRes = true;
     t.tiles.set(isMobile ? 3 : 2, isMobile ? 3 : 2);
-    t.renderScale = isMobile ? 0.5 : gl.getPixelRatio() > 1 ? 0.75 : 1;
+    // all textures are packed into one array of this size: keep it small on phones (GPU memory)
+    t.textureSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
+    t.renderScale = quality === 'high' ? (isMobile ? 0.75 : 1) : isMobile ? 0.5 : gl.getPixelRatio() > 1 ? 0.6 : 0.85;
     // light edge-aware denoise that fades out as samples accumulate; also applies tone mapping
     const dn = new FullScreenQuad(new DenoiseMaterial({ premultipliedAlpha: gl.getContextAttributes()?.premultipliedAlpha }));
     const dm = dn.material as DenoiseMaterial & { map: THREE.Texture | null; opacity: number; sigma: number; threshold: number; kSigma: number };
@@ -81,13 +115,26 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
         viewer.ptReady = true;
         invalidate();
       } catch (e) {
-        console.error(e);
-        useApp.setState({ pathTrace: false });
+        console.warn('path tracing unavailable, using the high-quality fallback', e);
+        undoFallback = fallback('scene setup failed');
       }
     }, 60);
+    // if, after the shaders compiled, 40 s of rendering give no full sample, the GPU cannot keep up
+    let renderingSince = 0;
+    const watchdog = setInterval(() => {
+      const tr = tracer.current;
+      if (cancelled || !tr || viewer.ptFallback) return;
+      if ((tr as unknown as { isCompiling: boolean }).isCompiling) { renderingSince = 0; return; }
+      if (!renderingSince) renderingSince = performance.now();
+      if (viewer.samples < 1 && performance.now() - renderingSince > 40000) { tracer.current = null; undoFallback = fallback('too slow'); }
+    }, 1000);
+    let undoFallback: (() => void) | null = null;
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      clearInterval(watchdog);
+      undoFallback?.();
+      viewer.ptFallback = false;
       controls?.removeEventListener('change', onChange);
       tracer.current = null;
       viewer.ptReady = false;
@@ -101,17 +148,24 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
       glow.forEach(([m, v]) => { m.emissiveIntensity = v; });
       invalidate();
     };
-  }, [pt, res, night, gl, scene, camera, controls, invalidate]);
+  }, [pt, res, night, quality, gl, scene, camera, controls, invalidate]);
 
   useFrame(() => {
     const t = tracer.current;
     if (pt && t) {
-      t.renderSample();
+      // stop refining once the target is reached (saves battery); still redraw for snapshots
+      t.pausePathTracing = t.samples >= viewer.ptTarget;
+      try {
+        t.renderSample();
+      } catch (e) {
+        console.warn('path tracer stopped:', e instanceof Error ? e.message : String(e));
+        tracer.current = null;
+        viewer.ptFallback = true;
+      }
       viewer.samples = t.samples;
-      invalidate();
+      if (!t.pausePathTracing) invalidate();
     } else {
       gl.render(scene, camera);
-      if (pt) invalidate();
     }
     if (viewer.queue.length) {
       const url = gl.domElement.toDataURL('image/png');

@@ -465,3 +465,10 @@ table.cut { border-collapse: collapse; width: 100%; font-size: 14px; background:
 .ai-btns { display: grid; gap: 8px; }
 .ok-t { color: var(--ok); font-weight: 700; }
 .warn-t { color: var(--warn); font-weight: 700; margin: 6px 0 0; }
+.rb-top { gap: 4px; }
+.rb-top b { flex: 1; }
+.rb-pct { font-weight: 700; color: var(--storm); font-variant-numeric: tabular-nums; }
+.rb-more { display: grid; gap: 8px; margin-bottom: 8px; }
+.rb-more .seg { margin-top: 0; }
+.rb-exp { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; }
+.rb-exp input { flex: 1; accent-color: var(--storm); min-height: 44px; }

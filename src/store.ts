@@ -36,6 +36,8 @@ interface State {
   projects: ProjectMeta[];
   toast: { text: string; n: number } | null;
   aiImport: 'sketch' | 'room' | null;
+  ptQuality: 'fast' | 'high';
+  exposure: number;
 }
 
 export const useApp = create<State>(() => ({
@@ -60,6 +62,8 @@ export const useApp = create<State>(() => ({
   projects: [],
   toast: null,
   aiImport: null,
+  ptQuality: storage.pref('ptq', 'fast'),
+  exposure: storage.pref('exposure', 1.15),
 }));
 
 const S = () => useApp.getState();
@@ -123,8 +127,10 @@ export function select(sel: Selection | null) {
   setS(sel ? { sel, editWall: sel.wall } : { sel: null });
 }
 
-export function setUi(patch: Partial<Pick<State, 'view' | 'elevWall' | 'panel' | 'editWall' | 'night' | 'showDims' | 'showSketch' | 'pathTrace' | 'aiImport'>>) {
+export function setUi(patch: Partial<Pick<State, 'view' | 'elevWall' | 'panel' | 'editWall' | 'night' | 'showDims' | 'showSketch' | 'pathTrace' | 'aiImport' | 'ptQuality' | 'exposure'>>) {
   setS(patch);
+  if (patch.ptQuality) storage.setPref('ptq', patch.ptQuality);
+  if (patch.exposure !== undefined) storage.setPref('exposure', patch.exposure);
   if (patch.showDims !== undefined) storage.setPref('dims', patch.showDims);
 }
 
