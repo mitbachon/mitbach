@@ -98,3 +98,35 @@ test.describe('sharing', () => {
     expect([...errors, ...errors2]).toEqual([]);
   });
 });
+
+test('per-cabinet design, island shape and kitchen-from-photo import', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  const items = page.locator('.clist').first().locator('.ci');
+  await expect(items).toHaveCount(4);
+
+  // the sink cabinet: double bowl in black granite, its own colour
+  await items.nth(2).locator('.ci-main').click();
+  const pop = page.getByRole('dialog', { name: 'עריכת ארון' });
+  await pop.getByRole('button', { name: /עיצוב הארון הזה/ }).click();
+  await pop.getByRole('radio', { name: 'שתי קערות' }).click();
+  await pop.getByRole('radio', { name: 'גרניט שחור' }).click();
+  await pop.getByRole('radio', { name: 'ירוק מרווה' }).click();
+  await expect(pop.getByText('מותאם')).toBeVisible();
+  await pop.getByRole('button', { name: 'סגירה' }).click();
+
+  // island with an oval top
+  await page.getByRole('tab', { name: /חדר/ }).click();
+  await page.getByText('עם אי', { exact: false }).first().click();
+  await page.getByRole('radio', { name: 'אובלי' }).click();
+  await expect(page.getByRole('radio', { name: 'אובלי' })).toHaveAttribute('aria-checked', 'true');
+
+  // kitchen from a photo: paste an answer in Claude's format
+  await page.getByText('משרטוט יד', { exact: true }).click();
+  await page.getByLabel('התשובה של Claude').fill('```json\n{"name":"מטבח מבדיקה","shape":"one","walls":{"A":{"length":300,"base":[["drawers3",60],["sink",80],["doors2",60],["gas_oven",60],["door1",40]],"upper":[["up_doors2",80],["up_short_hood",60]]}}}\n```');
+  await expect(page.getByText('מטבח מבדיקה · קיר אחד')).toBeVisible();
+  await page.getByRole('button', { name: /בניית המטבח כפרויקט חדש/ }).click();
+  await expect(page.getByRole('button', { name: /מטבח מבדיקה/ })).toBeVisible();
+  await expect(page.locator('.clist').first().locator('.ci')).toHaveCount(5);
+  expect(errors).toEqual([]);
+});

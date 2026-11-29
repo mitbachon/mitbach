@@ -57,6 +57,7 @@ export function ProjectsSheet({ onClose }: { onClose: () => void }) {
         <h4>או מתמונה</h4>
         <div onClickCapture={() => onClose()}><AiImportButtons /></div>
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ''; }} />
+        <p className="mute small"><a href="./v1/" className="linkish">פתיחת הגרסה הקודמת של האתר (גרסה 1)</a>. יש לה רשימת פרויקטים נפרדת, כך שהיא לא משנה כלום כאן.</p>
         <p className="mute small">הכול נשמר אוטומטית בדפדפן הזה. כדי להעביר למכשיר אחר: ״ייצוא״ ← קובץ פרויקט או קישור לשיתוף.</p>
       </section>
       <ul className="plist">

@@ -12,6 +12,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'iphone', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
+    { name: 'galaxy', use: { ...devices['Galaxy S24'] } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
