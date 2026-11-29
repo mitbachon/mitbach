@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { WALL_NAMES } from './model/layout';
-import { camTo, deleteCabinet, redo, select, setUi, undo, useApp, type Panel, type View } from './store';
+import { camTo, deleteCabinet, goHome, redo, select, setUi, undo, useApp, type Panel, type View } from './store';
 import { shareProject } from './lib/shareProject';
 import { CabinetPopover, CabinetsPanel, useLayout } from './ui/CabinetEditor';
 import { ExportPanel, PrintRoot } from './ui/ExportPanel';
@@ -8,7 +8,9 @@ import { AiImportSheet } from './ui/AiImport';
 import { Welcome } from './ui/Welcome';
 import { Icon, type IconName } from './ui/icons';
 import { DimsPanel, FinishPanel, RoomPanel } from './ui/Panels';
-import { ProjectsSheet } from './ui/Projects';
+import { RenameSheet } from './ui/Projects';
+import { Home } from './ui/Home';
+import { useBackClose } from './ui/controls';
 import { RenderBar } from './ui/RenderBar';
 import { downloadDataUrl } from './lib/files';
 import { viewer } from './three/viewerApi';
@@ -29,11 +31,20 @@ function Header({ onProjects }: { onProjects: () => void }) {
   const name = useApp((s) => s.project.name);
   const canUndo = useApp((s) => s.past.length > 0);
   const canRedo = useApp((s) => s.future.length > 0);
+  const screen = useApp((s) => s.screen);
+  if (screen === 'home') {
+    return (
+      <header className="topbar">
+        <span className="brand"><img src="./icons/icon-192.png" alt="" width="32" height="32" className="logo" /><span className="brand-t"><b>מתכנן המטבח</b></span></span>
+      </header>
+    );
+  }
   return (
     <header className="topbar">
-      <button type="button" className="brand" onClick={onProjects} aria-label={`הפרויקטים שלי. פתוח: ${name}`}>
-        <Icon name="folder" />
+      <button type="button" className="icon-btn on-dark" onClick={() => void goHome()} aria-label="למסך הבית" title="למסך הבית"><Icon name="home" /></button>
+      <button type="button" className="brand" onClick={onProjects} aria-label={`שם הפרויקט: ${name}. לחיצה לשינוי`}>
         <span className="brand-t"><small>מתכנן המטבח</small><b>{name}</b></span>
+        <Icon name="edit" size={16} />
       </button>
       <span className="grow" />
       <button type="button" className="icon-btn on-dark" onClick={undo} disabled={!canUndo} aria-label="ביטול" title="ביטול (Ctrl+Z)"><Icon name="undo" /></button>
@@ -174,6 +185,9 @@ export default function App() {
   const ready = useApp((s) => s.ready);
   const panelSize = useApp((s) => s.panelSize);
   const [projects, setProjects] = useState(false);
+  const screen = useApp((s) => s.screen);
+  // phone Back button inside a project returns to the home screen
+  useBackClose(() => void goHome(), ready && screen === 'editor');
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -197,7 +211,7 @@ export default function App() {
   return (
     <div className={`app panel-${panelSize}${pt ? ' pt' : ''}`}>
       <Header onProjects={() => setProjects(true)} />
-      <main className="main">
+      {screen === 'home' ? <Home /> : <main className="main">
         <Stage />
         <aside className="panel" aria-label="עריכה">
           <PanelGrabber />
@@ -218,8 +232,8 @@ export default function App() {
             {ready && panel === 'export' && <ExportPanel />}
           </div>
         </aside>
-      </main>
-      {projects && <ProjectsSheet onClose={() => setProjects(false)} />}
+      </main>}
+      {projects && <RenameSheet onClose={() => setProjects(false)} />}
       <Toast />
       <PrintRoot />
       <AiImportSheet />

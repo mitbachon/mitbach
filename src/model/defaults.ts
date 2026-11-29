@@ -141,3 +141,11 @@ export function blankProject(shape: Shape, island = false): Project {
   }
   return p;
 }
+
+/** A new project from scratch: the room's walls, no cabinets yet. */
+export function emptyProject(shape: Shape, island = false): Project {
+  const p = blankProject(shape, island);
+  p.name = 'מטבח חדש';
+  for (const w of Object.values(p.walls)) { w.base = []; w.upper = []; w.openings = []; }
+  return p;
+}

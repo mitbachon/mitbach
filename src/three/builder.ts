@@ -687,20 +687,28 @@ function buildCorners(c: Ctx, wl: WallLayout, upperTone: string | null) {
   const top = d.counterTop - d.counterThick;
   const z0 = d.plinth + 0.35, z1 = top - 0.35;
   const bd = d.baseDepth, ud = d.upperDepth;
+  // corner pieces only where there are cabinets to meet
+  const hasBase = wl.base.units.length > 0, hasUpper = wl.upper.units.some((u) => !u.def.empty);
   if (wl.endCorner) {
-    c.box(L - bd, L, 0, bd - FT, d.plinth, top, 'carcass');
-    c.box(wl.base.end, L, 0, bd - 5, 0, d.plinth, 'plinth');
-    c.front(wl.base.end - G, L - bd + G, z0, z1, bd);
+    if (hasBase) {
+      c.box(L - bd, L, 0, bd - FT, d.plinth, top, 'carcass');
+      c.box(wl.base.end, L, 0, bd - 5, 0, d.plinth, 'plinth');
+      c.front(wl.base.end - G, L - bd + G, z0, z1, bd);
+    }
     c.tint = upperTone;
-    c.box(L - ud, L, 0, ud - FT, d.upperBottom, d.upperTop, 'carcass');
-    c.front(wl.upper.end - G, L - ud + G, d.upperBottom, d.upperTop, ud);
+    if (hasUpper) {
+      c.box(L - ud, L, 0, ud - FT, d.upperBottom, d.upperTop, 'carcass');
+      c.front(wl.upper.end - G, L - ud + G, d.upperBottom, d.upperTop, ud);
+    }
     c.tint = baseTint;
   }
   if (wl.startCorner) {
-    c.box(bd - 5, wl.base.start, 0, bd - 5, 0, d.plinth, 'plinth');
-    c.front(bd - G, wl.base.start + G, z0, z1, bd);
+    if (hasBase) {
+      c.box(bd - 5, wl.base.start, 0, bd - 5, 0, d.plinth, 'plinth');
+      c.front(bd - G, wl.base.start + G, z0, z1, bd);
+    }
     c.tint = upperTone;
-    if (!wl.island) c.front(ud - G, wl.upper.start + G, d.upperBottom, d.upperTop, ud);
+    if (!wl.island && hasUpper) c.front(ud - G, wl.upper.start + G, d.upperBottom, d.upperTop, ud);
     c.tint = baseTint;
   }
 }

@@ -42,13 +42,15 @@ export const storage = {
   setIndex: (list: ProjectMeta[]) => p('index', list),
   project: (id: string) => g<Project>('p:' + id),
   saveProject: (pr: Project) => p('p:' + pr.id, pr),
-  deleteProject: async (id: string) => { await d('p:' + id); await d('s:' + id); for (const k of ['floor', 'splash', 'counter']) await d(`ph:${id}:${k}`); },
+  deleteProject: async (id: string) => { await d('p:' + id); await d('s:' + id); await d('t:' + id); for (const k of ['floor', 'splash', 'counter']) await d(`ph:${id}:${k}`); },
   photos: async (id: string) => {
     const out: Record<string, string> = {};
     for (const k of ['floor', 'splash', 'counter']) { const v = await g<string>(`ph:${id}:${k}`); if (v) out[k] = v; }
     return out;
   },
   savePhoto: (id: string, slot: string, dataUrl: string | null) => (dataUrl ? p(`ph:${id}:${slot}`, dataUrl) : d(`ph:${id}:${slot}`)),
+  thumb: (id: string) => g<string>('t:' + id),
+  saveThumb: (id: string, dataUrl: string) => p('t:' + id, dataUrl),
   sketch: (id: string) => g<string>('s:' + id),
   saveSketch: (id: string, dataUrl: string | null) => (dataUrl ? p('s:' + id, dataUrl) : d('s:' + id)),
   currentId: () => { try { return localStorage.getItem('kp:current'); } catch { return null; } },

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { CATALOG } from './model/catalog';
-import { blankProject, cab, sampleProject, uid } from './model/defaults';
+import { cab, emptyProject, sampleProject, uid } from './model/defaults';
 import { normalizeProject } from './model/normalize';
 import { readShareHash } from './model/share';
 import type { Cabinet, CabType, Opening, Project, Row, Selection, Shape, TextureSlot, WallId } from './model/types';
@@ -40,6 +40,10 @@ interface State {
   exposure: number;
   /** phones: how much of the screen the editing panel takes */
   panelSize: 'peek' | 'half' | 'full';
+  /** home screen (project cards) or the editor */
+  screen: 'home' | 'editor';
+  /** project thumbnails for the home screen */
+  thumbs: Record<string, string>;
 }
 
 export const useApp = create<State>(() => ({
@@ -67,6 +71,8 @@ export const useApp = create<State>(() => ({
   ptQuality: storage.pref('ptq', 'fast'),
   exposure: storage.pref('exposure', 1.15),
   panelSize: 'half',
+  screen: 'home',
+  thumbs: {},
 }));
 
 const S = () => useApp.getState();
@@ -254,7 +260,7 @@ function scheduleSave() {
 }
 
 async function load(p: Project, sketch: string | null | undefined, photos: Photos = {}) {
-  setS({ project: p, past: [], future: [], sel: null, sketch: sketch ?? null, photos, editWall: 'A', elevWall: 'A', showSketch: false, cam: { name: 'hero', n: S().cam.n + 1 } });
+  setS({ project: p, past: [], future: [], sel: null, sketch: sketch ?? null, photos, editWall: 'A', elevWall: 'A', showSketch: false, pathTrace: false, cam: { name: 'hero', n: S().cam.n + 1 }, screen: 'editor' });
   lastSaved = null;
   storage.setCurrentId(p.id);
   await flushSave();
@@ -267,10 +273,12 @@ export async function openProject(id: string) {
   await load(normalizeProject(raw), await storage.sketch(id), await storage.photos(id));
 }
 
+/** a new project from scratch: walls only */
 export async function newProject(shape: Shape, island = false) {
   await flushSave();
-  await load(blankProject(shape, island), null);
-  toast('נוצר פרויקט חדש');
+  await load(emptyProject(shape, island), null);
+  setS({ panel: 'cabinets', panelSize: 'half' });
+  toast('פרויקט חדש: מוסיפים ארונות עם הכפתור +');
 }
 
 export async function addProject(p: Project, sketch?: string | null, photos: Photos = {}) {
@@ -281,22 +289,88 @@ export async function addProject(p: Project, sketch?: string | null, photos: Pho
   await load(np, sketch, photos);
 }
 
+/** copy of the open project (the hand sketch stays with the original) */
 export async function duplicateProject() {
-  const { project, sketch, photos } = S();
-  await addProject({ ...structuredClone(project), name: project.name + ' (עותק)' }, sketch, photos);
+  const { project, photos } = S();
+  await addProject({ ...structuredClone(project), name: project.name + ' (עותק)' }, null, photos);
   toast('הפרויקט שוכפל');
+}
+
+/** home screen: copy a saved project without opening it */
+export async function duplicateStored(id: string) {
+  await flushSave();
+  const raw = await storage.project(id);
+  if (!raw) return;
+  const np = normalizeProject({ ...raw, id: uid(), name: raw.name + ' (עותק)', updatedAt: Date.now() });
+  await storage.saveProject(np);
+  const photos = await storage.photos(id);
+  for (const [k, v] of Object.entries(photos)) await storage.savePhoto(np.id, k, v);
+  const th = S().thumbs[id];
+  if (th) { await storage.saveThumb(np.id, th); setS({ thumbs: { ...S().thumbs, [np.id]: th } }); }
+  const meta: ProjectMeta = { id: np.id, name: np.name, updatedAt: np.updatedAt, shape: np.room.shape };
+  const projects = [meta, ...S().projects];
+  setS({ projects });
+  await storage.setIndex(projects);
+  toast('הפרויקט שוכפל');
+}
+
+export async function renameStored(id: string, name: string) {
+  const clean = name.trim().slice(0, 60);
+  if (!clean) return;
+  if (S().project.id === id) { renameProject(clean); await flushSave(); return; }
+  const raw = await storage.project(id);
+  if (!raw) return;
+  await storage.saveProject({ ...raw, name: clean });
+  const projects = S().projects.map((m) => (m.id === id ? { ...m, name: clean } : m));
+  setS({ projects });
+  await storage.setIndex(projects);
 }
 
 export async function deleteProject(id: string) {
   await storage.deleteProject(id);
   const projects = S().projects.filter((m) => m.id !== id);
-  setS({ projects });
+  const thumbs = { ...S().thumbs };
+  delete thumbs[id];
+  setS({ projects, thumbs });
   await storage.setIndex(projects);
   if (S().project.id === id) {
     lastSaved = S().project; // don't resurrect it
-    if (projects[0]) await openProject(projects[0].id);
-    else await addProject(sampleProject(), await sampleSketch());
+    setS({ screen: 'home' });
   }
+}
+
+/** back to the project cards; keeps a small picture of the kitchen for its card */
+export async function goHome() {
+  await saveThumb();
+  await flushSave();
+  setS({ screen: 'home', sel: null, pathTrace: false });
+}
+
+export async function saveThumb() {
+  const { project, screen } = S();
+  if (screen !== 'editor') return;
+  try {
+    const { viewer } = await import('./three/viewerApi');
+    if (!viewer.result) return;
+    const full = await Promise.race([viewer.capture(), new Promise<null>((r) => setTimeout(() => r(null), 1200))]);
+    if (!full) return;
+    const img = new Image();
+    img.src = full;
+    await img.decode();
+    const w = 480, h = Math.round((img.height / img.width) * w);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d')!.drawImage(img, 0, 0, w, h);
+    const url = c.toDataURL('image/jpeg', 0.78);
+    setS({ thumbs: { ...S().thumbs, [project.id]: url } });
+    await storage.saveThumb(project.id, url);
+  } catch { /* no picture this time */ }
+}
+
+export async function loadThumbs() {
+  const thumbs: Record<string, string> = {};
+  for (const m of S().projects) { const t = await storage.thumb(m.id); if (t) thumbs[m.id] = t; }
+  setS({ thumbs });
 }
 
 export function renameProject(name: string) {
@@ -337,8 +411,11 @@ export async function init() {
     const cur = storage.currentId();
     const id = projects.find((m) => m.id === cur)?.id ?? projects[0]?.id;
     const raw = id ? await storage.project(id) : undefined;
-    if (raw) await load(normalizeProject(raw), await storage.sketch(raw.id), await storage.photos(raw.id));
-    else {
+    if (raw) {
+      await load(normalizeProject(raw), await storage.sketch(raw.id), await storage.photos(raw.id));
+      setS({ screen: 'home' });
+    } else {
+      // first visit: the example kitchen from the hand sketch, opened right away
       const p = sampleProject();
       const sk = await sampleSketch();
       if (sk) await storage.saveSketch(p.id, sk);
@@ -346,7 +423,8 @@ export async function init() {
     }
   }
   setS({ ready: true });
+  void loadThumbs();
   useApp.subscribe((s, prev) => { if (s.project !== prev.project) scheduleSave(); });
   addEventListener('pagehide', () => { void flushSave(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushSave(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { void flushSave(); void saveThumb(); } });
 }

@@ -40,6 +40,7 @@ const P: Record<string, string> = {
   door: 'M6 21V3h12v18M14 12h.01M4 21h16',
   warn: 'M12 3 2 20h20zM12 10v4M12 17h.01',
   json: 'M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1',
+  home: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
   expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
 };
 

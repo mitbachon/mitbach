@@ -10,7 +10,7 @@ import { Icon } from './icons';
 import { IslandCard } from './IslandCard';
 import { AiImportButtons } from './AiImport';
 
-function ShapeIcon({ shape, island }: { shape: Shape; island?: boolean }) {
+export function ShapeIcon({ shape, island }: { shape: Shape; island?: boolean }) {
   const paths: Record<Shape, string> = {
     one: 'M6 8h36v8H6z',
     L: 'M6 8h36v8H34v26h8V8',
