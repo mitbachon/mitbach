@@ -570,22 +570,56 @@ function buildCounter(c: Ctx, wl: WallLayout, sinks: { a: number; b: number }[],
   }
 }
 
-/** bar stools along the seating side of the island */
+/** chairs along the seating side of the island, facing it */
 function stools(c: Ctx, wl: WallLayout, island: Project['room']['island']) {
   if (!wl.island || island.stools <= 0 || island.overhang < 15 || !wl.counter.length) return;
   const seg = wl.counter[0];
   const n = Math.round(island.stools);
   const len = seg.u1 - seg.u0;
-  const step = Math.min(60, (len - 20) / n);
+  const step = Math.min(62, (len - 16) / n);
   const start = (seg.u0 + seg.u1) / 2 - (step * (n - 1)) / 2;
-  const dd = -island.overhang - 14;
-  const seatH = c.d.counterTop - 27;
+  const dd = -island.overhang - 16;
+  const seatH = c.d.counterTop - 28;
+  const seat = `stoolSeat#${island.stoolColor.replace('#', '')}` as MatKey;
+  const box = (u: number, d: number, h: number, sx: number, sy: number, sz: number, k: MatKey) => c.place(new THREE.BoxGeometry(sx * CM, sy * CM, sz * CM), u, d, h, k);
+  const leg = (u: number, d: number, h0: number, h1: number, r: number, k: MatKey) => c.cyl([u, d, h0], [u, d, h1], r, k, 10);
   for (let i = 0; i < n; i++) {
     const u = start + i * step;
-    c.place(new THREE.CylinderGeometry(19 * CM, 18 * CM, 4 * CM, 28), u, dd, seatH - 2, 'stoolSeat');
-    c.place(new THREE.CylinderGeometry(1.6 * CM, 1.6 * CM, (seatH - 4) * CM, 12), u, dd, (seatH - 4) / 2, 'iron');
-    c.place(new THREE.CylinderGeometry(20 * CM, 22 * CM, 1.5 * CM, 28), u, dd, 0.75, 'iron');
-    c.place(new THREE.TorusGeometry(15 * CM, 0.8 * CM, 8, 32), u, dd, 30, 'iron', true);
+    switch (island.stoolStyle) {
+      case 'back': {
+        c.place(new THREE.CylinderGeometry(20 * CM, 19 * CM, 5 * CM, 28), u, dd, seatH - 2.5, seat);
+        for (const [du, d2] of [[-13, -13], [13, -13], [-13, 13], [13, 13]]) c.cyl([u + du * 0.75, dd + d2 * 0.75, seatH - 5], [u + du, dd + d2, 0], 1, 'iron', 8);
+        c.cyl([u - 12, dd + 8, 28], [u + 12, dd + 8, 28], 0.8, 'iron', 8);
+        // backrest away from the island
+        box(u, dd - 17, seatH + 16, 34, 18, 3, seat);
+        leg(u - 14, dd - 16, seatH, seatH + 9, 0.8, 'iron');
+        leg(u + 14, dd - 16, seatH, seatH + 9, 0.8, 'iron');
+        break;
+      }
+      case 'wood': {
+        box(u, dd, seatH - 2, 38, 4, 36, seat);
+        for (const [du, d2] of [[-16, -15], [16, -15], [-16, 15], [16, 15]]) leg(u + du, dd + d2, 0, seatH - 4, 1.8, seat);
+        box(u, dd + 15, 26, 32, 2, 2, seat);
+        box(u, dd - 15, 26, 32, 2, 2, seat);
+        break;
+      }
+      case 'square': {
+        box(u, dd, seatH - 3, 42, 7, 42, seat);
+        box(u, dd - 19, seatH + 12, 42, 24, 5, seat);
+        for (const s2 of [-19, 19]) {
+          c.cyl([u + s2, dd - 18, 0.8], [u + s2, dd + 18, 0.8], 1, 'iron', 8);
+          c.cyl([u + s2, dd - 18, 0.8], [u + s2, dd - 18, seatH - 6], 1, 'iron', 8);
+          c.cyl([u + s2, dd + 18, 0.8], [u + s2, dd + 18, seatH - 6], 1, 'iron', 8);
+        }
+        break;
+      }
+      default: {
+        c.place(new THREE.CylinderGeometry(19 * CM, 18 * CM, 4 * CM, 28), u, dd, seatH - 2, seat);
+        c.place(new THREE.CylinderGeometry(1.6 * CM, 1.6 * CM, (seatH - 4) * CM, 12), u, dd, (seatH - 4) / 2, 'iron');
+        c.place(new THREE.CylinderGeometry(20 * CM, 22 * CM, 1.5 * CM, 28), u, dd, 0.75, 'iron');
+        c.place(new THREE.TorusGeometry(15 * CM, 0.8 * CM, 8, 32), u, dd, 30, 'iron', true);
+      }
+    }
   }
 }
 

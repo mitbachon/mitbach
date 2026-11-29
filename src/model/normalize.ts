@@ -1,7 +1,7 @@
 /** Validate and repair any project-like value (imports, share links, old saves). */
 import { CATALOG, isCabType, WIDTH_MAX, WIDTH_MIN } from './catalog';
 import { DEFAULT_DIMS, DEFAULT_FINISH, uid } from './defaults';
-import type { Cabinet, Dims, Finish, IslandShape, Opening, PhotoTexture, Project, Shape, TextureSlot, Wall, WallId } from './types';
+import type { Cabinet, Dims, Finish, IslandShape, StoolStyle, Opening, PhotoTexture, Project, Shape, TextureSlot, Wall, WallId } from './types';
 
 type Any = Record<string, unknown>;
 const obj = (v: unknown): Any => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Any) : {});
@@ -128,6 +128,8 @@ export function normalizeProject(input: unknown): Project {
         extend: num(isl.extend, 0, 0, 120),
         waterfall: isl.waterfall === true,
         stools: num(isl.stools, 3, 0, 8),
+        stoolStyle: oneOf<StoolStyle>(isl.stoolStyle, ['bar', 'back', 'wood', 'square'], 'bar'),
+        stoolColor: hex(isl.stoolColor, '#A87A4F'),
       },
     },
     walls: {

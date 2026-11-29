@@ -532,3 +532,4 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
 @media (max-width: 899px) {
   .stage.editing .viewtabs, .stage.editing .rail, .stage.editing .render-cta, .stage.editing .lbl-layer { display: none; }
 }
+.update-banner { position: fixed; top: calc(62px + env(safe-area-inset-top)); inset-inline: 12px; margin-inline: auto; width: fit-content; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; padding-inline-start: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); z-index: 25; font-weight: 600; }

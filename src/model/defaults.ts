@@ -58,7 +58,18 @@ export const DEFAULT_FINISH: Finish = {
   decor: true,
 };
 
-export const DEFAULT_ISLAND = { enabled: false, gap: 110, overhang: 30, shape: 'rect', offset: 0, extend: 0, waterfall: false, stools: 3 } as const;
+export const DEFAULT_ISLAND = { enabled: false, gap: 110, overhang: 30, shape: 'rect', offset: 0, extend: 0, waterfall: false, stools: 3, stoolStyle: 'bar', stoolColor: '#A87A4F' } as const;
+
+export const STOOL_COLORS: { name: string; hex: string }[] = [
+  { name: 'אלון', hex: '#A87A4F' },
+  { name: 'אגוז', hex: '#5E3D26' },
+  { name: 'שחור', hex: '#1F1F21' },
+  { name: 'לבן', hex: '#EFEDE8' },
+  { name: 'עור קוניאק', hex: '#9A5A32' },
+  { name: 'אפור', hex: '#8A8F94' },
+];
+
+export const islandStarter = () => [cab('drawers3', 60), cab('doors2', 60), cab('drawers2', 60)];
 
 export const SHAPE_NAMES: Record<Shape, string> = {
   one: 'קיר אחד',
@@ -146,6 +157,9 @@ export function blankProject(shape: Shape, island = false): Project {
 export function emptyProject(shape: Shape, island = false): Project {
   const p = blankProject(shape, island);
   p.name = 'מטבח חדש';
-  for (const w of Object.values(p.walls)) { w.base = []; w.upper = []; w.openings = []; }
+  for (const w of Object.values(p.walls)) {
+    if (w.id === 'I') continue; // an island needs its cabinets to exist at all
+    w.base = []; w.upper = []; w.openings = [];
+  }
   return p;
 }

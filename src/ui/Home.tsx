@@ -4,7 +4,7 @@ import { normalizeProject } from '../model/normalize';
 import type { Shape } from '../model/types';
 import { addProject, deleteProject, duplicateStored, newProject, openProject, renameStored, setUi, toast, useApp } from '../store';
 import { cleanPhotos } from './ExportPanel';
-import { Sheet } from './controls';
+import { Segmented, Sheet } from './controls';
 import { Icon } from './icons';
 import { ShapeIcon } from './Panels';
 
@@ -12,12 +12,15 @@ const dateFmt = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short
 
 function NewProjectSheet({ onClose }: { onClose: () => void }) {
   const [island, setIsland] = useState(false);
+  const [starter, setStarter] = useState<'empty' | 'basic'>('empty');
   return (
     <Sheet title="מטבח חדש" onClose={onClose}>
-      <p className="mute small">בוחרים צורה, ומתחילים מקירות ריקים. את האורכים משנים אחר כך בלשונית ״חדר״.</p>
+      <Segmented label="נקודת התחלה" value={starter} onChange={setStarter}
+        options={[{ value: 'empty', label: 'קירות ריקים' }, { value: 'basic', label: 'עם ארונות בסיס' }]} />
+      <p className="mute small">{starter === 'empty' ? 'מתחילים מאפס ומוסיפים ארונות בעצמכם.' : 'מקבלים סידור התחלתי שמתאים לקירות (כיור, כיריים, מדיח ועוד), ומשנים הכול.'} את האורכים משנים בלשונית ״חדר״.</p>
       <div className="newshapes">
         {(['one', 'L', 'U', 'parallel'] as Shape[]).map((s) => (
-          <button key={s} type="button" className="shape big" onClick={() => { onClose(); void newProject(s, island && s !== 'parallel'); }}>
+          <button key={s} type="button" className="shape big" onClick={() => { onClose(); void newProject(s, island && s !== 'parallel', starter); }}>
             <ShapeIcon shape={s} island={island && s !== 'parallel'} />
             <span>{SHAPE_NAMES[s]}</span>
           </button>

@@ -77,9 +77,14 @@ export interface Island {
   extend: number;
   /** stone panels down to the floor at both ends */
   waterfall: boolean;
-  /** bar stools on the seating side */
+  /** chairs on the seating side (0 = none) */
   stools: number;
+  stoolStyle: StoolStyle;
+  /** seat colour */
+  stoolColor: string;
 }
+
+export type StoolStyle = 'bar' | 'back' | 'wood' | 'square';
 
 export interface Dims {
   plinth: number;

@@ -10,7 +10,6 @@ import { Icon, type IconName } from './ui/icons';
 import { DimsPanel, FinishPanel, RoomPanel } from './ui/Panels';
 import { RenameSheet } from './ui/Projects';
 import { Home } from './ui/Home';
-import { useBackClose } from './ui/controls';
 import { RenderBar } from './ui/RenderBar';
 import { downloadDataUrl } from './lib/files';
 import { viewer } from './three/viewerApi';
@@ -168,6 +167,18 @@ function PanelGrabber() {
   );
 }
 
+function UpdateBanner() {
+  const ready = useApp((s) => s.updateReady);
+  if (!ready) return null;
+  return (
+    <div className="update-banner" role="status">
+      <span>יש גרסה חדשה של האתר</span>
+      <button type="button" className="btn sm pri" onClick={ready}>עדכון</button>
+      <button type="button" className="icon-btn" aria-label="אחר כך" onClick={() => useApp.setState({ updateReady: null })}><Icon name="close" size={18} /></button>
+    </div>
+  );
+}
+
 function Toast() {
   const t = useApp((s) => s.toast);
   const [shown, setShown] = useState<string | null>(null);
@@ -187,8 +198,6 @@ export default function App() {
   const panelSize = useApp((s) => s.panelSize);
   const [projects, setProjects] = useState(false);
   const screen = useApp((s) => s.screen);
-  // phone Back button inside a project returns to the home screen
-  useBackClose(() => void goHome(), ready && screen === 'editor', false);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -236,6 +245,7 @@ export default function App() {
       </main>}
       {projects && <RenameSheet onClose={() => setProjects(false)} />}
       <Toast />
+      <UpdateBanner />
       <PrintRoot />
       <AiImportSheet />
       <Welcome />

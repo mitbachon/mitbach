@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { CATALOG } from './model/catalog';
-import { cab, emptyProject, sampleProject, uid } from './model/defaults';
+import { blankProject, cab, emptyProject, islandStarter, sampleProject, uid } from './model/defaults';
 import { normalizeProject } from './model/normalize';
 import { autoFitWidths, computeLayout } from './model/layout';
 import { readShareHash } from './model/share';
@@ -47,7 +47,11 @@ interface State {
   thumbs: Record<string, string>;
   /** a cabinet is being dragged in 3D */
   dragging: boolean;
+  /** a new version of the site is waiting: calling this reloads into it */
+  updateReady: (() => void) | null;
 }
+
+const rememberScreen = (screen: 'home' | 'editor') => storage.setPref('screen', screen);
 
 export const useApp = create<State>(() => ({
   ready: false,
@@ -77,6 +81,7 @@ export const useApp = create<State>(() => ({
   screen: 'home',
   thumbs: {},
   dragging: false,
+  updateReady: null,
 }));
 
 const S = () => useApp.getState();
@@ -249,7 +254,11 @@ export function setShape(shape: Shape) {
 }
 
 export function setIsland(on: boolean) {
-  update((p) => { p.room.island.enabled = on; });
+  update((p) => {
+    p.room.island.enabled = on;
+    // an island without cabinets would be invisible: start it with three
+    if (on && !p.walls.I.base.length) { p.walls.I.base = islandStarter(); p.walls.I.length = 180; }
+  });
   if (!on && S().editWall === 'I') setS({ editWall: 'A' });
   select(null);
   camTo('hero');
@@ -306,11 +315,12 @@ export async function openProject(id: string) {
 }
 
 /** a new project from scratch: walls only */
-export async function newProject(shape: Shape, island = false) {
+export async function newProject(shape: Shape, island = false, starter: 'empty' | 'basic' = 'empty') {
   await flushSave();
-  await load(emptyProject(shape, island), null);
+  const p = starter === 'basic' ? { ...blankProject(shape, island), name: 'מטבח חדש' } : emptyProject(shape, island);
+  await load(p, null);
   setS({ panel: 'cabinets', panelSize: 'half' });
-  toast('פרויקט חדש: מוסיפים ארונות עם הכפתור +');
+  toast(starter === 'basic' ? 'פרויקט חדש עם ארונות בסיס. משנים כל מה שרוצים.' : 'פרויקט חדש: מוסיפים ארונות עם הכפתור +');
 }
 
 export async function addProject(p: Project, sketch?: string | null, photos: Photos = {}) {
@@ -445,7 +455,8 @@ export async function init() {
     const raw = id ? await storage.project(id) : undefined;
     if (raw) {
       await load(normalizeProject(raw), await storage.sketch(raw.id), await storage.photos(raw.id));
-      setS({ screen: 'home' });
+      // after a reload (iPhone background, update) come back to where the user was
+      if (storage.pref<'home' | 'editor'>('screen', 'home') !== 'editor') setS({ screen: 'home' });
     } else {
       // first visit: the example kitchen from the hand sketch, opened right away
       const p = sampleProject();
@@ -456,6 +467,8 @@ export async function init() {
   }
   setS({ ready: true });
   void loadThumbs();
+  useApp.subscribe((s, prev) => { if (s.screen !== prev.screen) rememberScreen(s.screen); });
+  rememberScreen(S().screen);
   useApp.subscribe((s, prev) => { if (s.project !== prev.project) scheduleSave(); });
   addEventListener('pagehide', () => { void flushSave(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { void flushSave(); void saveThumb(); } });

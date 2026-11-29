@@ -9,7 +9,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // never reload by itself mid-work: the app shows "new version" and the user taps to update
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['favicon.png', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'מתכנן המטבח',

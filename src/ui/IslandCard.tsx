@@ -1,6 +1,7 @@
-import type { IslandShape } from '../model/types';
+import type { IslandShape, StoolStyle } from '../model/types';
+import { STOOL_COLORS } from '../model/defaults';
 import { update, useApp } from '../store';
-import { NumberField } from './controls';
+import { NumberField, Segmented, Swatches } from './controls';
 
 const SHAPES: { id: IslandShape; name: string; d: string }[] = [
   { id: 'rect', name: 'ישר', d: 'M6 14h36v20H6z' },
@@ -31,8 +32,20 @@ export function IslandCard() {
         <NumberField label="בליטה לישיבה" value={isl.overhang} min={0} max={60} onChange={(v) => set({ overhang: v }, 'over')} />
         <NumberField label="משטח מעבר לארונות" hint=" (בכל צד)" value={isl.extend} min={0} max={120} onChange={(v) => set({ extend: v }, 'ext')} />
         <NumberField label="הזזה ימינה / שמאלה" hint=" (+ ימינה)" value={isl.offset} min={-400} max={400} onChange={(v) => set({ offset: v }, 'off')} />
-        <NumberField label="כיסאות בר" value={isl.stools} min={0} max={8} unit="" onChange={(v) => set({ stools: v }, 'stools')} />
       </div>
+      <h4>כיסאות</h4>
+      <Segmented label="סוג כיסא" value={isl.stools > 0 ? isl.stoolStyle : 'none'}
+        onChange={(v) => set(v === 'none' ? { stools: 0 } : { stoolStyle: v as StoolStyle, stools: isl.stools || 3 })}
+        options={[{ value: 'none', label: 'בלי' }, { value: 'bar', label: 'בר' }, { value: 'back', label: 'עם משענת' }, { value: 'wood', label: 'עץ' }, { value: 'square', label: 'מרופד' }]} />
+      {isl.stools > 0 && (
+        <>
+          <div className="grid2" style={{ marginTop: 8 }}>
+            <NumberField label="כמה כיסאות" value={isl.stools} min={1} max={8} unit="" onChange={(v) => set({ stools: v }, 'stools')} />
+          </div>
+          <Swatches label="צבע הכיסאות" items={STOOL_COLORS} value={isl.stoolColor} custom onChange={(hex) => set({ stoolColor: hex }, 'stcol')} />
+          {isl.overhang < 15 && <p className="warn-t small">כדי שיהיה מקום לרגליים, צריך בליטה לישיבה של 15 ס״מ לפחות.</p>}
+        </>
+      )}
       <label className="switch">
         <input type="checkbox" checked={isl.waterfall} disabled={isl.shape === 'semi' || isl.shape === 'oval'} onChange={(e) => set({ waterfall: e.target.checked })} />
         <span>משטח ״מפל״ שיורד עד הרצפה בצדדים {(isl.shape === 'semi' || isl.shape === 'oval') && <span className="mute">(רק באי ישר)</span>}</span>

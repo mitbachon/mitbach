@@ -8,7 +8,7 @@ export type BaseKey =
   | 'sinkBlack' | 'sinkWhite' | 'tapBlack' | 'tapGold' | 'ring'
   | 'stoolSeat' | 'board' | 'ceramic' | 'leaf' | 'fruitA' | 'fruitB' | 'bottle';
 /** base materials, or a per-cabinet colour variant like `front#A1B2C3` */
-export type MatKey = BaseKey | `${'front' | 'carcass' | 'shelf' | 'handle'}#${string}`;
+export type MatKey = BaseKey | `${'front' | 'carcass' | 'shelf' | 'handle' | 'stoolSeat'}#${string}`;
 
 const BASE = import.meta.env.BASE_URL;
 
