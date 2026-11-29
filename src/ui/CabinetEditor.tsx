@@ -11,6 +11,7 @@ import { Glyph } from '../views/draw';
 import { viewer } from '../three/viewerApi';
 import { NumberField, Segmented, Sheet, Swatches, useBackClose } from './controls';
 import { Icon } from './icons';
+import { Help } from './Help';
 
 export function useLayout() {
   const p = useApp((s) => s.project);
@@ -111,7 +112,7 @@ function RowList({ w, r, project }: { w: WallLayout; r: RowLayout; project: Proj
   return (
     <section className="rowgrp" aria-label={ROW_TITLE[r.row]}>
       <div className="rowgrp-h">
-        <h3>{ROW_TITLE[r.row]}</h3>
+        <h3>{ROW_TITLE[r.row]} <Help text="הפס מראה איך הארונות ממלאים את הקיר: ירוק כשמתאים בדיוק, כתום כשנשאר מקום, אדום כשחורגים." /></h3>
         <span className="mute">{orderHint(w)}</span>
       </div>
       <FitMeter r={r} wall={w.id} />

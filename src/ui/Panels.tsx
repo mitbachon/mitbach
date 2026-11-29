@@ -7,6 +7,7 @@ import { addOpening, setIsland, setPhoto, setShape, setSketch, setUi, toast, upd
 import { NumberField, Segmented, Swatches } from './controls';
 import { useLayout } from './CabinetEditor';
 import { Icon } from './icons';
+import { Help } from './Help';
 import { IslandCard } from './IslandCard';
 import { AiImportButtons } from './AiImport';
 
@@ -41,11 +42,11 @@ export function RoomPanel() {
   return (
     <div className="panel-body">
       <section className="card">
-        <h3>יצירת מטבח מתמונה</h3>
+        <h3>יצירת מטבח מתמונה <Help text="מצלמים שרטוט יד או את החדר, Claude קורא את התמונה, והאתר בונה ממנה מטבח שאפשר לתקן." /></h3>
         <AiImportButtons />
       </section>
       <section className="card">
-        <h3>צורת המטבח</h3>
+        <h3>צורת המטבח <Help text="בוחרים איך הארונות מסודרים: על קיר אחד, בפינה (L), בשלושה קירות (U) או בשני קירות מקבילים." /></h3>
         <div className="shapes" role="radiogroup" aria-label="צורת המטבח">
           {(['one', 'L', 'U', 'parallel'] as Shape[]).map((s) => (
             <button key={s} type="button" role="radio" aria-checked={p.room.shape === s} className={'shape' + (p.room.shape === s ? ' on' : '')} onClick={() => setShape(s)}>
@@ -68,7 +69,7 @@ export function RoomPanel() {
       </section>
 
       <section className="card">
-        <h3>מידות החדר</h3>
+        <h3>מידות החדר <Help text="אורך כל קיר בס״מ, מהפינה עד הקצה. כדאי למדוד במטר ולהקליד כאן." /></h3>
         <div className="grid2">
           {walls.map((w) => (
             <NumberField key={w.id} label={`אורך ${WALL_NAMES[w.id]}`} value={w.wall.length} min={60} max={1200}
@@ -84,7 +85,7 @@ export function RoomPanel() {
       {p.room.island.enabled && p.room.shape !== 'parallel' && <IslandCard />}
 
       <section className="card">
-        <h3>חלונות ודלתות</h3>
+        <h3>חלונות ודלתות <Help text="מסמנים איפה יש חלון או דלת, והאתר מזהיר אם ארון מסתיר אותם." /></h3>
         <p className="mute small">המרחק נמדד מהקצה השמאלי של הקיר, כשעומדים מולו.</p>
         {walls.map((w) => (
           <div key={w.id} className="openings">
@@ -112,7 +113,7 @@ export function RoomPanel() {
       </section>
 
       <section className="card">
-        <h3>שרטוט יד להשוואה</h3>
+        <h3>שרטוט יד להשוואה <Help text="תמונה של השרטוט שלכם שמוצגת ליד המודל, כדי לבדוק שהכול תואם." /></h3>
         <p className="mute small">מעלים צילום של שרטוט, והוא מוצג ליד המודל כדי להשוות.</p>
         {sketch && <img className="sk-thumb" src={sketch} alt="השרטוט שהועלה" />}
         <div className="btns">
@@ -168,7 +169,7 @@ export function DimsPanel() {
   return (
     <div className="panel-body">
       <section className="card">
-        <h3>מידות הארונות</h3>
+        <h3>מידות הארונות <Help text="מידות שחלות על כל הארונות יחד. אם לא בטוחים, משאירים את הסטנדרט." /></h3>
         <div className="grid2">
           {DIM_FIELDS.map((f) => (
             <NumberField key={f.k} label={f.label} hint={f.hint} value={d[f.k]} min={f.min} max={f.k === 'upperTop' ? Math.min(f.max, ceiling) : f.max} step={f.k === 'counterThick' ? 0.5 : 1}
@@ -259,48 +260,51 @@ function SurfaceTiles<K extends string>({ slot, label, names, swatch, value, onP
 export function FinishPanel() {
   const f = useApp((s) => s.project.finish);
   const hasIsland = useApp((s) => s.project.room.island.enabled && s.project.room.shape !== 'parallel');
+  const simple = useApp((s) => s.simple);
   const set = (patch: Partial<Finish>, key?: string) => update((p) => { Object.assign(p.finish, patch); }, key);
   return (
     <div className="panel-body">
       <section className="card">
-        <h3>חזיתות <span className="mute">· {f.frontName}</span></h3>
+        <h3>חזיתות <span className="mute">· {f.frontName}</span> <Help text="הצבע של דלתות הארונות והמגירות. מט או מבריק." /></h3>
         <Swatches label="צבע החזיתות" items={FRONT_COLORS} value={f.front} custom onChange={(hex, name) => set({ front: hex, frontName: name }, 'front')} />
         <Segmented label="גימור" value={f.gloss ? 'gloss' : 'matte'} onChange={(v) => set({ gloss: v === 'gloss' })}
           options={[{ value: 'matte', label: 'מט' }, { value: 'gloss', label: 'מבריק' }]} />
+        {!simple && <>
         <h4>מטבח בשני גוונים</h4>
         <label className="switch"><input type="checkbox" checked={f.upperFront !== null} onChange={(e) => set({ upperFront: e.target.checked ? '#F2F1EE' : null })} /><span>צבע אחר לארונות העליונים</span></label>
         {f.upperFront !== null && <Swatches label="צבע העליונים" items={FRONT_COLORS} value={f.upperFront} custom onChange={(hex) => set({ upperFront: hex }, 'ufront')} />}
         {hasIsland && <label className="switch"><input type="checkbox" checked={f.islandFront !== null} onChange={(e) => set({ islandFront: e.target.checked ? '#2F3B4C' : null })} /><span>צבע אחר לאי</span></label>}
         {hasIsland && f.islandFront !== null && <Swatches label="צבע האי" items={FRONT_COLORS} value={f.islandFront} custom onChange={(hex) => set({ islandFront: hex }, 'ifront')} />}
+        </>}
         <p className="mute small">אפשר גם לצבוע ארון בודד: לוחצים עליו ← ״עיצוב הארון הזה״.</p>
       </section>
       <section className="card">
-        <h3>ידיות</h3>
+        <h3>ידיות <Help text="הסוג והצבע של הידיות בכל המטבח. לארון בודד משנים בלחיצה עליו." /></h3>
         <Segmented label="סוג ידית" value={f.handle} onChange={(v) => set({ handle: v })}
           options={[{ value: 'bar', label: 'מוט' }, { value: 'profile', label: 'פרופיל' }, { value: 'none', label: 'בלי (לחיצה)' }]} />
         {f.handle !== 'none' && <Swatches label="צבע הידיות" items={HANDLE_COLORS} value={f.handleColor} custom onChange={(hex) => set({ handleColor: hex }, 'hcol')} />}
       </section>
       <section className="card">
-        <h3>משטח</h3>
+        <h3>משטח <Help text="החומר של משטח העבודה. אפשר גם לצלם אבן אמיתית." /></h3>
         <SurfaceTiles slot="counter" label="משטח" names={COUNTER_NAMES} swatch={(k) => COUNTER_SW[k]} value={f.counter} onPick={(k) => set({ counter: k })} />
       </section>
       <section className="card">
-        <h3>חיפוי קיר</h3>
+        <h3>חיפוי קיר <Help text="מה שעל הקיר בין המשטח לארונות העליונים." /></h3>
         <SurfaceTiles slot="splash" label="חיפוי קיר" names={SPLASH_NAMES} value={f.splash} onPick={(k) => set({ splash: k })}
           swatch={(k) => (k === 'counter' ? COUNTER_SW[f.counter] : k === 'paint' ? f.wallColor : SPLASH_SW[k])} />
       </section>
       <section className="card">
-        <h3>רצפה</h3>
+        <h3>רצפה <Help text="אפשר לבחור, או לצלם אריח אמיתי ולקבל אותו בגודל האמיתי." /></h3>
         <SurfaceTiles slot="floor" label="רצפה" names={FLOOR_NAMES} swatch={(k) => FLOOR_SW[k]} value={f.floor} onPick={(k) => set({ floor: k })} />
       </section>
       <section className="card">
         <h3>צבע הקירות</h3>
         <Swatches label="צבע הקירות" items={WALL_COLORS} value={f.wallColor} custom onChange={(hex) => set({ wallColor: hex }, 'wcol')} />
       </section>
-      <section className="card">
+      {!simple && <section className="card">
         <h3>אווירה</h3>
         <label className="switch"><input type="checkbox" checked={f.decor} onChange={(e) => set({ decor: e.target.checked })} /><span>אביזרים על המשטח: עציץ, קערת פירות, קרשי חיתוך</span></label>
-      </section>
+      </section>}
     </div>
   );
 }

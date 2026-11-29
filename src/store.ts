@@ -52,6 +52,10 @@ interface State {
   /** 'error' = the last save did not reach storage */
   saveStatus: 'saved' | 'saving' | 'error';
   trash: TrashItem[];
+  /** simple mode: bigger text, fewer options */
+  simple: boolean;
+  /** the first-time walkthrough is showing */
+  tour: boolean;
 }
 
 const rememberScreen = (screen: 'home' | 'editor') => storage.setPref('screen', screen);
@@ -87,6 +91,8 @@ export const useApp = create<State>(() => ({
   updateReady: null,
   saveStatus: 'saved',
   trash: [],
+  simple: storage.pref('simple', false),
+  tour: !storage.pref('tourDone', false),
 }));
 
 const S = () => useApp.getState();
@@ -163,6 +169,16 @@ export function setUi(patch: Partial<Pick<State, 'view' | 'elevWall' | 'panel' |
   if (patch.ptQuality) storage.setPref('ptq', patch.ptQuality);
   if (patch.exposure !== undefined) storage.setPref('exposure', patch.exposure);
   if (patch.showDims !== undefined) storage.setPref('dims', patch.showDims);
+}
+
+export function setSimple(on: boolean) {
+  storage.setPref('simple', on);
+  setS({ simple: on });
+  if (on && S().panel === 'dims') setS({ panel: 'cabinets' });
+}
+
+export function startTour() {
+  setS({ tour: true });
 }
 
 export function camTo(name: CamView) {

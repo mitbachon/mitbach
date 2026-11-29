@@ -4,6 +4,7 @@ import { update, useApp } from '../store';
 import { useState } from 'react';
 import { NumberField, Segmented, Swatches } from './controls';
 import { Icon } from './icons';
+import { Help } from './Help';
 
 const SHAPES: { id: IslandShape; name: string; d: string }[] = [
   { id: 'rect', name: 'ישר', d: 'M6 14h36v20H6z' },
@@ -30,7 +31,7 @@ export function IslandCard() {
           <Segmented small label="איזה אי" value={id} onChange={(v) => setWhich(v)} options={[{ value: 'I', label: 'אי 1' }, { value: 'J', label: 'אי 2' }]} />
         )}
       </div>
-      <h4>מיקום וסיבוב</h4>
+      <h4>מיקום וסיבוב <Help text="החצים מזיזים את האי ב־10 ס״מ. כפתורי הסיבוב מסובבים אותו סביב המרכז שלו." /></h4>
       <div className="isl-move">
         <div className="pad" role="group" aria-label="הזזת האי">
           <span />

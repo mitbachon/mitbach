@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // skip the first-visit welcome screen in tests
 test.beforeEach(async ({ context }) => {
-  await context.addInitScript(() => { try { localStorage.setItem('kp:pref:welcomed', 'true'); } catch { /* ignore */ } });
+  await context.addInitScript(() => { try { localStorage.setItem('kp:pref:welcomed', 'true'); localStorage.setItem('kp:pref:tourDone', 'true'); } catch { /* ignore */ } });
 });
 
 /** Collect real errors; ignore GPU driver chatter from the software renderer used in CI. */

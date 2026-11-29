@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Backup } from '../lib/storage';
-import { duplicateProject, listBackups, renameProject, restoreBackup, useApp } from '../store';
+import { duplicateProject, listBackups, renameProject, restoreBackup, setSimple, startTour, useApp } from '../store';
+import { InstallHelp } from './Welcome';
 import { Sheet } from './controls';
 import { Icon } from './icons';
 
@@ -37,6 +38,31 @@ export function RenameSheet({ onClose }: { onClose: () => void }) {
             ))}
           </ul>
         )}
+      </section>
+    </Sheet>
+  );
+}
+
+/** Home screen settings: simple mode, the walkthrough, installing the app. */
+export function SettingsSheet({ onClose }: { onClose: () => void }) {
+  const simple = useApp((s) => s.simple);
+  return (
+    <Sheet title="הגדרות" onClose={onClose}>
+      <section className="card">
+        <label className="switch big">
+          <input type="checkbox" checked={simple} onChange={(e) => setSimple(e.target.checked)} />
+          <span><b>מצב פשוט</b><br /><span className="mute small">טקסט גדול יותר, ורק האפשרויות החשובות. מתאים למי שמשתמש פעם ראשונה.</span></span>
+        </label>
+      </section>
+      <section className="card">
+        <h3>סיור קצר</h3>
+        <p className="mute small">הסבר של דקה על המסך: איך מסובבים, מוסיפים ארון ומשנים צבע.</p>
+        <button type="button" className="btn" onClick={() => { startTour(); onClose(); }}>להראות שוב את הסיור</button>
+        <p className="mute small">הסיור מתחיל כשנכנסים למטבח.</p>
+      </section>
+      <section className="card">
+        <h3>התקנה בטלפון</h3>
+        <InstallHelp />
       </section>
     </Sheet>
   );

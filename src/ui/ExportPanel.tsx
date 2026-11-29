@@ -9,6 +9,7 @@ import { downloadDataUrl, downloadText } from '../lib/files';
 import { PlanDrawing, WallElevation } from '../views/drawings';
 import { shareProject } from '../lib/shareProject';
 import { Icon, type IconName } from './icons';
+import { Help } from './Help';
 import { useLayout } from './CabinetEditor';
 import { InstallHelp } from './Welcome';
 
@@ -122,6 +123,7 @@ export function ExportPanel() {
   const p = useApp((s) => s.project);
   const sketch = useApp((s) => s.sketch);
   const photos = useApp((s) => s.photos);
+  const simple = useApp((s) => s.simple);
   const layout = useLayout();
   const rows = useMemo(() => cutList(p, layout), [p, layout]);
   const text = useMemo(() => describeProject(p, layout), [p, layout]);
@@ -162,7 +164,7 @@ export function ExportPanel() {
         </div>
       </section>
       <section className="card">
-        <h3>לנגר ולמטבחן</h3>
+        <h3>לנגר ולמטבחן <Help text="קובץ להדפסה עם שרטוטים ומידות, ורשימת כל הארונות. זה מה ששולחים לנגר." /></h3>
         <div className="actions">
           <Action icon="print" title="הדפסה או PDF" desc="מבט על, חזית של כל קיר עם מידות, ורשימת ארונות. בחלון ההדפסה בוחרים ״שמירה כ־PDF״." onClick={() => void printProject()} />
           <Action icon="list" title="רשימת ארונות" desc={`${rows.reduce((s, r) => s + r.qty, 0)} פריטים: קיר, סוג, רוחב, גובה וכמות`} onClick={() => setShowCut((v) => !v)} />
@@ -175,7 +177,7 @@ export function ExportPanel() {
         )}
       </section>
       <section className="card">
-        <h3>שיתוף</h3>
+        <h3>שיתוף <Help text="שולחים קישור, ומי שפותח אותו רואה בדיוק את אותו מטבח." /></h3>
         <div className="actions">
           <Action icon="text" title="העתקת תיאור" desc="טקסט מסודר של כל הסידור, להדבקה בצ׳אט או בהודעה" onClick={() => void copy()} />
           <Action icon="link" title="קישור לשיתוף" desc="כל הסידור שמור בתוך הקישור. מי שפותח אותו מקבל עותק." onClick={() => void shareProject()} />
@@ -188,14 +190,14 @@ export function ExportPanel() {
         <p className="mute small">אחרי ההתקנה יש אייקון במסך הבית, והאתר עובד גם בלי אינטרנט.</p>
         <InstallHelp />
       </section>
-      <section className="card">
-        <h3>קובץ פרויקט</h3>
+      {!simple && <section className="card">
+        <h3>קובץ פרויקט <Help text="גיבוי של המטבח בקובץ, כדי להעביר אותו לטלפון או למחשב אחר." /></h3>
         <div className="actions">
           <Action icon="download" title="שמירה לקובץ" desc="קובץ ‎.json‎ עם כל הסידור והשרטוט, לגיבוי או להעברה" onClick={exportJson} />
           <Action icon="upload" title="פתיחת קובץ" desc="טוען קובץ פרויקט כפרויקט חדש" onClick={() => file.current?.click()} />
         </div>
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { void importJson(e.target.files?.[0]); e.target.value = ''; }} />
-      </section>
+      </section>}
     </div>
   );
 }

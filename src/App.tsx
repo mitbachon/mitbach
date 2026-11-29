@@ -6,10 +6,11 @@ import { CabinetPopover, CabinetsPanel, useLayout } from './ui/CabinetEditor';
 import { ExportPanel, PrintRoot } from './ui/ExportPanel';
 import { AiImportSheet } from './ui/AiImport';
 import { Welcome } from './ui/Welcome';
+import { Tour } from './ui/Help';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { Icon, type IconName } from './ui/icons';
 import { DimsPanel, FinishPanel, RoomPanel } from './ui/Panels';
-import { RenameSheet } from './ui/Projects';
+import { RenameSheet, SettingsSheet } from './ui/Projects';
 import { Home } from './ui/Home';
 import { RenderBar } from './ui/RenderBar';
 import { downloadDataUrl } from './lib/files';
@@ -36,6 +37,8 @@ function Header({ onProjects }: { onProjects: () => void }) {
     return (
       <header className="topbar">
         <span className="brand"><img src="./icons/icon-192.png" alt="" width="32" height="32" className="logo" /><span className="brand-t"><b>מתכנן המטבח</b></span></span>
+        <span className="grow" />
+        <button type="button" className="icon-btn on-dark" aria-label="הגדרות" title="הגדרות" onClick={onProjects}><Icon name="settings" /></button>
       </header>
     );
   }
@@ -48,7 +51,7 @@ function Header({ onProjects }: { onProjects: () => void }) {
       </button>
       <SaveBadge />
       <span className="grow" />
-      <button type="button" className="icon-btn on-dark" onClick={undo} disabled={!canUndo} aria-label="ביטול" title="ביטול (Ctrl+Z)"><Icon name="undo" /></button>
+      <button type="button" className="icon-btn on-dark" data-tour="undo" onClick={undo} disabled={!canUndo} aria-label="ביטול" title="ביטול (Ctrl+Z)"><Icon name="undo" /></button>
       <button type="button" className="icon-btn on-dark" onClick={redo} disabled={!canRedo} aria-label="ביצוע מחדש" title="ביצוע מחדש (Ctrl+Y)"><Icon name="redo" /></button>
       <button type="button" className="icon-btn on-dark" onClick={() => void shareProject()} aria-label="שיתוף בקישור" title="שיתוף בקישור"><Icon name="share" /></button>
     </header>
@@ -99,8 +102,8 @@ function Stage() {
     downloadDataUrl(url, `${useApp.getState().project.name}.png`);
   };
   return (
-    <section className={sel ? 'stage editing' : 'stage'} aria-label="תצוגה" onPointerDown={() => hint && setTimeout(() => setHint(false), 2500)}>
-      <div className="stage-3d" aria-hidden={view !== '3d'} style={{ visibility: view === '3d' ? 'visible' : 'hidden' }}>
+    <section className={sel ? 'stage editing' : 'stage'} aria-label="תצוגה" data-tour="stage" onPointerDown={() => hint && setTimeout(() => setHint(false), 2500)}>
+      <div className="stage-3d" data-tour="move" aria-hidden={view !== '3d'} style={{ visibility: view === '3d' ? 'visible' : 'hidden' }}>
         {ready ? <ErrorBoundary label="התצוגה"><Suspense fallback={<div className="loading">טוען את המטבח…</div>}><Viewer3D /></Suspense></ErrorBoundary> : <div className="loading">טוען את המטבח…</div>}
       </div>
       {view !== '3d' && (
@@ -130,7 +133,7 @@ function Stage() {
               <Icon name="ruler" /><span>מידות</span>
             </button>
             {sketch && (
-              <button type="button" className="rail-b" aria-pressed={showSketch} onClick={() => setUi({ showSketch: !showSketch })} title="שרטוט היד">
+              <button type="button" className="rail-b rail-sketch" aria-pressed={showSketch} onClick={() => setUi({ showSketch: !showSketch })} title="שרטוט היד">
                 <Icon name="sketch" /><span>שרטוט</span>
               </button>
             )}
@@ -138,7 +141,7 @@ function Stage() {
               <Icon name="camera" /><span>תמונה</span>
             </button>
           </div>
-          <button type="button" className="render-cta" onClick={() => { select(null); setUi({ pathTrace: true }); }}>
+          <button type="button" className="render-cta" data-tour="render" onClick={() => { select(null); setUi({ pathTrace: true }); }}>
             <Icon name="sparkle" size={20} /><span className="cta-l">הדמיה ריאליסטית</span><span className="cta-s">הדמיה</span>
           </button>
           {dragging ? <div className="hint drag-hint">משחררים כדי להניח את הארון</div> : sel ? <CabinetPopover /> : (
@@ -213,6 +216,7 @@ export default function App() {
   const pt = useApp((s) => s.pathTrace);
   const ready = useApp((s) => s.ready);
   const panelSize = useApp((s) => s.panelSize);
+  const simple = useApp((s) => s.simple);
   const [projects, setProjects] = useState(false);
   const screen = useApp((s) => s.screen);
 
@@ -236,15 +240,15 @@ export default function App() {
   }, []);
 
   return (
-    <div className={`app panel-${panelSize}${pt ? ' pt' : ''}`}>
+    <div className={`app panel-${panelSize}${pt ? ' pt' : ''}${simple ? ' simple' : ''}`}>
       <Header onProjects={() => setProjects(true)} />
       {screen === 'home' ? <Home /> : <main className="main">
         <Stage />
         <aside className="panel" aria-label="עריכה">
           <PanelGrabber />
           <nav className="ptabs" role="tablist" aria-label="לשוניות עריכה">
-            {PANELS.map((p) => (
-              <button key={p.id} type="button" role="tab" aria-selected={panel === p.id} className={panel === p.id ? 'on' : ''}
+            {PANELS.filter((p) => !(simple && p.id === 'dims')).map((p) => (
+              <button key={p.id} type="button" role="tab" data-tour={'tab-' + p.id} aria-selected={panel === p.id} className={panel === p.id ? 'on' : ''}
                 onClick={() => setUi(panelSize === 'peek' ? { panel: p.id, panelSize: 'half' } : { panel: p.id })}>
                 <Icon name={p.icon} /><span>{p.label}</span>
               </button>
@@ -260,12 +264,13 @@ export default function App() {
           </ErrorBoundary></div>
         </aside>
       </main>}
-      {projects && <RenameSheet onClose={() => setProjects(false)} />}
+      {projects && (screen === 'home' ? <SettingsSheet onClose={() => setProjects(false)} /> : <RenameSheet onClose={() => setProjects(false)} />)}
       <Toast />
       <UpdateBanner />
       <PrintRoot />
       <AiImportSheet />
       <Welcome />
+      <Tour />
     </div>
   );
 }

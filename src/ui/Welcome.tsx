@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { install } from '../lib/install';
 import { storage } from '../lib/storage';
-import { setUi, toast, useApp } from '../store';
+import { setSimple, setUi, toast, useApp } from '../store';
 import { Sheet } from './controls';
 import { Icon, type IconName } from './icons';
 
@@ -44,6 +44,7 @@ export function InstallHelp({ onDone }: { onDone?: () => void }) {
 export function Welcome() {
   const ready = useApp((s) => s.ready);
   const [open, setOpen] = useState(() => !storage.pref('welcomed', false));
+  const simple = useApp((s) => s.simple);
   if (!ready || !open) return null;
   const close = () => { storage.setPref('welcomed', true); setOpen(false); };
   return (
@@ -53,6 +54,10 @@ export function Welcome() {
           <li key={t}><span className="action-ic"><Icon name={ic} /></span><span><b>{t}</b><br /><span className="mute small">{d}</span></span></li>
         ))}
       </ul>
+      <label className="switch big">
+        <input type="checkbox" checked={simple} onChange={(e) => setSimple(e.target.checked)} />
+        <span><b>מצב פשוט</b> <span className="mute small">טקסט גדול ופחות אפשרויות (אפשר לשנות בהגדרות)</span></span>
+      </label>
       <div className="btns">
         <button type="button" className="btn pri" onClick={close}>להתחיל עם המטבח לדוגמה</button>
         <button type="button" className="btn" onClick={() => { close(); setUi({ aiImport: 'sketch' }); }}><Icon name="camera" size={20} /> מטבח משרטוט או מצילום</button>

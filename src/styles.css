@@ -550,3 +550,22 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
 .ver-list li { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 4px 4px 4px 12px; padding-inline-start: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .trash-link { border: 0; background: none; color: var(--mute); text-decoration: underline; min-height: 44px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 420px) { .save-badge { font-size: 0; gap: 0; } .save-badge .ic { width: 16px; height: 16px; } .save-badge.error { font-size: 12px; } }
+
+/* ------------------------------------------------------------ help & tour */
+.help { position: relative; display: inline-flex; vertical-align: middle; }
+.help-b { display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -6px 0; border: 0; border-radius: 50%; background: transparent; color: var(--storm); }
+.help-b::before { content: ''; position: absolute; inset: -6px; }
+.help-t { position: absolute; top: 30px; inset-inline-start: -10px; z-index: 15; width: min(260px, 70vw); padding: 10px 12px; border-radius: 12px; background: var(--storm-dd); color: #fff; font-size: 14px; font-weight: 500; line-height: 1.45; box-shadow: var(--shadow); white-space: normal; }
+.tour { position: fixed; inset: 0; z-index: 40; }
+.tour-spot { position: fixed; border-radius: 14px; box-shadow: 0 0 0 4000px rgba(20,23,26,.6), 0 0 0 3px var(--amber); transition: all .25s; pointer-events: none; }
+.tour-dim { position: fixed; inset: 0; background: rgba(20,23,26,.6); }
+.tour-bubble { position: fixed; inset-inline: 14px; max-width: 420px; margin-inline: auto; padding: 14px 16px 10px; border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); display: grid; gap: 4px; }
+.tour-bubble b { font-size: 17px; }
+.tour-bubble p { margin: 0; line-height: 1.5; }
+.tour-a { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+
+/* ------------------------------------------------------------ simple mode: bigger, calmer */
+.app.simple .panel, .app.simple .sheet, .app.simple .pop, .app.simple .home-in { zoom: 1.12; }
+.app.simple .rail-sketch { display: none; }
+.switch.big { align-items: flex-start; }
+.switch.big input { margin-top: 3px; }
