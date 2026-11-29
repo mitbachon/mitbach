@@ -147,6 +147,7 @@ function Toast() {
 
 export default function App() {
   const panel = useApp((s) => s.panel);
+  const pt = useApp((s) => s.pathTrace);
   const [projects, setProjects] = useState(false);
 
   useEffect(() => {
@@ -169,7 +170,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="app">
+    <div className={pt ? 'app pt' : 'app'}>
       <Header onProjects={() => setProjects(true)} />
       <main className="main">
         <Stage />

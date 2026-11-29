@@ -165,6 +165,8 @@ export class Materials {
     this.m.glass.depthWrite = false;
     this.m.windowGlass.depthWrite = false;
     this.m.ceiling.side = THREE.FrontSide;
+    // the ceiling glows a little in the live view only; the path tracer lights it for real
+    this.m.ceiling.userData.rasterGlow = true;
     this.loadImages();
   }
 

@@ -431,3 +431,10 @@ table.cut { border-collapse: collapse; width: 100%; font-size: 14px; background:
   .pp table.cut { font-size: 10pt; }
   .pp .cut th, .pp .cut td { border-color: #999; }
 }
+
+/* realistic render: the picture takes the whole screen on phones */
+@media (max-width: 899px) {
+  .app.pt .main { grid-template-rows: minmax(0, 1fr) 0; }
+  .app.pt .panel { display: none; }
+  .app.pt .rb-t { font-size: 13px; }
+}

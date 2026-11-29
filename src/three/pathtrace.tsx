@@ -1,7 +1,8 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { GradientEquirectTexture, WebGLPathTracer } from 'three-gpu-pathtracer';
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { DenoiseMaterial, GradientEquirectTexture, WebGLPathTracer } from 'three-gpu-pathtracer';
 import { useApp } from '../store';
 import type { BuildResult } from './builder';
 import { viewer } from './viewerApi';
@@ -39,6 +40,23 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
     t.dynamicLowRes = true;
     t.tiles.set(isMobile ? 3 : 2, isMobile ? 3 : 2);
     t.renderScale = isMobile ? 0.5 : gl.getPixelRatio() > 1 ? 0.75 : 1;
+    // light edge-aware denoise that fades out as samples accumulate; also applies tone mapping
+    const dn = new FullScreenQuad(new DenoiseMaterial({ premultipliedAlpha: gl.getContextAttributes()?.premultipliedAlpha }));
+    const dm = dn.material as DenoiseMaterial & { map: THREE.Texture | null; opacity: number; sigma: number; threshold: number; kSigma: number };
+    t.renderToCanvasCallback = (target, renderer, quad) => {
+      const n = t.samples;
+      dm.map = target.texture;
+      dm.opacity = (quad.material as THREE.ShaderMaterial & { opacity: number }).opacity;
+      dm.blending = (quad.material as THREE.Material).blending;
+      dm.transparent = dm.opacity < 1;
+      dm.sigma = n < 16 ? 5 : n < 64 ? 3.5 : n < 256 ? 2.2 : 1.2;
+      dm.threshold = n < 32 ? 0.1 : n < 128 ? 0.05 : 0.02;
+      dm.kSigma = 1;
+      const ac = renderer.autoClear;
+      renderer.autoClear = false;
+      dn.render(renderer);
+      renderer.autoClear = ac;
+    };
     const prev = { env: scene.environment, bg: scene.background, ei: scene.environmentIntensity };
     const sky = new GradientEquirectTexture(128);
     sky.topColor.set(night ? '#2a3140' : '#ffffff');
@@ -46,6 +64,11 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
     sky.exponent = 1.6;
     sky.update();
     scene.environment = sky;
+    const glow: [THREE.MeshStandardMaterial, number][] = [];
+    scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (m && m.userData?.rasterGlow && !glow.some(([x]) => x === m)) { glow.push([m, m.emissiveIntensity]); m.emissiveIntensity = 0; }
+    });
     scene.environmentIntensity = night ? 0.06 : 1.15;
     const onChange = () => { t.updateCamera(); invalidate(); };
     controls?.addEventListener('change', onChange);
@@ -69,10 +92,13 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
       tracer.current = null;
       viewer.ptReady = false;
       t.dispose();
+      dn.dispose();
+      dm.dispose();
       sky.dispose();
       scene.environment = prev.env;
       scene.background = prev.bg;
       scene.environmentIntensity = prev.ei;
+      glow.forEach(([m, v]) => { m.emissiveIntensity = v; });
       invalidate();
     };
   }, [pt, res, night, gl, scene, camera, controls, invalidate]);
