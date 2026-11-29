@@ -7,6 +7,7 @@ import { cleanPhotos } from './ExportPanel';
 import { Segmented, Sheet } from './controls';
 import { Icon } from './icons';
 import { ShapeIcon } from './Panels';
+import { CompareSheet } from './Compare';
 
 const dateFmt = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -83,6 +84,15 @@ export function Home() {
   const [creating, setCreating] = useState(false);
   const [menu, setMenu] = useState<{ id: string; name: string } | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
+  // compare: pick two cards
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [comparing, setComparing] = useState<[string, string] | null>(null);
+  const pick = (id: string) => {
+    const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id].slice(-2);
+    setPicked(next);
+    if (next.length === 2) { setComparing([next[0], next[1]]); setPicking(false); setPicked([]); }
+  };
   const trashCount = useApp((s) => s.trash.length);
   const file = useRef<HTMLInputElement>(null);
   const importFile = async (f: File | undefined) => {
@@ -96,7 +106,15 @@ export function Home() {
   return (
     <main className="home">
       <div className="home-in">
-        <h1>המטבחים שלי</h1>
+        <div className="home-h">
+          <h1>המטבחים שלי</h1>
+          {projects.length >= 2 && (
+            <button type="button" className={'btn sm' + (picking ? ' pri' : '')} aria-pressed={picking} onClick={() => { setPicking(!picking); setPicked([]); }}>
+              <Icon name="compare" size={18} /> {picking ? 'ביטול השוואה' : 'השוואה'}
+            </button>
+          )}
+        </div>
+        {picking && <p className="pick-hint" role="status">בוחרים שני מטבחים להשוואה ({picked.length} מתוך 2)</p>}
         <div className="cards">
           <button type="button" className="pcard new" onClick={() => setCreating(true)}>
             <span className="pcard-img"><Icon name="plus" size={40} /></span>
@@ -110,7 +128,7 @@ export function Home() {
           </button>
           {projects.map((m) => (
             <div key={m.id} className="pcard">
-              <button type="button" className="pcard-open" onClick={() => void openProject(m.id)} aria-label={`פתיחת ${m.name}`}>
+              <button type="button" className={'pcard-open' + (picked.includes(m.id) ? ' picked' : '')} onClick={() => (picking ? pick(m.id) : void openProject(m.id))} aria-label={picking ? `בחירה להשוואה: ${m.name}` : `פתיחת ${m.name}`} aria-pressed={picking ? picked.includes(m.id) : undefined}>
                 <span className="pcard-img">{thumbs[m.id] ? <img src={thumbs[m.id]} alt="" /> : <ShapeIcon shape={m.shape as Shape} />}</span>
                 <b>{m.name}</b>
                 <span className="mute small">{SHAPE_NAMES[m.shape as Shape] ?? ''} · {dateFmt.format(m.updatedAt)}</span>
@@ -128,6 +146,7 @@ export function Home() {
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       {creating && <NewProjectSheet onClose={() => setCreating(false)} />}
+      {comparing && <CompareSheet ids={comparing} onClose={() => setComparing(null)} />}
       {trashOpen && <TrashSheet onClose={() => setTrashOpen(false)} />}
       {menu && <ProjectMenu id={menu.id} name={menu.name} onClose={() => setMenu(null)} />}
     </main>

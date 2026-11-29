@@ -189,3 +189,37 @@ test('adding several cabinets stays responsive (no shader recompiles, no history
   expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(hist0 + 1);
   expect(errors).toEqual([]);
 });
+
+test('second island turns; trash restores; two kitchens compare', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(page.locator('.clist .ci').first()).toBeVisible();
+  // two islands, the second turned
+  await page.getByRole('tab', { name: /חדר/ }).click();
+  await page.getByText('עם אי', { exact: true }).click();
+  await page.getByText('עם אי שני', { exact: true }).click();
+  await page.getByRole('radio', { name: 'אי 2' }).click();
+  await page.getByRole('button', { name: 'סיבוב 90°' }).click();
+  await expect(page.getByText('כרגע: 90°')).toBeVisible();
+  // a copy to compare with
+  await page.getByRole('button', { name: /שם הפרויקט/ }).click();
+  await page.getByRole('button', { name: /שכפול הפרויקט/ }).click();
+  await expect(page.getByRole('button', { name: /עותק/ })).toBeVisible();
+  await page.getByRole('button', { name: 'למסך הבית' }).click();
+  await expect(page.locator('.pcard-open')).toHaveCount(2);
+  await page.getByRole('button', { name: /^השוואה$/ }).click();
+  await page.locator('.pcard-open').nth(0).click();
+  await page.locator('.pcard-open').nth(1).click();
+  await expect(page.getByRole('dialog', { name: 'השוואה בין מטבחים' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // delete one, then restore it from the trash
+  await page.getByRole('button', { name: /אפשרויות/ }).first().click();
+  await page.getByRole('button', { name: 'מחיקה' }).click();
+  await page.getByRole('button', { name: /להעביר לסל המחזור/ }).click();
+  await expect(page.locator('.pcard-open')).toHaveCount(1);
+  await page.getByRole('button', { name: /סל המחזור/ }).click();
+  await page.getByRole('button', { name: 'שחזור' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.pcard-open')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});

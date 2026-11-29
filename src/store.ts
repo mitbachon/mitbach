@@ -518,7 +518,7 @@ export async function saveThumb() {
     const img = new Image();
     img.src = full;
     await img.decode();
-    const w = 480, h = Math.round((img.height / img.width) * w);
+    const w = 800, h = Math.round((img.height / img.width) * w);
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     c.getContext('2d')!.drawImage(img, 0, 0, w, h);
