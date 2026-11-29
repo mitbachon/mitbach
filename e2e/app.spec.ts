@@ -153,3 +153,21 @@ test('home screen: new kitchen starts empty, back to the cards', async ({ page }
   await expect(page.locator('.pcard-open')).toHaveCount(2);
   expect(errors).toEqual([]);
 });
+
+test('new kitchen with an island shows the island; chairs can be removed', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'למסך הבית' }).click();
+  await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
+  await page.getByRole('radio', { name: 'עם ארונות בסיס' }).click();
+  await page.getByText('עם אי', { exact: true }).click();
+  await page.getByRole('button', { name: /צורת L/ }).click();
+  await expect(page.getByRole('tab', { name: /אי/ })).toBeVisible();
+  await page.getByRole('tab', { name: /אי/ }).click();
+  await expect(page.locator('.clist').first().locator('.ci')).toHaveCount(3);
+  await page.getByRole('tab', { name: /חדר/ }).click();
+  await page.getByRole('radio', { name: 'עם משענת' }).click();
+  await page.getByRole('radio', { name: 'בלי' }).first().click();
+  await expect(page.getByRole('radio', { name: 'בלי' }).first()).toHaveAttribute('aria-checked', 'true');
+  expect(errors).toEqual([]);
+});

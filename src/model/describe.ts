@@ -26,7 +26,7 @@ export function describeProject(p: Project, layout: Layout = computeLayout(p)): 
   for (const w of layout.walls) {
     lines.push('');
     lines.push(`${WALL_NAMES[w.id]} – אורך ${fmt(w.wall.length)} ס״מ (${wallOrder(w)}):`);
-    const row = (units: WallLayout['base']['units']) => units.map((u, i) => `${i + 1}. ${u.def.name} ${fmt(u.cab.w)}${u.cab.h ? ` (גובה ${fmt(u.cab.h)})` : ''}`).join(' | ') || '—';
+    const row = (units: WallLayout['base']['units']) => units.map((u, i) => `${u.cab.gap ? `[רווח ${fmt(u.cab.gap)}] ` : ''}${i + 1}. ${u.def.name} ${fmt(u.cab.w)}${u.cab.h ? ` (גובה ${fmt(u.cab.h)})` : ''}`).join(' | ') || '—';
     lines.push(`  תחתון: ${row(w.base.units)}  [${fitText(w.base).text}]`);
     if (!w.island) lines.push(`  עליון: ${row(w.upper.units)}  [${fitText(w.upper).text}]`);
     for (const c of w.sinkCenters) lines.push(`  מרכז הכיור: ${fmt(c)} ס״מ מתחילת הקיר`);

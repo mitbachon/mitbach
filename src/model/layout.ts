@@ -238,7 +238,8 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   const runs = [...baseUnits.map((b) => ({ u0: b.u0, u1: b.u1, tall: !!b.def.tall })), ...baseFillers.map((f) => ({ ...f, tall: false }))].sort((a, b) => a.u0 - b.u0);
   for (const r of runs) {
     if (r.tall) { flush(); continue; }
-    if (seg && Math.abs(r.u0 - seg.u1) < 0.05) seg.u1 = r.u1;
+    // the countertop bridges open spaces between cabinets (not tall units)
+    if (seg && r.u0 - seg.u1 < 120) seg.u1 = r.u1;
     else { flush(); seg = { u0: r.u0, u1: r.u1 }; }
   }
   flush();
