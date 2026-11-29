@@ -19,7 +19,7 @@ const NIGHT_BG = new THREE.Color('#1b1f24');
 let rectInit = false;
 
 function geometryKey(p: ReturnType<typeof useApp.getState>['project']) {
-  return JSON.stringify([p.room, p.walls, p.dims, p.finish.handle]);
+  return JSON.stringify([p.room, p.walls, p.dims, p.finish.handle, p.finish.upperFront, p.finish.islandFront, p.finish.decor]);
 }
 
 function Meshes({ res, mats }: { res: BuildResult; mats: Materials }) {
@@ -36,8 +36,8 @@ function Meshes({ res, mats }: { res: BuildResult; mats: Materials }) {
     });
   });
   const mesh = (k: MatKey, g: THREE.BufferGeometry, key: string) => (
-    <mesh key={key} geometry={g} material={mats.m[k]}
-      castShadow={SHADOW_CASTERS.includes(k)}
+    <mesh key={key} geometry={g} material={mats.get(k)}
+      castShadow={SHADOW_CASTERS.includes(k.split('#')[0] as MatKey)}
       receiveShadow={k !== 'led' && k !== 'downlight' && k !== 'ceiling' && k !== 'glass' && k !== 'windowGlass'}
       renderOrder={k === 'glass' || k === 'windowGlass' ? 2 : 0} />
   );
@@ -317,6 +317,8 @@ function Kitchen() {
   const mats = useMemo(() => new Materials(() => invalidate()), [invalidate]);
   useEffect(() => () => mats.dispose(), [mats]);
   useEffect(() => { mats.apply(project.finish); invalidate(); }, [project.finish, mats, invalidate]);
+  const photos = useApp((s) => s.photos);
+  useEffect(() => { mats.setPhotos(photos); invalidate(); }, [photos, mats, invalidate]);
   useEffect(() => { mats.setNight(night); invalidate(); }, [night, mats, invalidate]);
   useEffect(() => () => {
     res.geos.forEach((g) => g.dispose());

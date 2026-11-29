@@ -3,7 +3,9 @@ import { CATALOG } from './model/catalog';
 import { blankProject, cab, sampleProject, uid } from './model/defaults';
 import { normalizeProject } from './model/normalize';
 import { readShareHash } from './model/share';
-import type { Cabinet, CabType, Opening, Project, Row, Selection, Shape, WallId } from './model/types';
+import type { Cabinet, CabType, Opening, Project, Row, Selection, Shape, TextureSlot, WallId } from './model/types';
+
+export type Photos = Partial<Record<TextureSlot, string>>;
 import { storage, type ProjectMeta } from './lib/storage';
 
 export type View = '3d' | 'plan' | 'elev';
@@ -30,6 +32,7 @@ interface State {
   cam: { name: CamView; n: number };
   pathTrace: boolean;
   sketch: string | null;
+  photos: Photos;
   projects: ProjectMeta[];
   toast: { text: string; n: number } | null;
 }
@@ -52,6 +55,7 @@ export const useApp = create<State>(() => ({
   cam: { name: 'hero', n: 0 },
   pathTrace: false,
   sketch: null,
+  photos: {},
   projects: [],
   toast: null,
 }));
@@ -147,7 +151,8 @@ export function updateCabinet(sel: Selection, patch: Partial<Omit<Cabinet, 'id'>
       if (before.group !== after.group || !!before.shortUpper !== !!after.shortUpper) delete c.h;
     }
     Object.assign(c, patch);
-    if (patch.h === undefined && 'h' in patch) delete c.h;
+    // an explicit `undefined` means "back to the kitchen's default"
+    for (const [k, v] of Object.entries(patch)) if (v === undefined) delete (c as unknown as Record<string, unknown>)[k];
   }, key);
 }
 
@@ -236,8 +241,8 @@ function scheduleSave() {
   saveTimer = setTimeout(() => { void flushSave(); }, 500);
 }
 
-async function load(p: Project, sketch: string | null | undefined) {
-  setS({ project: p, past: [], future: [], sel: null, sketch: sketch ?? null, editWall: 'A', elevWall: 'A', showSketch: false, cam: { name: 'hero', n: S().cam.n + 1 } });
+async function load(p: Project, sketch: string | null | undefined, photos: Photos = {}) {
+  setS({ project: p, past: [], future: [], sel: null, sketch: sketch ?? null, photos, editWall: 'A', elevWall: 'A', showSketch: false, cam: { name: 'hero', n: S().cam.n + 1 } });
   lastSaved = null;
   storage.setCurrentId(p.id);
   await flushSave();
@@ -247,7 +252,7 @@ export async function openProject(id: string) {
   await flushSave();
   const raw = await storage.project(id);
   if (!raw) return;
-  await load(normalizeProject(raw), await storage.sketch(id));
+  await load(normalizeProject(raw), await storage.sketch(id), await storage.photos(id));
 }
 
 export async function newProject(shape: Shape, island = false) {
@@ -256,16 +261,17 @@ export async function newProject(shape: Shape, island = false) {
   toast('נוצר פרויקט חדש');
 }
 
-export async function addProject(p: Project, sketch?: string | null) {
+export async function addProject(p: Project, sketch?: string | null, photos: Photos = {}) {
   await flushSave();
   const np = normalizeProject({ ...p, id: uid(), updatedAt: Date.now() });
   if (sketch) await storage.saveSketch(np.id, sketch);
-  await load(np, sketch);
+  for (const [k, v] of Object.entries(photos)) if (v) await storage.savePhoto(np.id, k, v);
+  await load(np, sketch, photos);
 }
 
 export async function duplicateProject() {
-  const { project, sketch } = S();
-  await addProject({ ...structuredClone(project), name: project.name + ' (עותק)' }, sketch);
+  const { project, sketch, photos } = S();
+  await addProject({ ...structuredClone(project), name: project.name + ' (עותק)' }, sketch, photos);
   toast('הפרויקט שוכפל');
 }
 
@@ -290,6 +296,14 @@ export async function setSketch(dataUrl: string | null) {
   await storage.saveSketch(S().project.id, dataUrl);
 }
 
+/** photo of a real tile / stone for a surface; null removes it */
+export async function setPhoto(slot: TextureSlot, dataUrl: string | null) {
+  const photos = { ...S().photos };
+  if (dataUrl) photos[slot] = dataUrl; else delete photos[slot];
+  setS({ photos });
+  await storage.savePhoto(S().project.id, slot, dataUrl);
+}
+
 async function sampleSketch(): Promise<string | null> {
   try {
     const r = await fetch(import.meta.env.BASE_URL + 'sample/sketch.jpg');
@@ -311,7 +325,7 @@ export async function init() {
     const cur = storage.currentId();
     const id = projects.find((m) => m.id === cur)?.id ?? projects[0]?.id;
     const raw = id ? await storage.project(id) : undefined;
-    if (raw) await load(normalizeProject(raw), await storage.sketch(raw.id));
+    if (raw) await load(normalizeProject(raw), await storage.sketch(raw.id), await storage.photos(raw.id));
     else {
       const p = sampleProject();
       const sk = await sampleSketch();

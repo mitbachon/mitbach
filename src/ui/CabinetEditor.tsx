@@ -4,10 +4,11 @@ import { CSS } from '@dnd-kit/utilities';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_TYPES, CATALOG, TALL_TYPES, UPPER_TYPES, type CabDef } from '../model/catalog';
 import { computeLayout, fitText, fmt, unitHeights, WALL_NAMES, type RowLayout, type WallLayout } from '../model/layout';
-import type { CabType, Project, Row, Selection, WallId } from '../model/types';
+import type { Cabinet, CabType, HandleStyle, Project, Row, Selection, WallId } from '../model/types';
+import { FRONT_COLORS, HANDLE_COLORS } from '../model/defaults';
 import { addCabinet, deleteCabinet, duplicateCabinet, findCab, moveCabinet, select, setUi, update, updateCabinet, useApp } from '../store';
 import { Glyph } from '../views/draw';
-import { NumberField, Sheet } from './controls';
+import { NumberField, Segmented, Sheet, Swatches } from './controls';
 import { Icon } from './icons';
 
 export function useLayout() {
@@ -209,6 +210,77 @@ export function CabinetPopover() {
           <button type="button" className="icon-btn danger" aria-label="מחיקה" title="מחיקה" onClick={() => deleteCabinet(sel)}><Icon name="trash" /></button>
         </div>
       </div>
+      <CabinetStyle sel={sel} />
+    </div>
+  );
+}
+
+/** Per-cabinet design: its own colour, handles, sink and cooktop options. */
+function CabinetStyle({ sel }: { sel: Selection }) {
+  const project = useApp((s) => s.project);
+  const [open, setOpen] = useState(false);
+  const cab = findCab(project, sel);
+  if (!cab) return null;
+  const def = CATALOG[cab.type];
+  if (def.empty) return null;
+  const f = project.finish;
+  const custom = cab.color || cab.handle || cab.handleColor || cab.sink || cab.sinkColor || cab.tap || cab.hob;
+  const set = (patch: Partial<Cabinet>, key?: string) => updateCabinet(sel, patch, key);
+  return (
+    <div className="cstyle">
+      <button type="button" className="linkish" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="palette" size={18} /> עיצוב הארון הזה {custom ? <span className="tag-on">מותאם</span> : null}
+      </button>
+      {open && (
+        <div className="cstyle-b">
+          <div className="cs-row">
+            <span className="lab">צבע</span>
+            <button type="button" className={'chipbtn' + (!cab.color ? ' on' : '')} onClick={() => set({ color: undefined })}>כמו המטבח</button>
+            <Swatches label="צבע הארון" items={FRONT_COLORS} value={cab.color ?? ''} custom onChange={(hex) => set({ color: hex }, 'col' + cab.id)} />
+          </div>
+          {!def.empty && (
+            <div className="cs-row">
+              <span className="lab">ידית</span>
+              <Segmented small label="ידית לארון הזה" value={cab.handle ?? 'inherit'} onChange={(v) => set({ handle: v === 'inherit' ? undefined : (v as HandleStyle) })}
+                options={[{ value: 'inherit', label: 'כמו המטבח' }, { value: 'bar', label: 'מוט' }, { value: 'profile', label: 'פרופיל' }, { value: 'none', label: 'בלי' }]} />
+            </div>
+          )}
+          {(cab.handle ?? f.handle) !== 'none' && (
+            <div className="cs-row">
+              <span className="lab">צבע ידית</span>
+              <button type="button" className={'chipbtn' + (!cab.handleColor ? ' on' : '')} onClick={() => set({ handleColor: undefined })}>כמו המטבח</button>
+              <Swatches label="צבע הידית" items={HANDLE_COLORS} value={cab.handleColor ?? ''} custom onChange={(hex) => set({ handleColor: hex }, 'hc' + cab.id)} />
+            </div>
+          )}
+          {def.sink && (
+            <>
+              <div className="cs-row">
+                <span className="lab">כיור</span>
+                <Segmented small label="סוג כיור" value={cab.sink ?? 'single'} onChange={(v) => set({ sink: v === 'single' ? undefined : v })}
+                  options={[{ value: 'single', label: 'קערה אחת' }, { value: 'double', label: 'שתי קערות' }]} />
+              </div>
+              <div className="cs-row">
+                <span className="lab">צבע כיור</span>
+                <Segmented small label="צבע הכיור" value={cab.sinkColor ?? 'steel'} onChange={(v) => set({ sinkColor: v === 'steel' ? undefined : v })}
+                  options={[{ value: 'steel', label: 'נירוסטה' }, { value: 'black', label: 'גרניט שחור' }, { value: 'white', label: 'גרניט לבן' }]} />
+              </div>
+              <div className="cs-row">
+                <span className="lab">ברז</span>
+                <Segmented small label="צבע הברז" value={cab.tap ?? 'steel'} onChange={(v) => set({ tap: v === 'steel' ? undefined : v })}
+                  options={[{ value: 'steel', label: 'כרום' }, { value: 'black', label: 'שחור' }, { value: 'gold', label: 'זהב' }]} />
+              </div>
+            </>
+          )}
+          {def.hob && (
+            <div className="cs-row">
+              <span className="lab">כיריים</span>
+              <Segmented small label="סוג כיריים" value={cab.hob ?? 'gas'} onChange={(v) => set({ hob: v === 'gas' ? undefined : v })}
+                options={[{ value: 'gas', label: 'גז' }, { value: 'induction', label: 'אינדוקציה' }]} />
+            </div>
+          )}
+          {custom && <button type="button" className="btn sm" onClick={() => set({ color: undefined, handle: undefined, handleColor: undefined, sink: undefined, sinkColor: undefined, tap: undefined, hob: undefined })}>החזרת הכול לברירת המחדל</button>}
+        </div>
+      )}
     </div>
   );
 }

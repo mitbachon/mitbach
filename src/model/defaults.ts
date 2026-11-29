@@ -52,7 +52,13 @@ export const DEFAULT_FINISH: Finish = {
   splash: 'counter',
   floor: 'tile',
   wallColor: '#ECE9E4',
+  upperFront: null,
+  islandFront: null,
+  photo: {},
+  decor: true,
 };
+
+export const DEFAULT_ISLAND = { enabled: false, gap: 110, overhang: 30, shape: 'rect', offset: 0, extend: 0, waterfall: false, stools: 3 } as const;
 
 export const SHAPE_NAMES: Record<Shape, string> = {
   one: 'קיר אחד',
@@ -78,7 +84,7 @@ export function sampleProject(): Project {
     id: uid(),
     name: 'המטבח שלי',
     updatedAt: Date.now(),
-    room: { shape: 'L', ceiling: 265, galley: 240, island: { enabled: false, gap: 110, overhang: 30 } },
+    room: { shape: 'L', ceiling: 265, galley: 240, island: { ...DEFAULT_ISLAND } },
     walls: {
       A: wall('A', 335,
         [cab('drawers3', 60), cab('doors2', 65), cab('sink', 80), cab('doors2', 67)],
@@ -91,7 +97,7 @@ export function sampleProject(): Project {
       I: wall('I', 180, [cab('drawers3', 60), cab('doors2', 60), cab('drawers2', 60)]),
     },
     dims: { ...DEFAULT_DIMS },
-    finish: { ...DEFAULT_FINISH },
+    finish: { ...DEFAULT_FINISH, photo: {} },
   };
 }
 
@@ -102,7 +108,7 @@ export function blankProject(shape: Shape, island = false): Project {
     id: uid(),
     name: `מטבח ${SHAPE_NAMES[shape]}`,
     updatedAt: Date.now(),
-    room: { shape, ceiling: 260, galley: 240, island: { enabled: island, gap: 110, overhang: 30 } },
+    room: { shape, ceiling: 260, galley: 240, island: { ...DEFAULT_ISLAND, enabled: island } },
     walls: {
       A: wall('A', 300, [cab('drawers3', 60), cab('dishwasher', 60), cab('sink', 80), cab('doors2', 37)],
         [cab('up_doors2', 80), cab('up_short_open', 80), cab('up_doors2', 77)]),
@@ -112,7 +118,7 @@ export function blankProject(shape: Shape, island = false): Project {
       I: wall('I', 180, [cab('drawers3', 60), cab('doors2', 60), cab('drawers2', 60)]),
     },
     dims: { ...DEFAULT_DIMS },
-    finish: { ...DEFAULT_FINISH },
+    finish: { ...DEFAULT_FINISH, photo: {} },
   };
   if (shape === 'one') {
     p.walls.A = wall('A', 360,

@@ -5,6 +5,7 @@ import type { Shape } from '../model/types';
 import { addProject, deleteProject, duplicateProject, newProject, openProject, renameProject, toast, useApp } from '../store';
 import { Sheet } from './controls';
 import { Icon } from './icons';
+import { cleanPhotos } from './ExportPanel';
 
 const dateFmt = new Intl.DateTimeFormat('he-IL', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -21,7 +22,7 @@ export function ProjectsSheet({ onClose }: { onClose: () => void }) {
     try {
       const data = JSON.parse(await f.text());
       const p = normalizeProject(data.project ?? data);
-      await addProject(p, typeof data.sketch === 'string' && data.sketch.startsWith('data:image/') ? data.sketch : null);
+      await addProject(p, typeof data.sketch === 'string' && data.sketch.startsWith('data:image/') ? data.sketch : null, cleanPhotos(data.photos));
       toast('הפרויקט יובא');
       onClose();
     } catch {

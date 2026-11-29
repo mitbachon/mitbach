@@ -50,7 +50,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
 export function Swatches({ items, value, onChange, label, custom }: {
   items: { name: string; hex: string }[]; value: string; onChange: (hex: string, name: string) => void; label: string; custom?: boolean;
 }) {
-  const known = items.some((i) => i.hex.toLowerCase() === value.toLowerCase());
+  const known = !value || items.some((i) => i.hex.toLowerCase() === value.toLowerCase());
   return (
     <div className="sw-row" role="radiogroup" aria-label={label}>
       {items.map((i) => (
@@ -60,7 +60,7 @@ export function Swatches({ items, value, onChange, label, custom }: {
       {custom && (
         <label className={'sw sw-custom' + (!known ? ' on' : '')} title="צבע חופשי" style={!known ? { background: value } : undefined}>
           <span className="visually-hidden">צבע חופשי</span>
-          <input type="color" value={value} onChange={(e) => onChange(e.target.value.toUpperCase(), 'צבע מותאם')} />
+          <input type="color" value={value || '#888888'} onChange={(e) => onChange(e.target.value.toUpperCase(), 'צבע מותאם')} />
           {known && <Icon name="plus" size={18} />}
         </label>
       )}

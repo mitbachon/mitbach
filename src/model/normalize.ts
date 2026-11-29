@@ -1,7 +1,7 @@
 /** Validate and repair any project-like value (imports, share links, old saves). */
 import { CATALOG, isCabType, WIDTH_MAX, WIDTH_MIN } from './catalog';
 import { DEFAULT_DIMS, DEFAULT_FINISH, uid } from './defaults';
-import type { Cabinet, Dims, Finish, Opening, Project, Shape, Wall, WallId } from './types';
+import type { Cabinet, Dims, Finish, IslandShape, Opening, PhotoTexture, Project, Shape, TextureSlot, Wall, WallId } from './types';
 
 type Any = Record<string, unknown>;
 const obj = (v: unknown): Any => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Any) : {});
@@ -21,6 +21,13 @@ function cabinets(v: unknown, row: 'base' | 'upper'): Cabinet[] {
     if (!isCabType(o.type) || CATALOG[o.type].row !== row) continue;
     const cab: Cabinet = { id: str(o.id, uid(), 24), type: o.type, w: num(o.w, CATALOG[o.type].defW, WIDTH_MIN, WIDTH_MAX) };
     if (o.h !== undefined && o.h !== null) cab.h = num(o.h, 90, 15, 300);
+    if (typeof o.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(o.color)) cab.color = o.color;
+    if (['bar', 'profile', 'none'].includes(o.handle as string)) cab.handle = o.handle as Cabinet['handle'];
+    if (typeof o.handleColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(o.handleColor)) cab.handleColor = o.handleColor;
+    if (['single', 'double'].includes(o.sink as string)) cab.sink = o.sink as Cabinet['sink'];
+    if (['steel', 'black', 'white'].includes(o.sinkColor as string)) cab.sinkColor = o.sinkColor as Cabinet['sinkColor'];
+    if (['steel', 'black', 'gold'].includes(o.tap as string)) cab.tap = o.tap as Cabinet['tap'];
+    if (['gas', 'induction'].includes(o.hob as string)) cab.hob = o.hob as Cabinet['hob'];
     out.push(cab);
   }
   // ids must be unique
@@ -55,6 +62,17 @@ function wall(id: WallId, v: unknown, defLen: number): Wall {
   };
 }
 
+function photos(v: unknown): Partial<Record<TextureSlot, PhotoTexture>> {
+  const o = obj(v);
+  const out: Partial<Record<TextureSlot, PhotoTexture>> = {};
+  for (const k of ['floor', 'splash', 'counter'] as TextureSlot[]) {
+    const t = obj(o[k]);
+    if (!Object.keys(t).length) continue;
+    out[k] = { w: num(t.w, 60, 2, 400), h: num(t.h, 60, 2, 400), grout: t.grout !== false };
+  }
+  return out;
+}
+
 export function normalizeProject(input: unknown): Project {
   const o = obj(input);
   const room = obj(o.room);
@@ -83,10 +101,14 @@ export function normalizeProject(input: unknown): Project {
     gloss: fin.gloss === true,
     handle: oneOf(fin.handle, ['bar', 'profile', 'none'] as const, F.handle),
     handleColor: hex(fin.handleColor, F.handleColor),
-    counter: oneOf(fin.counter, ['quartz', 'marble', 'black', 'wood'] as const, F.counter),
-    splash: oneOf(fin.splash, ['counter', 'subway', 'zellige', 'paint'] as const, F.splash),
-    floor: oneOf(fin.floor, ['tile', 'oak', 'concrete'] as const, F.floor),
+    counter: oneOf(fin.counter, ['quartz', 'marble', 'black', 'wood', 'photo'] as const, F.counter),
+    splash: oneOf(fin.splash, ['counter', 'subway', 'zellige', 'paint', 'photo'] as const, F.splash),
+    floor: oneOf(fin.floor, ['tile', 'oak', 'concrete', 'photo'] as const, F.floor),
     wallColor: hex(fin.wallColor, F.wallColor),
+    upperFront: typeof fin.upperFront === 'string' && /^#[0-9a-fA-F]{6}$/.test(fin.upperFront) ? fin.upperFront : null,
+    islandFront: typeof fin.islandFront === 'string' && /^#[0-9a-fA-F]{6}$/.test(fin.islandFront) ? fin.islandFront : null,
+    photo: photos(fin.photo),
+    decor: fin.decor !== false,
   };
   return {
     v: 1,
@@ -97,7 +119,16 @@ export function normalizeProject(input: unknown): Project {
       shape: oneOf<Shape>(room.shape, ['one', 'L', 'U', 'parallel'], 'L'),
       ceiling: num(room.ceiling, 260, 200, 400),
       galley: num(room.galley, 240, 150, 600),
-      island: { enabled: isl.enabled === true, gap: num(isl.gap, 110, 60, 300), overhang: num(isl.overhang, 30, 0, 60) },
+      island: {
+        enabled: isl.enabled === true,
+        gap: num(isl.gap, 110, 60, 300),
+        overhang: num(isl.overhang, 30, 0, 60),
+        shape: oneOf<IslandShape>(isl.shape, ['rect', 'rounded', 'semi', 'oval'], 'rect'),
+        offset: num(isl.offset, 0, -400, 400),
+        extend: num(isl.extend, 0, 0, 120),
+        waterfall: isl.waterfall === true,
+        stools: num(isl.stools, 3, 0, 8),
+      },
     },
     walls: {
       A: wall('A', walls.A, 300),

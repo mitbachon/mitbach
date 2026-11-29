@@ -1,11 +1,13 @@
 /** Technical drawings: wall elevations and the plan, as SVG with dimension chains. */
 import type { ReactNode } from 'react';
 import { CATALOG } from '../model/catalog';
-import { fmt, WALL_NAMES, type Layout, type WallLayout } from '../model/layout';
+import { fmt, islandOutline, WALL_NAMES, type Layout, type WallLayout } from '../model/layout';
 import type { Project } from '../model/types';
 import { UnitShape, Y } from './draw';
 
 const nice = (v: number) => fmt(v);
+/** light tint of a front colour for the line drawings */
+const tint = (hex: string | null | undefined) => (hex ? `color-mix(in srgb, ${hex} 30%, #fff)` : undefined);
 
 /**
  * A chain of dimensions along x at height y (local coordinates).
@@ -97,13 +99,15 @@ export function WallElevation({ p, w, fs = 9, selectedId, onPick }: { p: Project
       {/* cabinets */}
       {w.base.units.map((u) => (
         <g key={u.cab.id} onClick={pick('base', u.cab.id)} className={onPick ? 'pickable' : undefined}>
-          <UnitShape type={u.cab.type} u0={u.u0} u1={u.u1} h0={u.h0} h1={u.h1} dims={d} handle={p.finish.handle} num={u.index + 1}
+          <UnitShape type={u.cab.type} u0={u.u0} u1={u.u1} h0={u.h0} h1={u.h1} dims={d} handle={u.cab.handle ?? p.finish.handle} num={u.index + 1}
+            fill={tint(u.cab.color ?? (w.island ? p.finish.islandFront : null))}
             handleLeft={w.endCorner && u.index === w.base.units.length - 1} selected={u.cab.id === selectedId} />
         </g>
       ))}
       {w.upper.units.map((u) => (
         <g key={u.cab.id} onClick={pick('upper', u.cab.id)} className={onPick ? 'pickable' : undefined}>
-          <UnitShape type={u.cab.type} u0={u.u0} u1={u.u1} h0={u.h0} h1={u.h1} dims={d} handle={p.finish.handle} num={u.index + 1} selected={u.cab.id === selectedId} />
+          <UnitShape type={u.cab.type} u0={u.u0} u1={u.u1} h0={u.h0} h1={u.h1} dims={d} handle={u.cab.handle ?? p.finish.handle} num={u.index + 1}
+            fill={tint(u.cab.color ?? p.finish.upperFront)} selected={u.cab.id === selectedId} />
         </g>
       ))}
       {/* dimension chains */}
@@ -156,7 +160,9 @@ export function PlanDrawing({ p, layout, fs = 10, selectedId, onPick }: { p: Pro
               <g key={o.id} className="pdoor"><path d={`M${o.offset},0 L${o.offset},${o.width} A${o.width},${o.width} 0 0 0 ${o.offset + o.width},0`} /></g>
             ))}
             {/* counter outline */}
-            {w.counter.map((c, i) => <rect key={'c' + i} className="pct" x={c.u0} y={c.d0} width={c.u1 - c.u0} height={c.d1 - c.d0} />)}
+            {w.counter.map((c, i) => w.island
+              ? <polygon key={'c' + i} className="pct" points={islandOutline(c, p.room.island.shape).map(([u, dd]) => `${u},${dd}`).join(' ')} />
+              : <rect key={'c' + i} className="pct" x={c.u0} y={c.d0} width={c.u1 - c.u0} height={c.d1 - c.d0} />)}
             {/* base & tall */}
             {w.base.units.map((u) => (
               <g key={u.cab.id} className={'pu' + (u.def.tall ? ' tall' : '') + (u.cab.id === selectedId ? ' sel' : '') + (onPick ? ' pickable' : '')} onClick={onPick ? () => onPick(w.id, 'base', u.cab.id) : undefined}>

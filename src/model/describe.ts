@@ -3,9 +3,9 @@ import { SHAPE_NAMES } from './defaults';
 import { computeLayout, fitText, fmt, WALL_NAMES, type Layout, type WallLayout } from './layout';
 import type { Project } from './types';
 
-const COUNTER_NAMES = { quartz: 'קוורץ לבן עם עורקים', marble: 'שיש', black: 'שחור', wood: 'עץ' } as const;
-const SPLASH_NAMES = { counter: 'כמו המשטח', subway: 'אריחי מטרו לבנים', zellige: 'אריחי זליז׳', paint: 'צבע קיר' } as const;
-const FLOOR_NAMES = { tile: 'אריחי פורצלן בהירים', oak: 'פרקט אלון', concrete: 'בטון מוחלק' } as const;
+const COUNTER_NAMES = { quartz: 'קוורץ לבן עם עורקים', marble: 'שיש', black: 'שחור', wood: 'עץ', photo: 'מתמונה שלך' } as const;
+const SPLASH_NAMES = { counter: 'כמו המשטח', subway: 'אריחי מטרו לבנים', zellige: 'אריחי זליז׳', paint: 'צבע קיר', photo: 'מתמונה שלך' } as const;
+const FLOOR_NAMES = { tile: 'אריחי פורצלן בהירים', oak: 'פרקט אלון', concrete: 'בטון מוחלק', photo: 'מתמונה שלך' } as const;
 const HANDLE_NAMES = { bar: 'ידית מוט', profile: 'ידית פרופיל', none: 'בלי ידיות (פתיחה בלחיצה)' } as const;
 export { COUNTER_NAMES, SPLASH_NAMES, FLOOR_NAMES, HANDLE_NAMES };
 

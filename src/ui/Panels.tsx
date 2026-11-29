@@ -2,11 +2,12 @@ import { useRef } from 'react';
 import { DEFAULT_DIMS, FRONT_COLORS, HANDLE_COLORS, SHAPE_NAMES, WALL_COLORS } from '../model/defaults';
 import { COUNTER_NAMES, FLOOR_NAMES, SPLASH_NAMES } from '../model/describe';
 import { fmt, WALL_EXTENSION, WALL_NAMES } from '../model/layout';
-import type { Dims, Finish, Shape, WallId } from '../model/types';
-import { addOpening, setIsland, setShape, setSketch, setUi, toast, update, useApp } from '../store';
+import type { Dims, Finish, PhotoTexture, Shape, TextureSlot, WallId } from '../model/types';
+import { addOpening, setIsland, setPhoto, setShape, setSketch, setUi, toast, update, useApp } from '../store';
 import { NumberField, Segmented, Swatches } from './controls';
 import { useLayout } from './CabinetEditor';
 import { Icon } from './icons';
+import { IslandCard } from './IslandCard';
 
 function ShapeIcon({ shape, island }: { shape: Shape; island?: boolean }) {
   const paths: Record<Shape, string> = {
@@ -67,17 +68,9 @@ export function RoomPanel() {
             <NumberField label="מרחק בין הקירות" value={p.room.galley} min={150} max={600} onChange={(v) => update((d) => { d.room.galley = v; }, 'galley')} />
           )}
         </div>
-        {p.room.island.enabled && p.room.shape !== 'parallel' && (
-          <>
-            <h4>האי</h4>
-            <div className="grid2">
-              <NumberField label="אורך האי" value={p.walls.I.length} min={60} max={500} onChange={(v) => update((d) => { d.walls.I.length = v; }, 'lenI')} />
-              <NumberField label="מעבר עד האי" value={p.room.island.gap} min={60} max={300} onChange={(v) => update((d) => { d.room.island.gap = v; }, 'gap')} />
-              <NumberField label="בליטה לישיבה" value={p.room.island.overhang} min={0} max={60} onChange={(v) => update((d) => { d.room.island.overhang = v; }, 'over')} />
-            </div>
-          </>
-        )}
       </section>
+
+      {p.room.island.enabled && p.room.shape !== 'parallel' && <IslandCard />}
 
       <section className="card">
         <h3>חלונות ודלתות</h3>
@@ -186,16 +179,75 @@ const COUNTER_SW: Record<Finish['counter'], string> = {
   marble: 'linear-gradient(120deg,#f1ebe3 30%,#bfb6aa 33%,#f1ebe3 37%,#f1ebe3 70%,#cfc6ba 72%,#f1ebe3 75%)',
   black: 'linear-gradient(135deg,#1d1d1f 40%,#6b6b6d 42%,#1d1d1f 45%)',
   wood: 'repeating-linear-gradient(90deg,#b98a5a 0 6px,#a77748 6px 8px,#c09566 8px 13px)',
+  photo: '',
 };
 const SPLASH_SW: Record<Finish['splash'], string> = {
-  counter: '', subway: 'repeating-linear-gradient(0deg,#f3f2ef 0 9px,#d6d3cd 9px 10px)', zellige: 'repeating-linear-gradient(90deg,#3f6e5b 0 10px,#4f7f6a 10px 19px,#e6e2d6 19px 20px)', paint: '',
+  counter: '', subway: 'repeating-linear-gradient(0deg,#f3f2ef 0 9px,#d6d3cd 9px 10px)', zellige: 'repeating-linear-gradient(90deg,#3f6e5b 0 10px,#4f7f6a 10px 19px,#e6e2d6 19px 20px)', paint: '', photo: '',
 };
 const FLOOR_SW: Record<Finish['floor'], string> = {
-  tile: 'linear-gradient(90deg,#e9e7e3 48%,#cfccc6 49% 51%,#e9e7e3 52%)', oak: 'repeating-linear-gradient(0deg,#caa57a 0 8px,#b28b5f 8px 9px)', concrete: 'radial-gradient(circle at 30% 40%,#b8b6b1,#a3a19c)',
+  tile: 'linear-gradient(90deg,#e9e7e3 48%,#cfccc6 49% 51%,#e9e7e3 52%)', oak: 'repeating-linear-gradient(0deg,#caa57a 0 8px,#b28b5f 8px 9px)', concrete: 'radial-gradient(circle at 30% 40%,#b8b6b1,#a3a19c)', photo: '',
 };
+
+const SLOT_OF = { counter: 'counter', splash: 'splash', floor: 'floor' } as const;
+const DEFAULT_TILE: Record<TextureSlot, PhotoTexture> = {
+  floor: { w: 60, h: 60, grout: true },
+  splash: { w: 20, h: 20, grout: true },
+  counter: { w: 120, h: 120, grout: false },
+};
+
+/** A row of finish tiles, the last one being "your own photo". */
+function SurfaceTiles<K extends string>({ slot, label, names, swatch, value, onPick }: {
+  slot: TextureSlot; label: string; names: Record<K, string>; swatch: (k: K) => string; value: K; onPick: (k: K) => void;
+}) {
+  const photo = useApp((s) => s.photos[slot]);
+  const spec = useApp((s) => s.project.finish.photo[slot]) ?? DEFAULT_TILE[slot];
+  const file = useRef<HTMLInputElement>(null);
+  const setSpec = (patch: Partial<PhotoTexture>) => update((p) => { p.finish.photo[slot] = { ...spec, ...patch }; }, 'ph' + slot + Object.keys(patch)[0]);
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    const url = await downscale(f, 1200);
+    await setPhoto(slot, url);
+    update((p) => { p.finish.photo[slot] = p.finish.photo[slot] ?? DEFAULT_TILE[slot]; (p.finish as unknown as Record<string, string>)[SLOT_OF[slot]] = 'photo'; });
+    toast('התמונה הוחלה. אפשר לכוון את גודל האריח.');
+  };
+  return (
+    <>
+      <div className="tiles" role="radiogroup" aria-label={label}>
+        {(Object.keys(names) as K[]).map((k) => {
+          const isPhoto = k === 'photo';
+          return (
+            <button key={k} type="button" role="radio" aria-checked={value === k} className={'tile' + (value === k ? ' on' : '')}
+              onClick={() => { if (isPhoto && !photo) file.current?.click(); else onPick(k); }}>
+              {isPhoto
+                ? <span className="tile-sw photo" style={photo ? { backgroundImage: `url(${photo})` } : undefined}>{!photo && <Icon name="camera" />}</span>
+                : <span className="tile-sw" style={{ background: swatch(k) }} />}
+              <span>{isPhoto && !photo ? 'צילום שלך' : names[k]}</span>
+            </button>
+          );
+        })}
+      </div>
+      {value === ('photo' as K) && photo && (
+        <div className="photo-ctl">
+          <div className="grid2">
+            <NumberField label="רוחב אריח" value={spec.w} min={2} max={400} onChange={(v) => setSpec({ w: v })} />
+            <NumberField label="גובה אריח" value={spec.h} min={2} max={400} onChange={(v) => setSpec({ h: v })} />
+          </div>
+          <label className="switch"><input type="checkbox" checked={spec.grout} onChange={(e) => setSpec({ grout: e.target.checked })} /><span>להוסיף קווי רובה בין האריחים</span></label>
+          <div className="btns">
+            <button type="button" className="btn" onClick={() => file.current?.click()}><Icon name="camera" size={20} /> צילום אחר</button>
+            <button type="button" className="btn danger" onClick={() => { void setPhoto(slot, null); update((p) => { (p.finish as unknown as Record<string, string>)[SLOT_OF[slot]] = slot === 'floor' ? 'tile' : slot === 'splash' ? 'counter' : 'quartz'; }); }}><Icon name="trash" size={20} /> הסרה</button>
+          </div>
+          <p className="mute small">צלמו אריח אחד (או חלק מהאבן) ישר מלמעלה, באור טבעי. מכוונים את הגודל כדי שהאריחים בהדמיה יהיו בגודל האמיתי.</p>
+        </div>
+      )}
+      <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+    </>
+  );
+}
 
 export function FinishPanel() {
   const f = useApp((s) => s.project.finish);
+  const hasIsland = useApp((s) => s.project.room.island.enabled && s.project.room.shape !== 'parallel');
   const set = (patch: Partial<Finish>, key?: string) => update((p) => { Object.assign(p.finish, patch); }, key);
   return (
     <div className="panel-body">
@@ -204,6 +256,12 @@ export function FinishPanel() {
         <Swatches label="צבע החזיתות" items={FRONT_COLORS} value={f.front} custom onChange={(hex, name) => set({ front: hex, frontName: name }, 'front')} />
         <Segmented label="גימור" value={f.gloss ? 'gloss' : 'matte'} onChange={(v) => set({ gloss: v === 'gloss' })}
           options={[{ value: 'matte', label: 'מט' }, { value: 'gloss', label: 'מבריק' }]} />
+        <h4>מטבח בשני גוונים</h4>
+        <label className="switch"><input type="checkbox" checked={f.upperFront !== null} onChange={(e) => set({ upperFront: e.target.checked ? '#F2F1EE' : null })} /><span>צבע אחר לארונות העליונים</span></label>
+        {f.upperFront !== null && <Swatches label="צבע העליונים" items={FRONT_COLORS} value={f.upperFront} custom onChange={(hex) => set({ upperFront: hex }, 'ufront')} />}
+        {hasIsland && <label className="switch"><input type="checkbox" checked={f.islandFront !== null} onChange={(e) => set({ islandFront: e.target.checked ? '#2F3B4C' : null })} /><span>צבע אחר לאי</span></label>}
+        {hasIsland && f.islandFront !== null && <Swatches label="צבע האי" items={FRONT_COLORS} value={f.islandFront} custom onChange={(hex) => set({ islandFront: hex }, 'ifront')} />}
+        <p className="mute small">אפשר גם לצבוע ארון בודד: לוחצים עליו ← ״עיצוב הארון הזה״.</p>
       </section>
       <section className="card">
         <h3>ידיות</h3>
@@ -213,40 +271,24 @@ export function FinishPanel() {
       </section>
       <section className="card">
         <h3>משטח</h3>
-        <div className="tiles" role="radiogroup" aria-label="משטח">
-          {(Object.keys(COUNTER_NAMES) as Finish['counter'][]).map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={f.counter === k} className={'tile' + (f.counter === k ? ' on' : '')} onClick={() => set({ counter: k })}>
-              <span className="tile-sw" style={{ background: COUNTER_SW[k] }} />
-              <span>{COUNTER_NAMES[k]}</span>
-            </button>
-          ))}
-        </div>
+        <SurfaceTiles slot="counter" label="משטח" names={COUNTER_NAMES} swatch={(k) => COUNTER_SW[k]} value={f.counter} onPick={(k) => set({ counter: k })} />
       </section>
       <section className="card">
         <h3>חיפוי קיר</h3>
-        <div className="tiles" role="radiogroup" aria-label="חיפוי קיר">
-          {(Object.keys(SPLASH_NAMES) as Finish['splash'][]).map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={f.splash === k} className={'tile' + (f.splash === k ? ' on' : '')} onClick={() => set({ splash: k })}>
-              <span className="tile-sw" style={{ background: k === 'counter' ? COUNTER_SW[f.counter] : k === 'paint' ? f.wallColor : SPLASH_SW[k] }} />
-              <span>{SPLASH_NAMES[k]}</span>
-            </button>
-          ))}
-        </div>
+        <SurfaceTiles slot="splash" label="חיפוי קיר" names={SPLASH_NAMES} value={f.splash} onPick={(k) => set({ splash: k })}
+          swatch={(k) => (k === 'counter' ? COUNTER_SW[f.counter] : k === 'paint' ? f.wallColor : SPLASH_SW[k])} />
       </section>
       <section className="card">
         <h3>רצפה</h3>
-        <div className="tiles" role="radiogroup" aria-label="רצפה">
-          {(Object.keys(FLOOR_NAMES) as Finish['floor'][]).map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={f.floor === k} className={'tile' + (f.floor === k ? ' on' : '')} onClick={() => set({ floor: k })}>
-              <span className="tile-sw" style={{ background: FLOOR_SW[k] }} />
-              <span>{FLOOR_NAMES[k]}</span>
-            </button>
-          ))}
-        </div>
+        <SurfaceTiles slot="floor" label="רצפה" names={FLOOR_NAMES} swatch={(k) => FLOOR_SW[k]} value={f.floor} onPick={(k) => set({ floor: k })} />
       </section>
       <section className="card">
         <h3>צבע הקירות</h3>
         <Swatches label="צבע הקירות" items={WALL_COLORS} value={f.wallColor} custom onChange={(hex) => set({ wallColor: hex }, 'wcol')} />
+      </section>
+      <section className="card">
+        <h3>אווירה</h3>
+        <label className="switch"><input type="checkbox" checked={f.decor} onChange={(e) => set({ decor: e.target.checked })} /><span>אביזרים על המשטח: עציץ, קערת פירות, קרשי חיתוך</span></label>
       </section>
     </div>
   );

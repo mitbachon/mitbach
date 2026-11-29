@@ -104,7 +104,7 @@ export function activeWalls(p: Project): { id: WallId; frame: Frame; startCorner
   if (island.enabled && shape !== 'parallel') {
     const len = p.walls.I.length;
     const yb = p.dims.baseDepth + island.gap + p.dims.baseDepth;
-    out.push({ id: 'I', frame: { sx: A / 2 + len / 2, sy: yb, dx: -1, dy: 0, nx: 0, ny: -1 }, startCorner: false, endCorner: false, island: true });
+    out.push({ id: 'I', frame: { sx: A / 2 + len / 2 + island.offset, sy: yb, dx: -1, dy: 0, nx: 0, ny: -1 }, startCorner: false, endCorner: false, island: true });
   }
   return out;
 }
@@ -241,7 +241,8 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   flush();
   if (island) {
     // finish the island counter past the end panels
-    for (const c of counter) { c.u0 = Math.min(c.u0, -END_PANEL); c.u1 = Math.max(c.u1, L + END_PANEL); }
+    const ext = p.room.island.extend;
+    for (const c of counter) { c.u0 = Math.min(c.u0, -END_PANEL) - ext; c.u1 = Math.max(c.u1, L + END_PANEL) + ext; }
   }
 
   // ---------------------------------------------------------------- end panels at open ends
@@ -281,11 +282,45 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   };
 }
 
+/**
+ * Outline of the island countertop in the island's local (u, d) plane, as a closed polygon.
+ * 'oval' adds half-round ends past the straight part, 'semi' only at the far (u1) end,
+ * 'rounded' softens the four corners.
+ */
+export function islandOutline(c: { u0: number; u1: number; d0: number; d1: number }, shape: Project['room']['island']['shape'], seg = 16): [number, number][] {
+  const { u0, u1, d0, d1 } = c;
+  const r = (d1 - d0) / 2, dm = (d0 + d1) / 2;
+  const arc = (cu: number, from: number, to: number, rad: number, cd: number) => {
+    const out: [number, number][] = [];
+    for (let i = 0; i <= seg; i++) {
+      const a = from + ((to - from) * i) / seg;
+      out.push([cu + Math.cos(a) * rad, cd + Math.sin(a) * rad]);
+    }
+    return out;
+  };
+  if (shape === 'oval') return [...arc(u1, -Math.PI / 2, Math.PI / 2, r, dm), ...arc(u0, Math.PI / 2, (3 * Math.PI) / 2, r, dm)];
+  if (shape === 'semi') return [[u0, d0], ...arc(u1, -Math.PI / 2, Math.PI / 2, r, dm), [u0, d1]];
+  if (shape === 'rounded') {
+    const k = Math.min(12, r * 0.6);
+    return [
+      ...arc(u1 - k, -Math.PI / 2, 0, k, d0 + k),
+      ...arc(u1 - k, 0, Math.PI / 2, k, d1 - k),
+      ...arc(u0 + k, Math.PI / 2, Math.PI, k, d1 - k),
+      ...arc(u0 + k, Math.PI, (3 * Math.PI) / 2, k, d0 + k),
+    ];
+  }
+  return [[u0, d0], [u1, d0], [u1, d1], [u0, d1]];
+}
+
 export function computeLayout(p: Project): Layout {
   const walls = activeWalls(p).map((w) => computeWall(p, w.id, w.frame, w.startCorner, w.endCorner, w.island));
   const xs: number[] = [], ys: number[] = [];
   for (const w of walls) {
     for (const [u, dd] of [[-w.extStart, 0], [w.wall.length + w.extEnd, 0], [0, p.dims.baseDepth], [w.wall.length, p.dims.baseDepth], [0, -(w.island ? p.room.island.overhang : 0)]] as const) {
+      const [x, y] = framePoint(w.frame, u, dd);
+      xs.push(x); ys.push(y);
+    }
+    if (w.island) for (const c of w.counter) for (const [u, dd] of islandOutline(c, p.room.island.shape, 4)) {
       const [x, y] = framePoint(w.frame, u, dd);
       xs.push(x); ys.push(y);
     }

@@ -438,3 +438,19 @@ table.cut { border-collapse: collapse; width: 100%; font-size: 14px; background:
   .app.pt .panel { display: none; }
   .app.pt .rb-t { font-size: 13px; }
 }
+
+/* ------------------------------------------------------------ v2: per-cabinet style, photos */
+.cstyle { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 2px; }
+.cstyle .linkish { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); }
+.tag-on { background: var(--amber); color: #2b1d07; font-size: 12px; padding: 1px 8px; border-radius: 10px; font-weight: 700; }
+.cstyle-b { display: grid; gap: 8px; padding-bottom: 4px; }
+.cs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.cs-row .lab { width: 64px; font-size: 13px; font-weight: 700; color: var(--mute); }
+.cs-row .seg { margin-top: 0; }
+.cs-row .sw-row { gap: 6px; }
+.cs-row .sw { width: 36px; height: 36px; }
+.seg.small button { min-height: 36px; padding: 0 10px; font-size: 13px; }
+.chipbtn { min-height: 36px; padding: 0 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; font-weight: 600; }
+.chipbtn.on { background: var(--storm); color: #fff; border-color: var(--storm); }
+.tile-sw.photo { background: color-mix(in srgb, var(--storm) 10%, var(--panel)) center / cover; display: grid; place-items: center; color: var(--storm); }
+.photo-ctl { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }

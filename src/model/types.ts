@@ -13,6 +13,11 @@ export type UpperType =
   | 'up_short_open' | 'up_short_hood' | 'up_none';
 export type CabType = BaseType | TallType | UpperType;
 
+export type SinkStyle = 'single' | 'double';
+export type SinkColor = 'steel' | 'black' | 'white';
+export type MetalColor = 'steel' | 'black' | 'gold';
+export type HobKind = 'gas' | 'induction';
+
 export interface Cabinet {
   id: string;
   type: CabType;
@@ -20,6 +25,14 @@ export interface Cabinet {
   w: number;
   /** optional height override, cm (upper: box height; tall: total height) */
   h?: number;
+  /** per-cabinet overrides (unset = follow the kitchen's finishes) */
+  color?: string;
+  handle?: HandleStyle;
+  handleColor?: string;
+  sink?: SinkStyle;
+  sinkColor?: SinkColor;
+  tap?: MetalColor;
+  hob?: HobKind;
 }
 
 export interface Opening {
@@ -46,7 +59,26 @@ export interface Room {
   ceiling: number;
   /** parallel (galley) kitchens: distance between the two walls */
   galley: number;
-  island: { enabled: boolean; gap: number; overhang: number };
+  island: Island;
+}
+
+export type IslandShape = 'rect' | 'rounded' | 'semi' | 'oval';
+
+export interface Island {
+  enabled: boolean;
+  /** passage between wall A's fronts and the island fronts */
+  gap: number;
+  /** seating overhang on the back */
+  overhang: number;
+  shape: IslandShape;
+  /** sideways shift from centred under wall A (cm, + = right) */
+  offset: number;
+  /** countertop extends past the cabinets at both ends (cm) */
+  extend: number;
+  /** stone panels down to the floor at both ends */
+  waterfall: boolean;
+  /** bar stools on the seating side */
+  stools: number;
 }
 
 export interface Dims {
@@ -62,9 +94,18 @@ export interface Dims {
 }
 
 export type HandleStyle = 'bar' | 'profile' | 'none';
-export type CounterKind = 'quartz' | 'marble' | 'black' | 'wood';
-export type SplashKind = 'counter' | 'subway' | 'zellige' | 'paint';
-export type FloorKind = 'tile' | 'oak' | 'concrete';
+export type CounterKind = 'quartz' | 'marble' | 'black' | 'wood' | 'photo';
+export type SplashKind = 'counter' | 'subway' | 'zellige' | 'paint' | 'photo';
+export type FloorKind = 'tile' | 'oak' | 'concrete' | 'photo';
+export type TextureSlot = 'floor' | 'splash' | 'counter';
+
+/** a photo of a real tile / stone used as a texture */
+export interface PhotoTexture {
+  /** real size of one tile in the photo, cm */
+  w: number;
+  h: number;
+  grout: boolean;
+}
 
 export interface Finish {
   front: string;
@@ -76,6 +117,13 @@ export interface Finish {
   splash: SplashKind;
   floor: FloorKind;
   wallColor: string;
+  /** two-tone kitchens: null = same as the fronts */
+  upperFront: string | null;
+  islandFront: string | null;
+  /** photo textures, when 'photo' is chosen for that surface */
+  photo: Partial<Record<TextureSlot, PhotoTexture>>;
+  /** decorative props (plant, bowl, boards) */
+  decor: boolean;
 }
 
 export interface Project {

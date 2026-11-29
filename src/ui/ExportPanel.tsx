@@ -3,13 +3,22 @@ import { createPortal } from 'react-dom';
 import { cutList, cutListCsv, describeProject, type CutRow } from '../model/describe';
 import { computeLayout, WALL_NAMES } from '../model/layout';
 import { normalizeProject } from '../model/normalize';
-import { addProject, setUi, toast, useApp } from '../store';
+import { addProject, setUi, toast, useApp, type Photos } from '../store';
 import { viewer } from '../three/viewerApi';
 import { downloadDataUrl, downloadText } from '../lib/files';
 import { PlanDrawing, WallElevation } from '../views/drawings';
 import { shareProject } from '../lib/shareProject';
 import { Icon, type IconName } from './icons';
 import { useLayout } from './CabinetEditor';
+
+export function cleanPhotos(v: unknown): Photos {
+  const out: Photos = {};
+  if (v && typeof v === 'object') for (const k of ['floor', 'splash', 'counter'] as const) {
+    const x = (v as Record<string, unknown>)[k];
+    if (typeof x === 'string' && x.startsWith('data:image/')) out[k] = x;
+  }
+  return out;
+}
 
 async function copyText(text: string) {
   try {
@@ -111,6 +120,7 @@ export function PrintRoot() {
 export function ExportPanel() {
   const p = useApp((s) => s.project);
   const sketch = useApp((s) => s.sketch);
+  const photos = useApp((s) => s.photos);
   const layout = useLayout();
   const rows = useMemo(() => cutList(p, layout), [p, layout]);
   const text = useMemo(() => describeProject(p, layout), [p, layout]);
@@ -124,14 +134,14 @@ export function ExportPanel() {
     downloadDataUrl(await viewer.capture(), `${p.name}.png`);
   };
   const exportJson = () => {
-    downloadText(JSON.stringify({ app: 'kitchen-planner', version: 1, project: p, sketch }, null, 1), `${p.name}.kitchen.json`, 'application/json');
+    downloadText(JSON.stringify({ app: 'kitchen-planner', version: 2, project: p, sketch, photos }, null, 1), `${p.name}.kitchen.json`, 'application/json');
     toast('קובץ הפרויקט נשמר');
   };
   const importJson = async (f: File | undefined) => {
     if (!f) return;
     try {
       const data = JSON.parse(await f.text());
-      await addProject(normalizeProject(data.project ?? data), typeof data.sketch === 'string' && data.sketch.startsWith('data:image/') ? data.sketch : null);
+      await addProject(normalizeProject(data.project ?? data), typeof data.sketch === 'string' && data.sketch.startsWith('data:image/') ? data.sketch : null, cleanPhotos(data.photos));
       toast('הפרויקט נפתח');
     } catch { toast('לא הצלחתי לקרוא את הקובץ'); }
   };

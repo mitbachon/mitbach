@@ -1,10 +1,14 @@
 import * as THREE from 'three';
-import type { Finish } from '../model/types';
+import type { Finish, PhotoTexture, TextureSlot } from '../model/types';
 
-export type MatKey =
+export type BaseKey =
   | 'front' | 'carcass' | 'plinth' | 'counter' | 'splash' | 'floor' | 'wall' | 'ceiling' | 'skirting'
   | 'handle' | 'steel' | 'steelDark' | 'blackGlass' | 'iron' | 'filter' | 'panel' | 'led' | 'downlight'
-  | 'glass' | 'windowGlass' | 'frame' | 'shelf' | 'sill' | 'fridge';
+  | 'glass' | 'windowGlass' | 'frame' | 'shelf' | 'sill' | 'fridge'
+  | 'sinkBlack' | 'sinkWhite' | 'tapBlack' | 'tapGold' | 'ring'
+  | 'stoolSeat' | 'board' | 'ceramic' | 'leaf' | 'fruitA' | 'fruitB' | 'bottle';
+/** base materials, or a per-cabinet colour variant like `front#A1B2C3` */
+export type MatKey = BaseKey | `${'front' | 'carcass' | 'shelf' | 'handle'}#${string}`;
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -126,8 +130,11 @@ function invertedStone(img: HTMLImageElement) {
 }
 
 export class Materials {
-  m: Record<MatKey, THREE.MeshStandardMaterial>;
+  m: Record<BaseKey, THREE.MeshStandardMaterial>;
+  /** per-cabinet colour variants, created on demand */
+  private variants = new Map<string, THREE.MeshStandardMaterial>();
   private tex: Record<string, THREE.Texture> = {};
+  private photoSrc: Partial<Record<TextureSlot, string>> = {};
   private quartzImg: HTMLImageElement | null = null;
   private onChange: () => void;
   private finish: Finish | null = null;
@@ -161,6 +168,18 @@ export class Materials {
       shelf: std({ color: '#58626A', roughness: 0.55 }),
       sill: std({ color: '#f2f1ee', roughness: 0.3 }),
       fridge: std({ color: '#c8c9cb', roughness: 0.32, metalness: 0.9, envMapIntensity: 1.2 }),
+      sinkBlack: std({ color: '#1c1c1d', roughness: 0.6, metalness: 0 }),
+      sinkWhite: std({ color: '#efeeea', roughness: 0.45, metalness: 0 }),
+      tapBlack: std({ color: '#1a1a1b', roughness: 0.45, metalness: 0.4 }),
+      tapGold: std({ color: '#c9a466', roughness: 0.28, metalness: 1, envMapIntensity: 1.3 }),
+      ring: std({ color: '#6a6c70', roughness: 0.4 }),
+      stoolSeat: std({ color: '#a87a4f', roughness: 0.55 }),
+      board: std({ color: '#ffffff', roughness: 0.6 }),
+      ceramic: std({ color: '#f3f1ec', roughness: 0.35 }),
+      leaf: std({ color: '#4f7a3f', roughness: 0.6, side: THREE.DoubleSide }),
+      fruitA: std({ color: '#e8a33a', roughness: 0.5 }),
+      fruitB: std({ color: '#8db04a', roughness: 0.5 }),
+      bottle: phys({ color: '#8fa598', roughness: 0.1, transmission: 0.6, thickness: 0.01, transparent: true, opacity: 0.75 }),
     };
     this.m.glass.depthWrite = false;
     this.m.windowGlass.depthWrite = false;
@@ -197,6 +216,92 @@ export class Materials {
     this.tex.subway = canvasTex(sub, subM);
     const [zel, zelM] = tileTexture('zellige');
     this.tex.zellige = canvasTex(zel, zelM);
+    this.m.board.map = this.tex.wood;
+    this.m.stoolSeat.map = this.tex.oak;
+  }
+
+  /** material for a key, creating per-cabinet colour variants as needed */
+  get(key: MatKey): THREE.MeshStandardMaterial {
+    if (key in this.m) return this.m[key as BaseKey];
+    let v = this.variants.get(key);
+    if (!v) {
+      const [base] = key.split('#') as [BaseKey];
+      v = this.m[base].clone();
+      this.variants.set(key, v);
+      this.tintVariant(key, v);
+    }
+    return v;
+  }
+
+  private tintVariant(key: string, v: THREE.MeshStandardMaterial) {
+    const [base, hex] = key.split('#');
+    const src = this.m[base as BaseKey];
+    // copy current finish (gloss etc.) from the base material, then recolour
+    v.copy(src);
+    const c = new THREE.Color('#' + hex);
+    if (base === 'carcass') c.multiplyScalar(0.9);
+    if (base === 'shelf') c.multiplyScalar(0.95);
+    v.color.copy(c);
+    if (base === 'handle') {
+      const l = c.getHSL({ h: 0, s: 0, l: 0 }).l;
+      v.metalness = l < 0.2 ? 0.3 : 1;
+      v.roughness = l < 0.2 ? 0.55 : 0.28;
+    }
+    v.needsUpdate = true;
+  }
+
+  /** photos of real tiles / stone (data URLs) for the floor, backsplash or countertop */
+  setPhotos(src: Partial<Record<TextureSlot, string>>) {
+    for (const slot of ['floor', 'splash', 'counter'] as TextureSlot[]) {
+      if (this.photoSrc[slot] === src[slot]) continue;
+      this.photoSrc[slot] = src[slot];
+      this.tex['photo_' + slot]?.dispose();
+      delete this.tex['photo_' + slot];
+      const url = src[slot];
+      if (!url || typeof document === 'undefined') continue;
+      const img = new Image();
+      img.onload = () => {
+        if (this.photoSrc[slot] !== url) return;
+        this.tex['photo_' + slot] = this.photoTexture(img, slot);
+        if (this.finish) this.apply(this.finish);
+        this.onChange();
+      };
+      img.src = url;
+    }
+  }
+
+  private photoTexture(img: HTMLImageElement, slot: TextureSlot) {
+    const spec: PhotoTexture = this.finish?.photo[slot] ?? { w: 60, h: 60, grout: slot !== 'counter' };
+    const max = 1024;
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    const [c, g] = canvas(Math.max(8, Math.round(img.width * k)), Math.max(8, Math.round(img.height * k)));
+    g.drawImage(img, 0, 0, c.width, c.height);
+    if (spec.grout) {
+      const gw = Math.max(2, Math.round(c.width * (0.3 / spec.w)));
+      g.fillStyle = 'rgba(200,197,190,0.95)';
+      g.fillRect(0, 0, c.width, gw);
+      g.fillRect(0, 0, gw, c.height);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(100 / spec.w, 100 / spec.h);
+    t.anisotropy = 8;
+    t.userData.spec = `${spec.w}x${spec.h}${spec.grout}`;
+    return t;
+  }
+
+  private photoMap(slot: TextureSlot) {
+    const t = this.tex['photo_' + slot];
+    if (!t || !this.finish) return t ?? null;
+    const spec = this.finish.photo[slot];
+    if (spec) t.repeat.set(100 / spec.w, 100 / spec.h);
+    // grout is baked into the canvas: redraw when it changes
+    if (spec && t.userData.spec !== `${spec.w}x${spec.h}${spec.grout}` && t.image) {
+      const url = this.photoSrc[slot];
+      if (url) { this.photoSrc[slot] = undefined; this.setPhotos({ ...this.photoSrc, [slot]: url }); }
+    }
+    return t;
   }
 
   /** Update shared materials in place; no geometry rebuild needed. */
@@ -223,6 +328,14 @@ export class Materials {
 
     const counter = m.counter as THREE.MeshPhysicalMaterial;
     const setStone = (mat: THREE.MeshPhysicalMaterial, kind: Finish['counter']) => {
+      if (kind === 'photo') {
+        mat.map = this.photoMap('counter');
+        mat.color.set('#ffffff');
+        mat.roughness = 0.2;
+        mat.clearcoat = 0.4;
+        mat.needsUpdate = true;
+        return;
+      }
       mat.map = kind === 'black' ? this.tex.black ?? null : kind === 'wood' ? this.tex.wood : kind === 'marble' ? this.tex.marble : this.tex.quartz;
       mat.color.set(kind === 'marble' ? '#f1ebe3' : kind === 'black' ? (this.tex.black ? '#ffffff' : '#1d1d1f') : '#ffffff');
       mat.roughness = kind === 'wood' ? 0.55 : kind === 'black' ? 0.2 : kind === 'marble' ? 0.1 : 0.16;
@@ -233,12 +346,14 @@ export class Materials {
     const splash = m.splash as THREE.MeshPhysicalMaterial;
     if (f.splash === 'counter') setStone(splash, f.counter);
     else if (f.splash === 'paint') { splash.map = null; splash.color.set(f.wallColor); splash.roughness = 0.9; splash.clearcoat = 0; splash.needsUpdate = true; }
+    else if (f.splash === 'photo') { splash.map = this.photoMap('splash'); splash.color.set('#ffffff'); splash.roughness = 0.15; splash.clearcoat = 0.5; splash.needsUpdate = true; }
     else { splash.map = this.tex[f.splash]; splash.color.set('#ffffff'); splash.roughness = 0.12; splash.clearcoat = 0.6; splash.needsUpdate = true; }
 
-    m.floor.map = this.tex[f.floor] ?? null;
-    m.floor.roughness = f.floor === 'oak' ? 0.55 : f.floor === 'concrete' ? 0.7 : 0.38;
+    m.floor.map = f.floor === 'photo' ? this.photoMap('floor') : this.tex[f.floor] ?? null;
+    m.floor.roughness = f.floor === 'oak' ? 0.55 : f.floor === 'concrete' ? 0.7 : f.floor === 'photo' ? 0.35 : 0.38;
     m.floor.needsUpdate = true;
     m.wall.color.set(f.wallColor);
+    for (const [k, v] of this.variants) this.tintVariant(k, v);
   }
 
   setNight(night: boolean) {
@@ -248,6 +363,7 @@ export class Materials {
 
   dispose() {
     Object.values(this.m).forEach((x) => x.dispose());
+    this.variants.forEach((x) => x.dispose());
     Object.values(this.tex).forEach((t) => t.dispose());
   }
 }

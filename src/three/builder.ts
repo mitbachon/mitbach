@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { computeLayout, END_PANEL, framePoint, WALL_NAMES, type Frame, type Layout, type PlacedUnit, type WallLayout } from '../model/layout';
+import { computeLayout, END_PANEL, framePoint, islandOutline, WALL_NAMES, type Frame, type Layout, type PlacedUnit, type WallLayout } from '../model/layout';
 import type { Dims, HandleStyle, Project, Row, WallId } from '../model/types';
 import type { MatKey } from './materials';
 
@@ -46,6 +46,9 @@ class Ctx {
   wallBuckets = new Map<WallId, Map<MatKey, THREE.BufferGeometry[]>>();
   /** when set, geometry goes to this wall's group (hidden when the camera is behind it) */
   wallId: WallId | null = null;
+  /** per-unit overrides: front colour and handle colour (hex) */
+  tint: string | null = null;
+  handleTint: string | null = null;
   f!: Frame;
   rot = 0;
   private q = new THREE.Quaternion();
@@ -70,6 +73,8 @@ class Ctx {
     g2.deleteAttribute('uv1');
     for (const name of Object.keys(g2.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g2.deleteAttribute(name);
     g2.clearGroups();
+    if (this.tint && (k === 'front' || k === 'carcass' || k === 'shelf')) k = `${k}#${this.tint.replace("#", "")}` as MatKey;
+    if (this.handleTint && k === 'handle') k = `handle#${this.handleTint.replace("#", "")}` as MatKey;
     let target = this.buckets;
     if (this.wallId) {
       let wb = this.wallBuckets.get(this.wallId);
@@ -100,6 +105,15 @@ class Ctx {
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
     this.m.compose(p0.clone().lerp(p1, 0.5), q, this.one);
     g.applyMatrix4(this.m);
+    this.push(k, g);
+  }
+
+  /** any geometry placed at a local point, optionally laid flat */
+  place(g: THREE.BufferGeometry, u: number, d: number, h: number, k: MatKey, flat = false) {
+    if (flat) g.rotateX(-Math.PI / 2);
+    g.rotateY(this.rot);
+    const p = this.w(u, d, h);
+    g.translate(p.x, p.y, p.z);
     this.push(k, g);
   }
 
@@ -197,9 +211,16 @@ function worldUV(g: THREE.BoxGeometry, sx: number, sy: number, sz: number) {
 
 // ------------------------------------------------------------------ appliances
 
-function hob(c: Ctx, uc: number, ct: number) {
+function hob(c: Ctx, uc: number, ct: number, kind: 'gas' | 'induction' = 'gas') {
   const d0 = 31;
   c.box(uc - 30, uc + 30, d0 - 25.5, d0 + 25.5, ct, ct + 0.6, 'blackGlass');
+  if (kind === 'induction') {
+    for (const [bu, bd, r] of [[-14, -9, 8], [-14, 11, 7], [14, -9, 10], [14, 11, 7]]) {
+      c.place(new THREE.RingGeometry((r - 0.35) * CM, r * CM, 40), uc + bu, d0 + bd, ct + 0.62, 'ring', true);
+    }
+    c.box(uc - 12, uc + 12, d0 + 21, d0 + 23, ct + 0.6, ct + 0.64, 'ring');
+    return;
+  }
   const gz = ct + 0.6, zt = gz + 4.2;
   for (const [bu, bd, r] of [[-14, -9, 3.4], [-14, 11, 4.5], [14, -9, 5], [14, 11, 3]]) {
     c.cyl([uc + bu, d0 + bd, gz], [uc + bu, d0 + bd, gz + 2], r + 1.2, 'steelDark', 20);
@@ -216,25 +237,40 @@ function hob(c: Ctx, uc: number, ct: number) {
   for (const ku of [-21, -7, 7, 21]) c.cyl([uc + ku, d0 + 23.6, gz], [uc + ku, d0 + 23.6, gz + 2.2], 1.7, 'steel', 18);
 }
 
-function sinkBowl(c: Ctx, uc: number, sw: number, ct: number) {
+const SINK_KEY: Record<string, MatKey> = { steel: 'steel', black: 'sinkBlack', white: 'sinkWhite' };
+const TAP_KEY: Record<string, MatKey> = { steel: 'steel', black: 'tapBlack', gold: 'tapGold' };
+
+function bowl(c: Ctx, a: number, b: number, ct: number, k: MatKey) {
   const sb = ct - 23, st = ct - 0.3, th = 0.6;
-  const a = uc - sw / 2, b = uc + sw / 2;
-  c.box(a, b, 10, 50, sb, sb + th, 'steel');
-  c.box(a, a + th, 10, 50, sb, st, 'steel');
-  c.box(b - th, b, 10, 50, sb, st, 'steel');
-  c.box(a, b, 10, 10 + th, sb, st, 'steel');
-  c.box(a, b, 50 - th, 50, sb, st, 'steel');
-  c.cyl([uc, 30, sb + th], [uc, 30, sb + th + 0.3], 2.2, 'steelDark', 16);
+  c.box(a, b, 10, 50, sb, sb + th, k);
+  c.box(a, a + th, 10, 50, sb, st, k);
+  c.box(b - th, b, 10, 50, sb, st, k);
+  c.box(a, b, 10, 10 + th, sb, st, k);
+  c.box(a, b, 50 - th, 50, sb, st, k);
+  c.cyl([(a + b) / 2, 30, sb + th], [(a + b) / 2, 30, sb + th + 0.3], 2.2, 'steelDark', 16);
+}
+
+/** returns the holes to cut in the countertop */
+function sinkBowl(c: Ctx, uc: number, sw: number, ct: number, style: 'single' | 'double' = 'single', color = 'steel', tap = 'steel') {
+  const k = SINK_KEY[color] ?? 'steel', tk = TAP_KEY[tap] ?? 'steel';
+  const holes: { a: number; b: number }[] = [];
+  if (style === 'double' && sw >= 50) {
+    const w1 = sw * 0.56, gap = 3;
+    holes.push({ a: uc - sw / 2, b: uc - sw / 2 + w1 }, { a: uc - sw / 2 + w1 + gap, b: uc + sw / 2 });
+  } else holes.push({ a: uc - sw / 2, b: uc + sw / 2 });
+  for (const h of holes) bowl(c, h.a, h.b, ct, k);
   // gooseneck tap
-  const pts: [number, number, number][] = [[uc, 6.2, ct + 4], [uc, 6.2, ct + 27]];
+  const tu = style === 'double' ? holes[0].b + 1.5 : uc;
+  const pts: [number, number, number][] = [[tu, 6.2, ct + 4], [tu, 6.2, ct + 27]];
   for (let i = 1; i <= 24; i++) {
     const t = (Math.PI * i) / 24;
-    pts.push([uc, 6.2 + 11 - 11 * Math.cos(t), ct + 27 + 11 * Math.sin(t)]);
+    pts.push([tu, 6.2 + 11 - 11 * Math.cos(t), ct + 27 + 11 * Math.sin(t)]);
   }
-  pts.push([uc, 28.2, ct + 20]);
-  c.tube(pts, 1.35, 'steel');
-  c.cyl([uc, 6.2, ct], [uc, 6.2, ct + 6], 2.6, 'steel', 20);
-  c.cyl([uc + 3, 6.2, ct + 9], [uc + 9, 6.2, ct + 11], 0.7, 'steel', 8);
+  pts.push([tu, 28.2, ct + 20]);
+  c.tube(pts, 1.35, tk);
+  c.cyl([tu, 6.2, ct], [tu, 6.2, ct + 6], 2.6, tk, 20);
+  c.cyl([tu + 3, 6.2, ct + 9], [tu + 9, 6.2, ct + 11], 0.7, tk, 8);
+  return holes;
 }
 
 function oven(c: Ctx, u0: number, u1: number, z0: number, z1: number, dF: number) {
@@ -258,7 +294,7 @@ function microwave(c: Ctx, i0: number, i1: number, z0: number, z1: number, dF: n
 
 // ------------------------------------------------------------------ units
 
-function baseUnit(c: Ctx, pu: PlacedUnit, wl: WallLayout, sinks: { uc: number; sw: number }[]) {
+function baseUnit(c: Ctx, pu: PlacedUnit, wl: WallLayout, sinks: { a: number; b: number }[]) {
   const d = c.d;
   const { u0, u1 } = pu;
   const um = (u0 + u1) / 2;
@@ -283,13 +319,13 @@ function baseUnit(c: Ctx, pu: PlacedUnit, wl: WallLayout, sinks: { uc: number; s
     case 'drawers4': c.drawers(u0, u1, z0, z1, dF, 4); break;
     case 'sink': {
       c.doors2(u0, u1, z0, z1, dF, 'top');
-      const sw = Math.max(30, Math.min(60, u1 - u0 - 20));
-      sinks.push({ uc: um, sw });
-      sinkBowl(c, um, sw, ct);
+      const dbl = pu.cab.sink === 'double';
+      const sw = Math.max(30, Math.min(dbl ? 86 : 60, u1 - u0 - 20));
+      sinks.push(...sinkBowl(c, um, sw, ct, pu.cab.sink, pu.cab.sinkColor, pu.cab.tap));
       break;
     }
-    case 'gas_drawers': c.drawers(u0, u1, z0, z1, dF, 3); hob(c, um, ct); break;
-    case 'gas_doors': c.doors2(u0, u1, z0, z1, dF, 'top'); hob(c, um, ct); break;
+    case 'gas_drawers': c.drawers(u0, u1, z0, z1, dF, 3); hob(c, um, ct, pu.cab.hob); break;
+    case 'gas_doors': c.doors2(u0, u1, z0, z1, dF, 'top'); hob(c, um, ct, pu.cab.hob); break;
     case 'gas_oven': {
       const zd = z0 + 16.5;
       c.front(u0, u1, z0, zd, dF);
@@ -297,7 +333,7 @@ function baseUnit(c: Ctx, pu: PlacedUnit, wl: WallLayout, sinks: { uc: number; s
       const ow = Math.min(60, u1 - u0);
       oven(c, um - ow / 2 + G, um + ow / 2 - G, zd + 0.2, z1 + 0.35, dF);
       if (u1 - u0 > 60.5) { c.front(u0, um - 30, zd, z1, dF); c.front(um + 30, u1, zd, z1, dF); }
-      hob(c, um, ct);
+      hob(c, um, ct, pu.cab.hob);
       break;
     }
     case 'dishwasher':
@@ -506,25 +542,122 @@ function buildWall(c: Ctx, wl: WallLayout, ceiling: number) {
   for (const sg of subtractSpans(a, L + wl.extEnd, occupied)) c.box(sg.u0, sg.u1, 0, 1.2, 0, 7, 'skirting');
 }
 
-function buildCounter(c: Ctx, wl: WallLayout, sinks: { uc: number; sw: number }[]) {
+function buildCounter(c: Ctx, wl: WallLayout, sinks: { a: number; b: number }[], island: Project['room']['island']) {
   const d = c.d;
   for (const seg of wl.counter) {
     const s = new THREE.Shape();
     const P = (u: number, dd: number) => new THREE.Vector2(u * CM, -dd * CM);
-    s.setFromPoints([P(seg.u0, seg.d0), P(seg.u1, seg.d0), P(seg.u1, seg.d1), P(seg.u0, seg.d1)]);
+    const outline = wl.island ? islandOutline(seg, island.shape) : [[seg.u0, seg.d0], [seg.u1, seg.d0], [seg.u1, seg.d1], [seg.u0, seg.d1]] as [number, number][];
+    s.setFromPoints(outline.map(([u, dd]) => P(u, dd)));
     for (const sk of sinks) {
-      const a = sk.uc - sk.sw / 2, b = sk.uc + sk.sw / 2;
-      if (a < seg.u0 || b > seg.u1) continue;
+      if (sk.a < seg.u0 || sk.b > seg.u1) continue;
       const h = new THREE.Path();
-      h.setFromPoints([P(a, 10), P(a, 50), P(b, 50), P(b, 10)]);
+      h.setFromPoints([P(sk.a, 10), P(sk.a, 50), P(sk.b, 50), P(sk.b, 10)]);
       s.holes.push(h);
     }
     c.slab(s, d.counterTop - d.counterThick, d.counterThick - 0.4, 'counter', 0.2);
+    // waterfall ends: the stone continues down to the floor
+    if (wl.island && island.waterfall && (island.shape === 'rect' || island.shape === 'rounded')) {
+      const t = d.counterThick;
+      c.box(seg.u0, seg.u0 + t, seg.d0, seg.d1, 0, d.counterTop - t, 'counter');
+      c.box(seg.u1 - t, seg.u1, seg.d0, seg.d1, 0, d.counterTop - t, 'counter');
+    }
   }
   if (wl.island) {
     // back panel closing the cabinet backs under the overhang
     const bu = wl.base.units;
     if (bu.length) c.box(bu[0].u0 - END_PANEL, bu[bu.length - 1].u1 + END_PANEL, -FT, 0, 0, d.counterTop - d.counterThick, 'front');
+  }
+}
+
+/** bar stools along the seating side of the island */
+function stools(c: Ctx, wl: WallLayout, island: Project['room']['island']) {
+  if (!wl.island || island.stools <= 0 || island.overhang < 15 || !wl.counter.length) return;
+  const seg = wl.counter[0];
+  const n = Math.round(island.stools);
+  const len = seg.u1 - seg.u0;
+  const step = Math.min(60, (len - 20) / n);
+  const start = (seg.u0 + seg.u1) / 2 - (step * (n - 1)) / 2;
+  const dd = -island.overhang - 14;
+  const seatH = c.d.counterTop - 27;
+  for (let i = 0; i < n; i++) {
+    const u = start + i * step;
+    c.place(new THREE.CylinderGeometry(19 * CM, 18 * CM, 4 * CM, 28), u, dd, seatH - 2, 'stoolSeat');
+    c.place(new THREE.CylinderGeometry(1.6 * CM, 1.6 * CM, (seatH - 4) * CM, 12), u, dd, (seatH - 4) / 2, 'iron');
+    c.place(new THREE.CylinderGeometry(20 * CM, 22 * CM, 1.5 * CM, 28), u, dd, 0.75, 'iron');
+    c.place(new THREE.TorusGeometry(15 * CM, 0.8 * CM, 8, 32), u, dd, 30, 'iron', true);
+  }
+}
+
+/** a few props on the counter, like the reference renders: plant, fruit bowl, boards, bottles */
+function decor(c: Ctx, layout: Layout, p: Project) {
+  const d = p.dims, ct = d.counterTop;
+  const used: { wl: WallLayout; a: number; b: number }[] = [];
+  // free counter spans (away from sinks, hobs and tall units)
+  const spans: { wl: WallLayout; a: number; b: number }[] = [];
+  for (const wl of layout.walls) {
+    if (wl.island) continue;
+    const busy = wl.base.units.filter((u) => u.def.sink || u.def.hob).map((u) => [u.u0 - 5, u.u1 + 5]);
+    for (const seg of wl.counter) {
+      let a = Math.max(seg.u0, wl.startCorner ? d.baseDepth + 8 : 4);
+      const end = Math.min(seg.u1, wl.endCorner ? wl.wall.length - d.baseDepth - 8 : wl.wall.length - 4);
+      for (const [b0, b1] of [...busy.sort((x, y) => x[0] - y[0]), [end, end]]) {
+        if (b0 - a > 35) spans.push({ wl, a, b: Math.min(b0, end) });
+        a = Math.max(a, b1);
+      }
+    }
+  }
+  spans.sort((x, y) => y.b - y.a - (x.b - x.a));
+  const take = (w: number) => {
+    const s = spans.find((x) => x.b - x.a >= w);
+    if (!s) return null;
+    const r = { wl: s.wl, a: s.a, b: s.a + w };
+    s.a += w + 6;
+    used.push(r);
+    return r;
+  };
+  const at = (r: { wl: WallLayout }) => c.setFrame(r.wl.frame);
+  // cutting boards leaning on the splash
+  const boards = take(34);
+  if (boards) {
+    at(boards);
+    const g1 = new THREE.BoxGeometry(24 * CM, 38 * CM, 1.6 * CM); g1.rotateX(-0.16);
+    c.place(g1, boards.a + 13, 5, ct + 18.5, 'board');
+    const g2 = new THREE.BoxGeometry(20 * CM, 30 * CM, 1.6 * CM); g2.rotateX(-0.12);
+    c.place(g2, boards.a + 22, 8, ct + 14.5, 'board');
+  }
+  const plant = take(22);
+  if (plant) {
+    at(plant);
+    const u = plant.a + 11;
+    c.place(new THREE.CylinderGeometry(7 * CM, 5.5 * CM, 13 * CM, 24), u, 18, ct + 6.5, 'ceramic');
+    const leaves = 9;
+    for (let i = 0; i < leaves; i++) {
+      const a = (i / leaves) * Math.PI * 2, tilt = 0.35 + (i % 3) * 0.12;
+      const g = new THREE.SphereGeometry(1, 10, 8);
+      g.scale(2.2 * CM, 9 * CM, 0.6 * CM);
+      g.translate(0, 8 * CM, 0);
+      g.rotateZ(tilt);
+      g.rotateY(a);
+      c.place(g, u, 18, ct + 12, 'leaf');
+    }
+  }
+  const bowl = take(30);
+  if (bowl) {
+    at(bowl);
+    const u = bowl.a + 15;
+    const g = new THREE.SphereGeometry(13 * CM, 24, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2.4);
+    g.scale(1, 0.55, 1);
+    c.place(g, u, 26, ct + 7, 'ceramic');
+    for (const [du, dd2, k] of [[-4, -2, 'fruitA'], [3, 1, 'fruitB'], [0, 4, 'fruitA'], [5, -4, 'fruitB']] as [number, number, MatKey][]) {
+      c.place(new THREE.SphereGeometry(3.6 * CM, 14, 10), u + du, 26 + dd2, ct + 5.2, k);
+    }
+  }
+  const bottles = take(16);
+  if (bottles) {
+    at(bottles);
+    c.place(new THREE.CylinderGeometry(3.2 * CM, 3.2 * CM, 18 * CM, 18), bottles.a + 5, 10, ct + 9, 'ceramic');
+    c.place(new THREE.CylinderGeometry(2.6 * CM, 2.6 * CM, 13 * CM, 18), bottles.a + 12, 12, ct + 6.5, 'bottle');
   }
 }
 
@@ -548,7 +681,8 @@ function buildSplash(c: Ctx, wl: WallLayout) {
   }
 }
 
-function buildCorners(c: Ctx, wl: WallLayout) {
+function buildCorners(c: Ctx, wl: WallLayout, upperTone: string | null) {
+  const baseTint = c.tint;
   const d = c.d, L = wl.wall.length;
   const top = d.counterTop - d.counterThick;
   const z0 = d.plinth + 0.35, z1 = top - 0.35;
@@ -557,13 +691,17 @@ function buildCorners(c: Ctx, wl: WallLayout) {
     c.box(L - bd, L, 0, bd - FT, d.plinth, top, 'carcass');
     c.box(wl.base.end, L, 0, bd - 5, 0, d.plinth, 'plinth');
     c.front(wl.base.end - G, L - bd + G, z0, z1, bd);
+    c.tint = upperTone;
     c.box(L - ud, L, 0, ud - FT, d.upperBottom, d.upperTop, 'carcass');
     c.front(wl.upper.end - G, L - ud + G, d.upperBottom, d.upperTop, ud);
+    c.tint = baseTint;
   }
   if (wl.startCorner) {
     c.box(bd - 5, wl.base.start, 0, bd - 5, 0, d.plinth, 'plinth');
     c.front(bd - G, wl.base.start + G, z0, z1, bd);
+    c.tint = upperTone;
     if (!wl.island) c.front(ud - G, wl.upper.start + G, d.upperBottom, d.upperTop, ud);
+    c.tint = baseTint;
   }
 }
 
@@ -581,7 +719,15 @@ export function buildKitchen(p: Project): BuildResult {
   for (const wl of layout.walls) {
     c.setFrame(wl.frame);
     const L = wl.wall.length;
-    const sinks: { uc: number; sw: number }[] = [];
+    const sinks: { a: number; b: number }[] = [];
+    const f = p.finish;
+    const baseTone = wl.island ? f.islandFront : null;
+    const upperTone = f.upperFront;
+    const unitStyle = (cab: { color?: string; handle?: HandleStyle; handleColor?: string } | null, tone: string | null) => {
+      c.tint = cab?.color ?? tone;
+      c.handle = cab?.handle ?? f.handle;
+      c.handleTint = cab?.handleColor ?? null;
+    };
     if (!wl.island) {
       c.wallId = wl.id;
       buildWall(c, wl, p.room.ceiling);
@@ -589,27 +735,34 @@ export function buildKitchen(p: Project): BuildResult {
     }
 
     for (const pu of wl.base.units) {
+      unitStyle(pu.cab, baseTone);
       baseUnit(c, pu, wl, sinks);
       const h1 = pu.def.tall ? pu.h1 : d.counterTop;
       picks.push({ wall: wl.id, row: 'base', id: pu.cab.id, center: c.w((pu.u0 + pu.u1) / 2, d.baseDepth / 2 + 0.5, h1 / 2), size: new THREE.Vector3((pu.u1 - pu.u0) * CM, h1 * CM, (d.baseDepth + 1) * CM), rotY: c.rot });
     }
-    for (const f of wl.base.fillers) {
-      c.box(f.u0, f.u1, 0, d.baseDepth - FT, d.plinth, top, 'carcass');
-      c.box(f.u0, f.u1, 0, d.baseDepth - 5, 0, d.plinth, 'plinth');
-      c.front(f.u0 - G, f.u1 + G, d.plinth + 0.35, top - 0.35, d.baseDepth);
+    unitStyle(null, baseTone);
+    for (const fl of wl.base.fillers) {
+      c.box(fl.u0, fl.u1, 0, d.baseDepth - FT, d.plinth, top, 'carcass');
+      c.box(fl.u0, fl.u1, 0, d.baseDepth - 5, 0, d.plinth, 'plinth');
+      c.front(fl.u0 - G, fl.u1 + G, d.plinth + 0.35, top - 0.35, d.baseDepth);
     }
     for (const e of wl.endPanels) c.box(e.u0, e.u1, wl.island ? -FT : 0, d.baseDepth, 0, top, 'front');
     for (const pu of wl.upper.units) {
+      unitStyle(pu.cab, upperTone);
       upperUnit(c, pu, leds);
       if (!pu.def.empty) picks.push({ wall: wl.id, row: 'upper', id: pu.cab.id, center: c.w((pu.u0 + pu.u1) / 2, d.upperDepth / 2 + 0.5, (pu.h0 + pu.h1) / 2), size: new THREE.Vector3((pu.u1 - pu.u0) * CM, (pu.h1 - pu.h0) * CM, (d.upperDepth + 1) * CM), rotY: c.rot });
     }
-    for (const f of wl.upper.fillers) {
-      c.box(f.u0, f.u1, 0, d.upperDepth - FT, d.upperBottom, d.upperTop, 'carcass');
-      c.front(f.u0 - G, f.u1 + G, d.upperBottom, d.upperTop, d.upperDepth);
+    unitStyle(null, upperTone);
+    for (const fl of wl.upper.fillers) {
+      c.box(fl.u0, fl.u1, 0, d.upperDepth - FT, d.upperBottom, d.upperTop, 'carcass');
+      c.front(fl.u0 - G, fl.u1 + G, d.upperBottom, d.upperTop, d.upperDepth);
     }
-    buildCorners(c, wl);
-    buildCounter(c, wl, sinks);
+    unitStyle(null, baseTone);
+    buildCorners(c, wl, upperTone);
+    buildCounter(c, wl, sinks, p.room.island);
+    unitStyle(null, null);
     buildSplash(c, wl);
+    stools(c, wl, p.room.island);
 
     // dimension line along the top of the wall (or the back of the island)
     const dh = wl.island ? d.counterTop + 6 : Math.min(p.room.ceiling - 8, d.upperTop + 14);
@@ -621,6 +774,8 @@ export function buildKitchen(p: Project): BuildResult {
     const n = new THREE.Vector3(wl.frame.nx, 0, wl.frame.ny);
     wallViews.push({ id: wl.id, center: c.w(L / 2, 0, 0), normal: n, length: L * CM, island: wl.island });
   }
+
+  if (p.finish.decor) decor(c, layout, p);
 
   // floor, ceiling and downlights
   const bb = layout.bounds;
@@ -701,4 +856,4 @@ export function buildKitchen(p: Project): BuildResult {
   };
 }
 
-export const SHADOW_CASTERS: MatKey[] = ['front', 'carcass', 'counter', 'steel', 'fridge', 'handle', 'shelf', 'blackGlass', 'plinth', 'iron', 'steelDark'];
+export const SHADOW_CASTERS: MatKey[] = ['front', 'carcass', 'counter', 'steel', 'fridge', 'handle', 'shelf', 'blackGlass', 'plinth', 'iron', 'steelDark', 'stoolSeat', 'board', 'ceramic', 'leaf', 'sinkBlack', 'sinkWhite', 'tapBlack', 'tapGold'];
