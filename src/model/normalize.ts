@@ -102,7 +102,7 @@ export function normalizeProject(input: unknown): Project {
     handle: oneOf(fin.handle, ['bar', 'profile', 'none'] as const, F.handle),
     handleColor: hex(fin.handleColor, F.handleColor),
     counter: oneOf(fin.counter, ['quartz', 'marble', 'black', 'wood', 'photo'] as const, F.counter),
-    splash: oneOf(fin.splash, ['counter', 'subway', 'zellige', 'paint', 'photo'] as const, F.splash),
+    splash: oneOf(fin.splash, ['counter', 'square', 'sand', 'subway', 'zellige', 'paint', 'photo'] as const, F.splash),
     floor: oneOf(fin.floor, ['tile', 'oak', 'concrete', 'photo'] as const, F.floor),
     wallColor: hex(fin.wallColor, F.wallColor),
     upperFront: typeof fin.upperFront === 'string' && /^#[0-9a-fA-F]{6}$/.test(fin.upperFront) ? fin.upperFront : null,

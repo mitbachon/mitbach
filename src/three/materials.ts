@@ -83,10 +83,10 @@ function concreteTexture() {
   return c;
 }
 
-function tileTexture(kind: 'subway' | 'zellige') {
+function tileTexture(kind: 'subway' | 'zellige' | 'square' | 'sand') {
   const [c, g] = canvas(1024, 1024);
-  const r = rng(kind === 'subway' ? 11 : 5);
-  const grout = kind === 'subway' ? '#d8d6d1' : '#e6e2d6';
+  const r = rng(kind === 'subway' ? 11 : kind === 'square' ? 17 : 5);
+  const grout = kind === 'subway' || kind === 'square' ? '#d8d6d1' : kind === 'sand' ? '#cfc6b8' : '#e6e2d6';
   g.fillStyle = grout;
   g.fillRect(0, 0, 1024, 1024);
   // 1024 px = 60 cm (subway 7.5×15), 40 cm (zellige 10×10)
@@ -96,9 +96,12 @@ function tileTexture(kind: 'subway' | 'zellige') {
     const off = kind === 'subway' && row % 2 ? tw / 2 : 0;
     for (let col = -1; col < 1024 / tw + 1; col++) {
       const x = col * tw + off, y = row * th;
-      if (kind === 'subway') {
+      if (kind === 'subway' || kind === 'square') {
         const v = 244 - r() * 6;
         g.fillStyle = `rgb(${v},${v},${v - 2})`;
+      } else if (kind === 'sand') {
+        const l = 80 + r() * 5;
+        g.fillStyle = `hsl(${34 + r() * 6}, ${18 + r() * 8}%, ${l}%)`;
       } else {
         const l = 38 + r() * 14;
         g.fillStyle = `hsl(${150 + r() * 14}, ${22 + r() * 12}%, ${l}%)`;
@@ -113,7 +116,8 @@ function tileTexture(kind: 'subway' | 'zellige') {
       g.fillRect(x + gap / 2, y + gap / 2, tw - gap, th - gap);
     }
   }
-  return [c, kind === 'subway' ? 0.6 : 0.4] as const;
+  // metres covered by the 1024px canvas: subway 7.5×15, zellige/square 10×10, sand 20×20 (4 tiles per side)
+  return [c, kind === 'subway' ? 0.6 : kind === 'sand' ? 0.8 : 0.4] as const;
 }
 
 /** Turns the white quartz image into a black stone with light veins. */
@@ -216,6 +220,10 @@ export class Materials {
     this.tex.subway = canvasTex(sub, subM);
     const [zel, zelM] = tileTexture('zellige');
     this.tex.zellige = canvasTex(zel, zelM);
+    const [sq, sqM] = tileTexture('square');
+    this.tex.square = canvasTex(sq, sqM);
+    const [sa, saM] = tileTexture('sand');
+    this.tex.sand = canvasTex(sa, saM);
   }
 
   /** material for a key, creating per-cabinet colour variants as needed */

@@ -187,7 +187,7 @@ const COUNTER_SW: Record<Finish['counter'], string> = {
   photo: '',
 };
 const SPLASH_SW: Record<Finish['splash'], string> = {
-  counter: '', subway: 'repeating-linear-gradient(0deg,#f3f2ef 0 9px,#d6d3cd 9px 10px)', zellige: 'repeating-linear-gradient(90deg,#3f6e5b 0 10px,#4f7f6a 10px 19px,#e6e2d6 19px 20px)', paint: '', photo: '',
+  counter: '', square: 'repeating-linear-gradient(0deg,#f3f2ef 0 11px,#d6d3cd 11px 12px),repeating-linear-gradient(90deg,#f3f2ef 0 11px,#d6d3cd 11px 12px)', sand: 'linear-gradient(90deg,transparent 0 21px,#cfc6b8 21px 22px) 0 0/22px 22px,linear-gradient(0deg,#e2d6c4 0 21px,#cfc6b8 21px 22px) 0 0/22px 22px', subway: 'repeating-linear-gradient(0deg,#f3f2ef 0 9px,#d6d3cd 9px 10px)', zellige: 'repeating-linear-gradient(90deg,#3f6e5b 0 10px,#4f7f6a 10px 19px,#e6e2d6 19px 20px)', paint: '', photo: '',
 };
 const FLOOR_SW: Record<Finish['floor'], string> = {
   tile: 'linear-gradient(90deg,#e9e7e3 48%,#cfccc6 49% 51%,#e9e7e3 52%)', oak: 'repeating-linear-gradient(0deg,#caa57a 0 8px,#b28b5f 8px 9px)', concrete: 'radial-gradient(circle at 30% 40%,#b8b6b1,#a3a19c)', photo: '',

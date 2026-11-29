@@ -136,8 +136,14 @@ export function findCab(p: Project, sel: Selection | null): Cabinet | undefined 
   return p.walls[sel.wall]?.[sel.row]?.find((c) => c.id === sel.id);
 }
 
+let panelBeforeEdit: State['panelSize'] | null = null;
+
 export function select(sel: Selection | null) {
   if (sel && S().sel?.id !== sel.id) { try { navigator.vibrate?.(8); } catch { /* not supported */ } }
+  // phones: while editing a cabinet, give the 3D view the room (the panel comes back on close)
+  const phone = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 899px)').matches;
+  if (phone && sel && !S().sel && S().panelSize !== 'peek') { panelBeforeEdit = S().panelSize; setS({ panelSize: 'peek' }); }
+  if (!sel && panelBeforeEdit) { setS({ panelSize: panelBeforeEdit }); panelBeforeEdit = null; }
   setS(sel ? { sel, editWall: sel.wall } : { sel: null });
 }
 

@@ -95,7 +95,7 @@ export interface Dims {
 
 export type HandleStyle = 'bar' | 'profile' | 'none';
 export type CounterKind = 'quartz' | 'marble' | 'black' | 'wood' | 'photo';
-export type SplashKind = 'counter' | 'subway' | 'zellige' | 'paint' | 'photo';
+export type SplashKind = 'counter' | 'square' | 'sand' | 'subway' | 'zellige' | 'paint' | 'photo';
 export type FloorKind = 'tile' | 'oak' | 'concrete' | 'photo';
 export type TextureSlot = 'floor' | 'splash' | 'counter';
 

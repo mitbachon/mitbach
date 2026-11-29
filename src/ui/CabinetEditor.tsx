@@ -193,13 +193,17 @@ export function CabinetPopover() {
   useBackClose(() => select(null), !!sel);
   // tell the 3D view how much of it is covered, so the selected cabinet stays visible
   const popRef = useRef<HTMLDivElement | null>(null);
+  const hasPop = !!sel;
   useEffect(() => {
     const el = popRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => { viewer.bottomInset = el.offsetHeight + 8; viewer.invalidate?.(); });
+    const ro = new ResizeObserver(() => {
+      const h = el.offsetHeight + 8;
+      if (Math.abs(h - viewer.bottomInset) > 2) { viewer.bottomInset = h; viewer.invalidate?.(); }
+    });
     ro.observe(el);
     return () => { ro.disconnect(); viewer.bottomInset = 0; viewer.invalidate?.(); };
-  });
+  }, [hasPop]);
   const project = useApp((s) => s.project);
   const layout = useLayout();
   const cab = findCab(project, sel);

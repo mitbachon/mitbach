@@ -88,7 +88,7 @@ function Stage() {
     downloadDataUrl(url, `${useApp.getState().project.name}.png`);
   };
   return (
-    <section className="stage" aria-label="תצוגה" onPointerDown={() => hint && setTimeout(() => setHint(false), 2500)}>
+    <section className={sel ? 'stage editing' : 'stage'} aria-label="תצוגה" onPointerDown={() => hint && setTimeout(() => setHint(false), 2500)}>
       <div className="stage-3d" aria-hidden={view !== '3d'} style={{ visibility: view === '3d' ? 'visible' : 'hidden' }}>
         {ready ? <Suspense fallback={<div className="loading">טוען את המטבח…</div>}><Viewer3D /></Suspense> : <div className="loading">טוען את המטבח…</div>}
       </div>
@@ -188,7 +188,7 @@ export default function App() {
   const [projects, setProjects] = useState(false);
   const screen = useApp((s) => s.screen);
   // phone Back button inside a project returns to the home screen
-  useBackClose(() => void goHome(), ready && screen === 'editor');
+  useBackClose(() => void goHome(), ready && screen === 'editor', false);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {

@@ -529,3 +529,6 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
 .fit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .fit-row .chipbtn { display: inline-flex; align-items: center; gap: 4px; }
 .drag-hint { top: auto; bottom: 14px; }
+@media (max-width: 899px) {
+  .stage.editing .viewtabs, .stage.editing .rail, .stage.editing .render-cta, .stage.editing .lbl-layer { display: none; }
+}

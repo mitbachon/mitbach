@@ -56,6 +56,9 @@ test('opens the sample kitchen, edits a cabinet and stays error-free', async ({ 
   await pop.getByRole('button', { name: 'סגירה' }).click();
   const box = await page.locator('canvas').boundingBox();
   if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.6);
+  // a tap may select a cabinet (on phones the editor then hides the toolbars): close it
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'עריכת ארון' })).toHaveCount(0);
   await page.getByRole('tab', { name: /חזיתות/ }).click();
   await expect(page.getByRole('img', { name: /חזית קיר A/ })).toBeVisible();
   await page.getByRole('tab', { name: /מבט על/ }).click();
@@ -128,5 +131,25 @@ test('per-cabinet design, island shape and kitchen-from-photo import', async ({ 
   await page.getByRole('button', { name: /בניית המטבח כפרויקט חדש/ }).click();
   await expect(page.getByRole('button', { name: /מטבח מבדיקה/ })).toBeVisible();
   await expect(page.locator('.clist').first().locator('.ci')).toHaveCount(5);
+  expect(errors).toEqual([]);
+});
+
+test('home screen: new kitchen starts empty, back to the cards', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(page.locator('.clist .ci').first()).toBeVisible();
+  await page.getByRole('button', { name: 'למסך הבית' }).click();
+  await expect(page.getByRole('heading', { name: 'המטבחים שלי' })).toBeVisible();
+  await expect(page.locator('.pcard-open')).toHaveCount(1);
+
+  await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
+  await page.getByRole('button', { name: /צורת L/ }).click();
+  await expect(page.locator('.clist .ci')).toHaveCount(0);
+  await page.getByRole('button', { name: /הוספת ארון תחתון או גבוה/ }).click();
+  await page.getByRole('button', { name: /^3 מגירות$/ }).click();
+  await expect(page.locator('.clist').first().locator('.ci')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'למסך הבית' }).click();
+  await expect(page.locator('.pcard-open')).toHaveCount(2);
   expect(errors).toEqual([]);
 });

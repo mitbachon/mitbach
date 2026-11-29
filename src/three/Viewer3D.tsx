@@ -395,7 +395,7 @@ function CameraRig({ res }: { res: BuildResult }) {
     const cur = camera.position.clone().sub(controls.target).setY(0).normalize();
     const dir = cur.lerp(wv.normal, 0.6).normalize();
     const aspect = size.width / size.height;
-    const dist = Math.min(3.4, Math.max(1.7, info.size.x * 1.7 + 1.1)) / Math.min(1, Math.pow(aspect, 0.55));
+    const dist = Math.min(4.2, Math.max(2.4, info.size.x * 2.2 + 1.6)) / Math.min(1, Math.pow(aspect, 0.55));
     const pos = target.clone().addScaledVector(dir, dist).setY(target.y + 0.5);
     glide.current = { fp: camera.position.clone(), ft: controls.target.clone(), tp: pos, tt: target, t0: performance.now() };
     invalidate();
@@ -409,8 +409,8 @@ function CameraRig({ res }: { res: BuildResult }) {
     const st = useApp.getState();
     const want = st.sel && !st.pathTrace && !st.dragging ? viewer.bottomInset / 2 : 0;
     if (Math.abs(want - offset.current) > 0.5) {
-      offset.current += (want - offset.current) * 0.25;
-      if (Math.abs(want - offset.current) < 0.5) offset.current = want;
+      offset.current += (want - offset.current) * 0.45;
+      if (Math.abs(want - offset.current) < 3) offset.current = want;
       if (offset.current > 0.5) pc.setViewOffset(size.width, size.height, 0, offset.current, size.width, size.height);
       else { offset.current = 0; pc.clearViewOffset(); }
       invalidate();

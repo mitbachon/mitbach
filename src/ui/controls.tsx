@@ -72,14 +72,14 @@ export function Swatches({ items, value, onChange, label, custom }: {
  * Close on Escape and on the phone's Back button (Android): opening pushes a history entry,
  * Back pops it and closes, closing any other way removes it again.
  */
-export function useBackClose(onClose: () => void, active = true) {
+export function useBackClose(onClose: () => void, active = true, escape = true) {
   const ref = useRef(onClose);
   ref.current = onClose;
   // the history entry survives a quick unmount/remount (React StrictMode, re-renders)
   const entry = useRef<{ id: number; timer: ReturnType<typeof setTimeout> | null } | null>(null);
   useEffect(() => {
     if (!active) return;
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') ref.current(); };
+    const k = (e: KeyboardEvent) => { if (escape && e.key === 'Escape') ref.current(); };
     addEventListener('keydown', k);
     if (entry.current?.timer) {
       clearTimeout(entry.current.timer);
@@ -105,7 +105,7 @@ export function useBackClose(onClose: () => void, active = true) {
         if ((history.state as { kpSheet?: number } | null)?.kpSheet === mine.id) history.back();
       }, 0);
     };
-  }, [active]);
+  }, [active, escape]);
 }
 
 export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {

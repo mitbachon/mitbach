@@ -4,7 +4,7 @@ import { computeLayout, fitText, fmt, WALL_NAMES, type Layout, type WallLayout }
 import type { Project } from './types';
 
 const COUNTER_NAMES = { quartz: 'קוורץ לבן עם עורקים', marble: 'שיש', black: 'שחור', wood: 'עץ', photo: 'מתמונה שלך' } as const;
-const SPLASH_NAMES = { counter: 'כמו המשטח', subway: 'אריחי מטרו לבנים', zellige: 'אריחי זליז׳', paint: 'צבע קיר', photo: 'מתמונה שלך' } as const;
+const SPLASH_NAMES = { counter: 'כמו המשטח', square: 'קרמיקה מרובעת לבנה', sand: 'קרמיקה מרובעת בז׳', subway: 'אריחי מטרו (שורות)', zellige: 'אריחי זליז׳', paint: 'צבע קיר', photo: 'מתמונה שלך' } as const;
 const FLOOR_NAMES = { tile: 'אריחי פורצלן בהירים', oak: 'פרקט אלון', concrete: 'בטון מוחלק', photo: 'מתמונה שלך' } as const;
 const HANDLE_NAMES = { bar: 'ידית מוט', profile: 'ידית פרופיל', none: 'בלי ידיות (פתיחה בלחיצה)' } as const;
 export { COUNTER_NAMES, SPLASH_NAMES, FLOOR_NAMES, HANDLE_NAMES };
