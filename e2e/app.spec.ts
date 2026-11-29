@@ -39,13 +39,12 @@ test('opens the sample kitchen, edits a cabinet and stays error-free', async ({ 
   // the + button adds 1 cm
   await pop.getByRole('button', { name: 'הוספה: רוחב' }).click();
   await expect(items.first()).toContainText('63');
-  await page.getByRole('button', { name: 'ביטול', exact: true }).click();
-
-  // undo the width change and the type change
-  await page.getByRole('button', { name: 'ביטול', exact: true }).click();
-  await expect(items.first()).toContainText('60');
-  await page.getByRole('button', { name: 'ביטול', exact: true }).click();
+  // undo everything (quick edits may be merged into one step, so count is not fixed)
+  const undo = page.getByRole('button', { name: 'ביטול', exact: true });
+  for (let i = 0; i < 5 && (await undo.isEnabled()); i++) await undo.click();
+  await expect(undo).toBeDisabled();
   await expect(items.first()).toContainText('3 מגירות');
+  await expect(items.first()).toContainText('60');
   await expect(page.locator('.fit-t').first()).toHaveText('מתאים בדיוק');
 
   // tap in the 3D view, switch views and finishes
