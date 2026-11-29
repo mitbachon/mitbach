@@ -454,3 +454,14 @@ table.cut { border-collapse: collapse; width: 100%; font-size: 14px; background:
 .chipbtn.on { background: var(--storm); color: #fff; border-color: var(--storm); }
 .tile-sw.photo { background: color-mix(in srgb, var(--storm) 10%, var(--panel)) center / cover; display: grid; place-items: center; color: var(--storm); }
 .photo-ctl { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.ai-steps { margin: 0; padding-inline-start: 22px; display: grid; gap: 18px; }
+.ai-steps > li::marker { font-weight: 700; color: var(--storm); }
+.ai-steps h3 { margin-bottom: 4px; }
+.ai-img { display: block; max-width: 240px; max-height: 240px; margin-top: 8px; border-radius: 10px; border: 1px solid var(--line); }
+.ai-answer { min-height: 120px; }
+.ai-preview { display: grid; gap: 6px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ok) 8%, var(--panel)); border: 1px solid var(--line); }
+.ai-preview ul { margin: 0; padding-inline-start: 18px; }
+.ai-preview .btn { justify-self: start; }
+.ai-btns { display: grid; gap: 8px; }
+.ok-t { color: var(--ok); font-weight: 700; }
+.warn-t { color: var(--warn); font-weight: 700; margin: 6px 0 0; }

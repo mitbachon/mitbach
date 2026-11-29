@@ -4,6 +4,7 @@ import { camTo, deleteCabinet, redo, select, setUi, undo, useApp, type Panel, ty
 import { shareProject } from './lib/shareProject';
 import { CabinetPopover, CabinetsPanel, useLayout } from './ui/CabinetEditor';
 import { ExportPanel, PrintRoot } from './ui/ExportPanel';
+import { AiImportSheet } from './ui/AiImport';
 import { Icon, type IconName } from './ui/icons';
 import { DimsPanel, FinishPanel, RoomPanel } from './ui/Panels';
 import { ProjectsSheet } from './ui/Projects';
@@ -196,6 +197,7 @@ export default function App() {
       {projects && <ProjectsSheet onClose={() => setProjects(false)} />}
       <Toast />
       <PrintRoot />
+      <AiImportSheet />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { addProject, deleteProject, duplicateProject, newProject, openProject, r
 import { Sheet } from './controls';
 import { Icon } from './icons';
 import { cleanPhotos } from './ExportPanel';
+import { AiImportButtons } from './AiImport';
 
 const dateFmt = new Intl.DateTimeFormat('he-IL', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -53,6 +54,8 @@ export function ProjectsSheet({ onClose }: { onClose: () => void }) {
             <button type="button" className="btn" onClick={() => { void newProject('L', true); onClose(); }}>L עם אי</button>
           </div>
         )}
+        <h4>או מתמונה</h4>
+        <div onClickCapture={() => onClose()}><AiImportButtons /></div>
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ''; }} />
         <p className="mute small">הכול נשמר אוטומטית בדפדפן הזה. כדי להעביר למכשיר אחר: ״ייצוא״ ← קובץ פרויקט או קישור לשיתוף.</p>
       </section>

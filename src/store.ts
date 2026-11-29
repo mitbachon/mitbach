@@ -35,6 +35,7 @@ interface State {
   photos: Photos;
   projects: ProjectMeta[];
   toast: { text: string; n: number } | null;
+  aiImport: 'sketch' | 'room' | null;
 }
 
 export const useApp = create<State>(() => ({
@@ -58,6 +59,7 @@ export const useApp = create<State>(() => ({
   photos: {},
   projects: [],
   toast: null,
+  aiImport: null,
 }));
 
 const S = () => useApp.getState();
@@ -121,7 +123,7 @@ export function select(sel: Selection | null) {
   setS(sel ? { sel, editWall: sel.wall } : { sel: null });
 }
 
-export function setUi(patch: Partial<Pick<State, 'view' | 'elevWall' | 'panel' | 'editWall' | 'night' | 'showDims' | 'showSketch' | 'pathTrace'>>) {
+export function setUi(patch: Partial<Pick<State, 'view' | 'elevWall' | 'panel' | 'editWall' | 'night' | 'showDims' | 'showSketch' | 'pathTrace' | 'aiImport'>>) {
   setS(patch);
   if (patch.showDims !== undefined) storage.setPref('dims', patch.showDims);
 }

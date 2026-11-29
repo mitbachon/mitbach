@@ -8,6 +8,7 @@ import { NumberField, Segmented, Swatches } from './controls';
 import { useLayout } from './CabinetEditor';
 import { Icon } from './icons';
 import { IslandCard } from './IslandCard';
+import { AiImportButtons } from './AiImport';
 
 function ShapeIcon({ shape, island }: { shape: Shape; island?: boolean }) {
   const paths: Record<Shape, string> = {
@@ -39,6 +40,10 @@ export function RoomPanel() {
   };
   return (
     <div className="panel-body">
+      <section className="card">
+        <h3>יצירת מטבח מתמונה</h3>
+        <AiImportButtons />
+      </section>
       <section className="card">
         <h3>צורת המטבח</h3>
         <div className="shapes" role="radiogroup" aria-label="צורת המטבח">
