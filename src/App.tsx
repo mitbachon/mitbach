@@ -148,6 +148,7 @@ function Toast() {
 export default function App() {
   const panel = useApp((s) => s.panel);
   const pt = useApp((s) => s.pathTrace);
+  const ready = useApp((s) => s.ready);
   const [projects, setProjects] = useState(false);
 
   useEffect(() => {
@@ -183,11 +184,12 @@ export default function App() {
             ))}
           </nav>
           <div className="panel-scroll">
-            {panel === 'cabinets' && <CabinetsPanel />}
-            {panel === 'room' && <RoomPanel />}
-            {panel === 'dims' && <DimsPanel />}
-            {panel === 'finish' && <FinishPanel />}
-            {panel === 'export' && <ExportPanel />}
+            {!ready && <div className="panel-body mute">טוען את הפרויקט…</div>}
+            {ready && panel === 'cabinets' && <CabinetsPanel />}
+            {ready && panel === 'room' && <RoomPanel />}
+            {ready && panel === 'dims' && <DimsPanel />}
+            {ready && panel === 'finish' && <FinishPanel />}
+            {ready && panel === 'export' && <ExportPanel />}
           </div>
         </aside>
       </main>
