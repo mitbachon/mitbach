@@ -345,7 +345,7 @@ button:disabled { cursor: default; opacity: .4; }
 .view2d { padding: 60px 0 12px; min-height: 100%; display: grid; align-content: start; gap: 8px; }
 .view2d-bar { padding: 0 12px; }
 .view2d-note { padding: 0 14px; margin: 0; }
-.drw-scroll { overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
+.drw-scroll { direction: ltr; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
 .drw-wrap { padding: 0 8px; }
 .view2d:has(.drw-fit) { height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
 .drw-fit { min-height: 0; display: grid; }
