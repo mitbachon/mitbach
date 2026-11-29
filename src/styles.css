@@ -340,3 +340,54 @@ button:disabled { cursor: default; opacity: .4; }
 .pop-a .icon-btn { min-width: 40px; }
 .pop .nf.compact input { width: 52px; }
 @media (max-width: 899px) { .pop-h .fit-t { display: none; } .pop { padding: 4px 8px 8px; } .pop-f { gap: 4px 8px; } }
+
+/* ------------------------------------------------------------ technical drawings */
+.view2d { padding: 60px 0 12px; min-height: 100%; display: grid; align-content: start; gap: 8px; }
+.view2d-bar { padding: 0 12px; }
+.view2d-note { padding: 0 14px; margin: 0; }
+.drw-scroll { overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
+.drw-wrap { padding: 0 8px; }
+.view2d:has(.drw-fit) { height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
+.drw-fit { min-height: 0; display: grid; }
+.drw-wrap.plan { min-height: 0; display: grid; }
+.drw.plan { height: 100%; max-height: 100%; }
+.drw { display: block; width: 100%; height: auto; direction: ltr; font-family: Assistant, sans-serif; }
+.drw .paper { fill: #fff; }
+.drw .wallbg { fill: #f6f5f2; }
+.drw .ceil { stroke: #8b9196; stroke-dasharray: 8 6; stroke-width: 1; }
+.drw .floor { stroke: #2b3035; stroke-width: 2.2; }
+.drw .opening rect { fill: #e3eef3; stroke: #2b3035; stroke-width: 1.4; }
+.drw .opening.door rect { fill: #fff; stroke-dasharray: 6 4; }
+.drw .opening line { stroke: #2b3035; stroke-width: 1; }
+.drw .splash { fill: #eeedea; }
+.drw .cornerz { fill: url(#none); fill: #ece9e4; stroke: #9aa1a7; stroke-dasharray: 3 3; stroke-width: .8; }
+.drw .filler { fill: #e9c48c; stroke: #2b3035; stroke-width: .8; }
+.drw .dim { stroke: #3a4b5c; stroke-width: .9; }
+.drw .dim.tk { stroke-width: 1.4; }
+.drw .dimt { fill: #1f3a56; font-weight: 700; text-anchor: middle; }
+.drw .dimt.abs { fill: #5d656c; font-weight: 600; }
+.drw .dimt.small { font-weight: 600; fill: #5d656c; }
+.drw .total .dimt { fill: #a3701f; }
+.drw .total .dim { stroke: #a3701f; }
+.drw .sinkc .dimt { fill: #2f7044; }
+.drw .sinkc .dim { stroke: #2f7044; }
+.drw .cl { stroke: #2f7044; stroke-width: .8; stroke-dasharray: 6 3 2 3; }
+.drw .pickable { cursor: pointer; }
+.drw .pickable:hover .fr { fill: color-mix(in srgb, var(--amber) 20%, #fff); }
+/* plan */
+.plan .pwall { fill: #3a4046; }
+.plan .pwin rect { fill: #e3eef3; stroke: #3a4046; stroke-width: 1; }
+.plan .pwin line { stroke: #3a4046; stroke-width: 1; }
+.plan .pdoor path { fill: none; stroke: #3a4046; stroke-width: 1; stroke-dasharray: 4 3; }
+.plan .pct { fill: #f0eeea; stroke: #2b3035; stroke-width: 1.2; }
+.plan .pu rect { fill: var(--df); stroke: #2b3035; stroke-width: 1; }
+.plan .pu.tall rect { fill: color-mix(in srgb, var(--df) 70%, #9aa1a7); }
+.plan .pu path { stroke: #2b3035; stroke-width: .8; }
+.plan .pu.sel rect { fill: color-mix(in srgb, var(--amber) 45%, #fff); }
+.plan .pfill { fill: #e9c48c; stroke: #2b3035; stroke-width: .8; }
+.plan .pup { fill: none; stroke: #58626a; stroke-width: 1.1; stroke-dasharray: 6 4; }
+.plan .pup.sel { stroke: var(--amber-d); stroke-width: 2; }
+.plan .psink { fill: #fff; stroke: #2b3035; stroke-width: 1; }
+.plan .phob { fill: none; stroke: #2b3035; stroke-width: 1.1; }
+.plan .pnum { fill: #2b3035; font-weight: 700; text-anchor: middle; }
+.plan .pwname { fill: #58626a; font-weight: 700; text-anchor: middle; font-family: "Frank Ruhl Libre", Georgia, serif; }
