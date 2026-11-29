@@ -1,0 +1,96 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Collect real errors; ignore GPU driver chatter from the software renderer used in CI. */
+function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !/GPU stall|GL Driver|WebGL|swiftshader/i.test(m.text())) errors.push('console: ' + m.text());
+  });
+  return errors;
+}
+
+test('opens the sample kitchen, edits a cabinet and stays error-free', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+
+  // sample project from the sketch is loaded and fits its walls
+  await expect(page.getByRole('button', { name: /המטבח שלי/ })).toBeVisible();
+  const items = page.locator('.clist').first().locator('.ci');
+  await expect(items).toHaveCount(4);
+  await expect(page.locator('.fit-t').first()).toHaveText('מתאים בדיוק');
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
+
+  // select the first cabinet from the list → popover in the 3D view
+  await items.first().locator('.ci-main').click();
+  const pop = page.getByRole('dialog', { name: 'עריכת ארון' });
+  await expect(pop).toBeVisible();
+
+  // change its type
+  await pop.getByRole('button', { name: '2 מגירות' }).click();
+  await expect(items.first()).toContainText('2 מגירות');
+
+  // make it 2 cm wider → the wall now overflows
+  const width = pop.getByLabel('רוחב', { exact: true });
+  await width.fill('62');
+  await width.press('Enter');
+  await expect(items.first()).toContainText('62');
+  await expect(page.locator('.fit-t.bad').first()).toContainText('חורג ב־2');
+  // the + button adds 1 cm
+  await pop.getByRole('button', { name: 'הוספה: רוחב' }).click();
+  await expect(items.first()).toContainText('63');
+  await page.getByRole('button', { name: 'ביטול', exact: true }).click();
+
+  // undo the width change and the type change
+  await page.getByRole('button', { name: 'ביטול', exact: true }).click();
+  await expect(items.first()).toContainText('60');
+  await page.getByRole('button', { name: 'ביטול', exact: true }).click();
+  await expect(items.first()).toContainText('3 מגירות');
+  await expect(page.locator('.fit-t').first()).toHaveText('מתאים בדיוק');
+
+  // tap in the 3D view, switch views and finishes
+  await pop.getByRole('button', { name: 'סגירה' }).click();
+  const box = await page.locator('canvas').boundingBox();
+  if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.6);
+  await page.getByRole('tab', { name: /חזיתות/ }).click();
+  await expect(page.getByRole('img', { name: /חזית קיר A/ })).toBeVisible();
+  await page.getByRole('tab', { name: /מבט על/ }).click();
+  await expect(page.getByRole('img', { name: /תוכנית/ })).toBeVisible();
+  await page.getByRole('tab', { name: /תלת־ממד/ }).click();
+  await page.getByRole('tab', { name: /גימורים/ }).click();
+  await page.getByRole('radio', { name: 'ירוק מרווה' }).click();
+  await page.getByRole('radio', { name: 'מבריק' }).click();
+  await page.waitForTimeout(1000);
+
+  expect(errors).toEqual([]);
+});
+
+test.describe('sharing', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('share link opens the same layout as a new project', async ({ page, context }) => {
+    const errors = watchErrors(page);
+    // use the copy-link path (the native share sheet cannot be driven in a headless browser)
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); });
+    await page.goto('/');
+    const first = page.locator('.clist').first().locator('.ci').first();
+    await expect(first).toBeVisible();
+    // change something so we can recognise it on the other side
+    await first.locator('.ci-main').click();
+    await page.getByRole('dialog', { name: 'עריכת ארון' }).getByRole('button', { name: '4 מגירות' }).click();
+    await expect(first).toContainText('4 מגירות');
+
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await page.getByRole('button', { name: 'שיתוף בקישור' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), { timeout: 10_000 }).toContain('#p=');
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+
+    const other = await context.newPage();
+    const errors2 = watchErrors(other);
+    await other.goto(link);
+    await expect(other.getByRole('button', { name: /\(מקישור\)/ })).toBeVisible();
+    await expect(other.locator('.clist').first().locator('.ci').first()).toContainText('4 מגירות');
+    expect(new URL(other.url()).hash).toBe('');
+    expect([...errors, ...errors2]).toEqual([]);
+  });
+});

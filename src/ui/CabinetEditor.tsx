@@ -197,7 +197,7 @@ export function CabinetPopover() {
       </div>
       <TypeGrid row={sel.row} current={cab.type} project={project} compact onPick={(t) => updateCabinet(sel, { type: t })} />
       <div className="pop-f">
-        <NumberField compact label="רוחב" value={cab.w} min={10} max={400} step={0.5} onChange={(v) => updateCabinet(sel, { w: v }, 'w' + cab.id)} />
+        <NumberField compact label="רוחב" value={cab.w} min={10} max={400} step={1} onChange={(v) => updateCabinet(sel, { w: v }, 'w' + cab.id)} />
         {hasH && (
           <NumberField compact label="גובה" value={curH} min={def.group === 'tall' ? 120 : 15} max={def.group === 'tall' ? Math.max(project.room.ceiling, 240) : 150} step={1}
             onChange={(v) => updateCabinet(sel, { h: v === defH ? undefined : v }, 'h' + cab.id)} />
