@@ -46,11 +46,22 @@ function Header({ onProjects }: { onProjects: () => void }) {
         <span className="brand-t"><small>מתכנן המטבח</small><b>{name}</b></span>
         <Icon name="edit" size={16} />
       </button>
+      <SaveBadge />
       <span className="grow" />
       <button type="button" className="icon-btn on-dark" onClick={undo} disabled={!canUndo} aria-label="ביטול" title="ביטול (Ctrl+Z)"><Icon name="undo" /></button>
       <button type="button" className="icon-btn on-dark" onClick={redo} disabled={!canRedo} aria-label="ביצוע מחדש" title="ביצוע מחדש (Ctrl+Y)"><Icon name="redo" /></button>
       <button type="button" className="icon-btn on-dark" onClick={() => void shareProject()} aria-label="שיתוף בקישור" title="שיתוף בקישור"><Icon name="share" /></button>
     </header>
+  );
+}
+
+/** small "saved" status, so it is always clear the work is kept */
+function SaveBadge() {
+  const st = useApp((s) => s.saveStatus);
+  return (
+    <span className={'save-badge ' + st} role="status" aria-live="polite">
+      {st === 'saved' ? <><Icon name="check" size={14} /> נשמר</> : st === 'saving' ? 'שומר…' : 'לא נשמר!'}
+    </span>
   );
 }
 

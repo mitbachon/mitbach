@@ -543,3 +543,10 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
 .pad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px; direction: ltr; }
 .pad-c { display: grid; place-items: center; font-size: 11px; color: var(--mute); text-align: center; }
 .turns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.save-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: #b9c7bd; white-space: nowrap; padding: 0 4px; }
+.save-badge.saving { color: #c4ccd2; }
+.save-badge.error { color: #ffb4a0; }
+.ver-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 300px; overflow: auto; }
+.ver-list li { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 4px 4px 4px 12px; padding-inline-start: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.trash-link { border: 0; background: none; color: var(--mute); text-decoration: underline; min-height: 44px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 420px) { .save-badge { font-size: 0; gap: 0; } .save-badge .ic { width: 16px; height: 16px; } .save-badge.error { font-size: 12px; } }

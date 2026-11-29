@@ -7,7 +7,7 @@ import { readShareHash } from './model/share';
 import type { Cabinet, CabType, Opening, Project, Row, Selection, Shape, TextureSlot, WallId } from './model/types';
 
 export type Photos = Partial<Record<TextureSlot, string>>;
-import { storage, type ProjectMeta } from './lib/storage';
+import { saveHealth, storage, type Backup, type ProjectMeta, type TrashItem } from './lib/storage';
 
 export type View = '3d' | 'plan' | 'elev';
 export type Panel = 'cabinets' | 'room' | 'dims' | 'finish' | 'export';
@@ -49,6 +49,9 @@ interface State {
   dragging: boolean;
   /** a new version of the site is waiting: calling this reloads into it */
   updateReady: (() => void) | null;
+  /** 'error' = the last save did not reach storage */
+  saveStatus: 'saved' | 'saving' | 'error';
+  trash: TrashItem[];
 }
 
 const rememberScreen = (screen: 'home' | 'editor') => storage.setPref('screen', screen);
@@ -82,6 +85,8 @@ export const useApp = create<State>(() => ({
   thumbs: {},
   dragging: false,
   updateReady: null,
+  saveStatus: 'saved',
+  trash: [],
 }));
 
 const S = () => useApp.getState();
@@ -323,21 +328,49 @@ async function writeIndexEntry(p: Project) {
   await storage.setIndex(projects);
 }
 
+let lastBackupAt = 0;
+const BACKUP_EVERY = 3 * 60 * 1000;
+const BACKUP_KEEP = 20;
+
 export async function flushSave() {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   const p = S().project;
-  if (p === lastSaved) return;
+  if (p === lastSaved) { if (S().saveStatus === 'saving') setS({ saveStatus: 'saved' }); return; }
   lastSaved = p;
   await storage.saveProject(p);
   await writeIndexEntry(p);
+  // a restore point every few minutes of work
+  if (Date.now() - lastBackupAt > BACKUP_EVERY) {
+    lastBackupAt = Date.now();
+    const list = await storage.backups(p.id);
+    list.unshift({ at: Date.now(), project: structuredClone(p) });
+    await storage.saveBackups(p.id, list.slice(0, BACKUP_KEEP));
+  }
+  const ok = saveHealth.ok;
+  if (!ok && S().saveStatus !== 'error') toast('השמירה בדפדפן נכשלה (אולי הזיכרון מלא). כדאי לשמור קובץ: ייצוא ← שמירה לקובץ.');
+  setS({ saveStatus: ok ? 'saved' : 'error' });
+}
+
+export async function listBackups(): Promise<Backup[]> {
+  return storage.backups(S().project.id);
+}
+
+/** bring back an earlier version (undo can still return to the current one) */
+export function restoreBackup(b: Backup) {
+  const cur = S().project;
+  update((p) => { Object.assign(p, structuredClone(b.project), { id: cur.id, name: cur.name }); });
+  select(null);
+  toast('הגרסה הקודמת שוחזרה', true);
 }
 
 function scheduleSave() {
   if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { void flushSave(); }, 500);
+  if (S().saveStatus !== 'saving') setS({ saveStatus: 'saving' });
+  saveTimer = setTimeout(() => { void flushSave(); }, 600);
 }
 
 async function load(p: Project, sketch: string | null | undefined, photos: Photos = {}) {
+  lastBackupAt = 0;
   scheduleThumb();
   setS({ project: p, past: [], future: [], sel: null, sketch: sketch ?? null, photos, editWall: 'A', elevWall: 'A', showSketch: false, pathTrace: false, cam: { name: 'hero', n: S().cam.n + 1 }, screen: 'editor' });
   lastSaved = null;
@@ -406,17 +439,42 @@ export async function renameStored(id: string, name: string) {
   await storage.setIndex(projects);
 }
 
+const TRASH_DAYS = 30;
+
+/** deleting moves a kitchen to the trash; it can be restored for 30 days */
 export async function deleteProject(id: string) {
-  await storage.deleteProject(id);
+  const meta = S().projects.find((m) => m.id === id);
+  if (S().project.id === id) await flushSave();
   const projects = S().projects.filter((m) => m.id !== id);
-  const thumbs = { ...S().thumbs };
-  delete thumbs[id];
-  setS({ projects, thumbs });
+  const trash = meta ? [{ meta, deletedAt: Date.now() }, ...S().trash.filter((t) => t.meta.id !== id)] : S().trash;
+  setS({ projects, trash });
   await storage.setIndex(projects);
+  await storage.setTrash(trash);
   if (S().project.id === id) {
     lastSaved = S().project; // don't resurrect it
     setS({ screen: 'home' });
   }
+  toast('המטבח הועבר לסל המחזור');
+}
+
+export async function restoreFromTrash(id: string) {
+  const item = S().trash.find((t) => t.meta.id === id);
+  if (!item) return;
+  const trash = S().trash.filter((t) => t.meta.id !== id);
+  const projects = [{ ...item.meta }, ...S().projects];
+  setS({ trash, projects });
+  await storage.setTrash(trash);
+  await storage.setIndex(projects);
+  toast('המטבח שוחזר');
+}
+
+export async function deleteForever(id: string) {
+  await storage.deleteProject(id);
+  const trash = S().trash.filter((t) => t.meta.id !== id);
+  const thumbs = { ...S().thumbs };
+  delete thumbs[id];
+  setS({ trash, thumbs });
+  await storage.setTrash(trash);
 }
 
 /** back to the project cards; keeps a small picture of the kitchen for its card */
@@ -488,7 +546,13 @@ async function sampleSketch(): Promise<string | null> {
 
 export async function init() {
   const projects = (await storage.index()) ?? [];
-  setS({ projects });
+  // empty the trash of kitchens deleted more than 30 days ago
+  let trash = await storage.trash();
+  const old = trash.filter((t) => Date.now() - t.deletedAt > TRASH_DAYS * 864e5);
+  for (const t of old) await storage.deleteProject(t.meta.id);
+  if (old.length) { trash = trash.filter((t) => !old.includes(t)); await storage.setTrash(trash); }
+  setS({ projects, trash });
+  void storage.persist();
   const shared = readShareHash();
   if (shared) {
     history.replaceState(null, '', location.pathname + location.search);

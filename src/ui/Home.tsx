@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { SHAPE_NAMES } from '../model/defaults';
 import { normalizeProject } from '../model/normalize';
 import type { Shape } from '../model/types';
-import { addProject, deleteProject, duplicateStored, newProject, openProject, renameStored, setUi, toast, useApp } from '../store';
+import { addProject, deleteForever, deleteProject, duplicateStored, newProject, openProject, renameStored, restoreFromTrash, setUi, toast, useApp } from '../store';
 import { cleanPhotos } from './ExportPanel';
 import { Segmented, Sheet } from './controls';
 import { Icon } from './icons';
@@ -31,6 +31,29 @@ function NewProjectSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
+function TrashSheet({ onClose }: { onClose: () => void }) {
+  const trash = useApp((s) => s.trash);
+  const fmt = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short' });
+  return (
+    <Sheet title="סל המחזור" onClose={onClose}>
+      <p className="mute small">מטבחים שנמחקו נשמרים כאן 30 יום, ואז נמחקים לגמרי.</p>
+      {trash.length === 0 ? <p className="mute">הסל ריק.</p> : (
+        <ul className="ver-list">
+          {trash.map((t) => (
+            <li key={t.meta.id}>
+              <span><b>{t.meta.name}</b> <span className="mute small">· נמחק ב־{fmt.format(t.deletedAt)}</span></span>
+              <span className="btns" style={{ marginTop: 0 }}>
+                <button type="button" className="btn sm pri" onClick={() => void restoreFromTrash(t.meta.id)}>שחזור</button>
+                <button type="button" className="btn sm danger" onClick={() => void deleteForever(t.meta.id)}>מחיקה סופית</button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Sheet>
+  );
+}
+
 function ProjectMenu({ id, name, onClose }: { id: string; name: string; onClose: () => void }) {
   const [value, setValue] = useState(name);
   const [confirm, setConfirm] = useState(false);
@@ -46,7 +69,7 @@ function ProjectMenu({ id, name, onClose }: { id: string; name: string; onClose:
       <div className="btns">
         <button type="button" className="btn" onClick={() => { void duplicateStored(id); onClose(); }}><Icon name="copy" size={20} /> שכפול</button>
         {confirm
-          ? <button type="button" className="btn danger" onClick={() => { void deleteProject(id); onClose(); }}><Icon name="trash" size={20} /> כן, למחוק לצמיתות</button>
+          ? <button type="button" className="btn danger" onClick={() => { void deleteProject(id); onClose(); }}><Icon name="trash" size={20} /> כן, להעביר לסל המחזור</button>
           : <button type="button" className="btn danger" onClick={() => setConfirm(true)}><Icon name="trash" size={20} /> מחיקה</button>}
       </div>
     </Sheet>
@@ -59,6 +82,8 @@ export function Home() {
   const thumbs = useApp((s) => s.thumbs);
   const [creating, setCreating] = useState(false);
   const [menu, setMenu] = useState<{ id: string; name: string } | null>(null);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const trashCount = useApp((s) => s.trash.length);
   const file = useRef<HTMLInputElement>(null);
   const importFile = async (f: File | undefined) => {
     if (!f) return;
@@ -96,12 +121,14 @@ export function Home() {
         </div>
         <div className="home-foot">
           <button type="button" className="btn" onClick={() => file.current?.click()}><Icon name="upload" size={20} /> פתיחת קובץ פרויקט</button>
+          {trashCount > 0 && <button type="button" className="trash-link" onClick={() => setTrashOpen(true)}><Icon name="trash" size={18} /> סל המחזור ({trashCount})</button>}
           <a className="linkish" href="./v1/">הגרסה הקודמת של האתר</a>
         </div>
         <p className="mute small">הכול נשמר אוטומטית בדפדפן הזה, בלי הרשמה. כדי להעביר מטבח למכשיר אחר: בתוך הפרויקט ← ״ייצוא״ ← קישור או קובץ.</p>
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       {creating && <NewProjectSheet onClose={() => setCreating(false)} />}
+      {trashOpen && <TrashSheet onClose={() => setTrashOpen(false)} />}
       {menu && <ProjectMenu id={menu.id} name={menu.name} onClose={() => setMenu(null)} />}
     </main>
   );
