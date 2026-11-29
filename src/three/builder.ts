@@ -22,7 +22,14 @@ export interface PickInfo {
   rotY: number;
 }
 
-export interface LedRun { center: THREE.Vector3; length: number; rotY: number }
+export interface LedRun { center: THREE.Vector3; length: number; rotY: number; wall?: WallId; u0?: number; u1?: number; h?: number }
+
+/**
+ * The scene always has exactly this many LED lights and ceiling spots. Changing the number of
+ * lights makes three.js recompile every shader, which froze phones for seconds on each edit.
+ */
+export const LED_POOL = 3;
+export const SPOT_POOL = 6;
 
 export interface BuildResult {
   geos: Map<MatKey, THREE.BufferGeometry>;
@@ -49,6 +56,8 @@ class Ctx {
   /** per-unit overrides: front colour and handle colour (hex) */
   tint: string | null = null;
   handleTint: string | null = null;
+  /** wall currently being built (for grouping LED lights) */
+  wallKey: WallId | undefined;
   f!: Frame;
   rot = 0;
   private q = new THREE.Quaternion();
@@ -462,7 +471,7 @@ function upperUnit(c: Ctx, pu: PlacedUnit, leds: LedRun[]) {
   }
   // under-cabinet LED strip
   c.box(u0 + 2, u1 - 2, ud - 6, ud - 4, h0 - 0.6, h0, 'led');
-  leds.push({ center: c.w((u0 + u1) / 2, ud - 5, h0 - 0.8), length: (u1 - u0 - 4) * CM, rotY: c.rot });
+  leds.push({ center: c.w((u0 + u1) / 2, ud - 5, h0 - 0.8), length: (u1 - u0 - 4) * CM, rotY: c.rot, wall: c.wallKey, u0: u0 + 2, u1: u1 - 2, h: h0 - 0.8 });
 }
 
 // ------------------------------------------------------------------ room
@@ -760,6 +769,7 @@ export function buildKitchen(p: Project): BuildResult {
 
   for (const wl of layout.walls) {
     c.setFrame(wl.frame);
+    c.wallKey = wl.id;
     const L = wl.wall.length;
     const sinks: { a: number; b: number }[] = [];
     const f = p.finish;
@@ -817,6 +827,19 @@ export function buildKitchen(p: Project): BuildResult {
     wallViews.push({ id: wl.id, center: c.w(L / 2, 0, 0), normal: n, length: L * CM, island: wl.island });
   }
 
+  // one LED light per wall, spanning all its strips (fixed light count, see LED_POOL)
+  const merged: LedRun[] = [];
+  for (const wl of layout.walls) {
+    const runs = leds.filter((l) => l.wall === wl.id);
+    if (!runs.length) continue;
+    c.setFrame(wl.frame);
+    const u0 = Math.min(...runs.map((r) => r.u0!)), u1 = Math.max(...runs.map((r) => r.u1!));
+    const h = runs.reduce((s2, r) => s2 + r.h!, 0) / runs.length;
+    merged.push({ center: c.w((u0 + u1) / 2, d.upperDepth - 5, h), length: (u1 - u0) * CM, rotY: c.rot, wall: wl.id });
+  }
+  leds.length = 0;
+  leds.push(...merged.slice(0, LED_POOL));
+
   if (p.finish.decor) decor(c, layout, p);
 
   // floor, ceiling and downlights
@@ -854,7 +877,7 @@ export function buildKitchen(p: Project): BuildResult {
       downlights.push(pos);
     }
   }
-  downlights.splice(8);
+  downlights.splice(SPOT_POOL);
   for (const pos of downlights) {
     const g = new THREE.CircleGeometry(0.045, 24);
     g.rotateX(Math.PI / 2);

@@ -6,6 +6,7 @@ import { CabinetPopover, CabinetsPanel, useLayout } from './ui/CabinetEditor';
 import { ExportPanel, PrintRoot } from './ui/ExportPanel';
 import { AiImportSheet } from './ui/AiImport';
 import { Welcome } from './ui/Welcome';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import { Icon, type IconName } from './ui/icons';
 import { DimsPanel, FinishPanel, RoomPanel } from './ui/Panels';
 import { RenameSheet } from './ui/Projects';
@@ -89,7 +90,7 @@ function Stage() {
   return (
     <section className={sel ? 'stage editing' : 'stage'} aria-label="תצוגה" onPointerDown={() => hint && setTimeout(() => setHint(false), 2500)}>
       <div className="stage-3d" aria-hidden={view !== '3d'} style={{ visibility: view === '3d' ? 'visible' : 'hidden' }}>
-        {ready ? <Suspense fallback={<div className="loading">טוען את המטבח…</div>}><Viewer3D /></Suspense> : <div className="loading">טוען את המטבח…</div>}
+        {ready ? <ErrorBoundary label="התצוגה"><Suspense fallback={<div className="loading">טוען את המטבח…</div>}><Viewer3D /></Suspense></ErrorBoundary> : <div className="loading">טוען את המטבח…</div>}
       </div>
       {view !== '3d' && (
         <div className="stage-2d">
@@ -238,14 +239,14 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <div className="panel-scroll">
+          <div className="panel-scroll"><ErrorBoundary label="הלוח">
             {!ready && <div className="panel-body mute">טוען את הפרויקט…</div>}
             {ready && panel === 'cabinets' && <CabinetsPanel />}
             {ready && panel === 'room' && <RoomPanel />}
             {ready && panel === 'dims' && <DimsPanel />}
             {ready && panel === 'finish' && <FinishPanel />}
             {ready && panel === 'export' && <ExportPanel />}
-          </div>
+          </ErrorBoundary></div>
         </aside>
       </main>}
       {projects && <RenameSheet onClose={() => setProjects(false)} />}

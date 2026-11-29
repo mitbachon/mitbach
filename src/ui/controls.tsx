@@ -72,38 +72,49 @@ export function Swatches({ items, value, onChange, label, custom }: {
  * Close on Escape and on the phone's Back button (Android): opening pushes a history entry,
  * Back pops it and closes, closing any other way removes it again.
  */
+/**
+ * Open windows (sheets, the cabinet editor) close with Escape and with the phone's Back button.
+ * All open windows share ONE browser-history entry: it is added when the first window opens and
+ * removed when the last one closes, so Back never "does nothing" and never leaves the site by mistake.
+ */
+const backStack: { id: number; close: () => void }[] = [];
+let ownEntry = false;
+let ignorePops = 0;
+let removeTimer: ReturnType<typeof setTimeout> | null = null;
+if (typeof window !== 'undefined') {
+  addEventListener('popstate', () => {
+    if (ignorePops > 0) { ignorePops--; return; }
+    if (!ownEntry) return;
+    ownEntry = false;
+    const top = backStack[backStack.length - 1];
+    top?.close();
+    // other windows still open: keep one entry for them
+    queueMicrotask(() => { if (backStack.length && !ownEntry) { history.pushState({ kpBack: 1 }, ''); ownEntry = true; } });
+  });
+}
+
 export function useBackClose(onClose: () => void, active = true, escape = true) {
   const ref = useRef(onClose);
   ref.current = onClose;
-  // the history entry survives a quick unmount/remount (React StrictMode, re-renders)
-  const entry = useRef<{ id: number; timer: ReturnType<typeof setTimeout> | null } | null>(null);
   useEffect(() => {
     if (!active) return;
-    const k = (e: KeyboardEvent) => { if (escape && e.key === 'Escape') ref.current(); };
+    const me = { id: Math.random(), close: () => ref.current() };
+    backStack.push(me);
+    if (removeTimer) { clearTimeout(removeTimer); removeTimer = null; }
+    if (!ownEntry) { history.pushState({ kpBack: 1 }, ''); ownEntry = true; }
+    const k = (e: KeyboardEvent) => { if (escape && e.key === 'Escape' && backStack[backStack.length - 1] === me) ref.current(); };
     addEventListener('keydown', k);
-    if (entry.current?.timer) {
-      clearTimeout(entry.current.timer);
-      entry.current.timer = null;
-    } else {
-      entry.current = { id: Math.random(), timer: null };
-      history.pushState({ kpSheet: entry.current.id }, '');
-    }
-    const mine = entry.current;
-    const pop = () => {
-      if ((history.state as { kpSheet?: number } | null)?.kpSheet === mine.id) return;
-      entry.current = null;
-      ref.current();
-    };
-    addEventListener('popstate', pop);
     return () => {
       removeEventListener('keydown', k);
-      removeEventListener('popstate', pop);
-      if (entry.current !== mine) return;
-      // closed from the UI: drop our history entry, unless we are remounted right away
-      mine.timer = setTimeout(() => {
-        if (entry.current === mine) entry.current = null;
-        if ((history.state as { kpSheet?: number } | null)?.kpSheet === mine.id) history.back();
-      }, 0);
+      const i = backStack.indexOf(me);
+      if (i >= 0) backStack.splice(i, 1);
+      // last window closed from the UI: drop our entry (unless another window opens right away)
+      if (!backStack.length && ownEntry && !removeTimer) {
+        removeTimer = setTimeout(() => {
+          removeTimer = null;
+          if (!backStack.length && ownEntry && (history.state as { kpBack?: number } | null)?.kpBack) { ownEntry = false; ignorePops++; history.back(); }
+        }, 0);
+      }
     };
   }, [active, escape]);
 }

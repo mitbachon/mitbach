@@ -10,7 +10,7 @@ import { placeCabinet } from '../model/placement';
 import { computeLayout, framePoint } from '../model/layout';
 import type { Project, Selection } from '../model/types';
 import { storage } from '../lib/storage';
-import { buildKitchen, SHADOW_CASTERS, type BuildResult } from './builder';
+import { buildKitchen, LED_POOL, SHADOW_CASTERS, SPOT_POOL, type BuildResult } from './builder';
 import { Materials, type MatKey } from './materials';
 import { PathTraceDriver } from './pathtrace';
 import { viewer } from './viewerApi';
@@ -79,13 +79,17 @@ function Lights({ res, night }: { res: BuildResult; night: boolean }) {
       <directionalLight ref={sun} intensity={night ? 0 : 3.0} color={0xffeedb} castShadow
         shadow-mapSize={isMobile ? [1024, 1024] : [2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.02} />
       <directionalLight intensity={night ? 0.04 : 0.7} position={[c.x + 2, 3, c.z + 6]} />
-      {res.leds.map((l, i) => (
-        <rectAreaLight key={i} args={[0xffc98f, night ? 14 : 5, l.length, 0.03]} position={l.center} rotation={[-Math.PI / 2, l.rotY, 0, 'YXZ']} />
-      ))}
-      {night && res.downlights.map((p, i) => (
-        <spotLight key={i} position={p} intensity={7} angle={Math.PI / 3.2} penumbra={0.75} decay={2} distance={0} color={0xffe2c2}
-          target-position={[p.x, 0, p.z]} />
-      ))}
+      {/* fixed number of lights: unused ones are switched off, never removed (no shader recompiles) */}
+      {Array.from({ length: LED_POOL }, (_, i) => {
+        const l = res.leds[i];
+        return <rectAreaLight key={i} args={[0xffc98f, 1, 0.1, 0.03]} intensity={l ? (night ? 14 : 5) * Math.max(1, l.length / 1.2) : 0}
+          width={l ? l.length : 0.01} height={0.03} position={l ? l.center : [0, -5, 0]} rotation={[-Math.PI / 2, l ? l.rotY : 0, 0, 'YXZ']} />;
+      })}
+      {night && Array.from({ length: SPOT_POOL }, (_, i) => {
+        const p = res.downlights[i];
+        return <spotLight key={i} position={p ?? [0, -5, 0]} intensity={p ? 7 : 0} angle={Math.PI / 3.2} penumbra={0.75} decay={2} distance={0} color={0xffe2c2}
+          target-position={p ? [p.x, 0, p.z] : [0, -6, 0]} />;
+      })}
     </>
   );
 }
@@ -220,8 +224,10 @@ function Picker({ res }: { res: BuildResult }) {
       g.add(m);
     }
     g.updateMatrixWorld(true);
+    g.userData.dispose = () => { box.dispose(); mat.dispose(); };
     return g;
   }, [res]);
+  useEffect(() => () => (group.userData.dispose as () => void)(), [group]);
   // listeners stay attached while the kitchen rebuilds during a drag
   const groupRef = useRef(group);
   groupRef.current = group;
@@ -547,18 +553,28 @@ function Kitchen() {
 }
 
 export default function Viewer3D() {
+  // a new key remounts the whole 3D view (fresh WebGL context) after a crash
+  const [gen, setGen] = useState(0);
   const [lost, setLost] = useState(false);
   if (!rectInit) { RectAreaLightUniformsLib.init(); rectInit = true; }
+  useEffect(() => {
+    if (!lost) return;
+    // iPhones drop the 3D context when memory runs low; if it does not come back, start a new one
+    const t = setTimeout(() => { setLost(false); setGen((g) => g + 1); }, 1500);
+    return () => clearTimeout(t);
+  }, [lost]);
   return (
     <>
       <Canvas
+        key={gen}
         className="canvas3d"
         frameloop="demand"
         shadows="percentage"
-        dpr={[1, isMobile ? 2 : 2]}
+        dpr={isMobile ? [1, 1.5] : [1, 2]}
         camera={{ fov: 50, near: 0.05, far: 80, position: [2, 1.7, 4] }}
         gl={{ antialias: true, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.15, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: false, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
+          if (import.meta.env.DEV) (globalThis as unknown as { __gl: unknown }).__gl = gl;
           gl.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setLost(true); });
           gl.domElement.addEventListener('webglcontextrestored', () => setLost(false));
         }}
@@ -567,8 +583,23 @@ export default function Viewer3D() {
           touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
           maxPolarAngle={Math.PI * 0.495} minDistance={0.6} maxDistance={14} />
         <Kitchen />
+        <Prewarm />
       </Canvas>
-      {lost && <div className="lost">התצוגה התלת־ממדית אותחלה מחדש. אם המסך ריק, רעננו את הדף.</div>}
+      {lost && <div className="lost">מרענן את התצוגה…</div>}
     </>
   );
+}
+
+/** Compile all shaders ahead of time (in the background where supported), so a tap never waits for it. */
+function Prewarm() {
+  const { gl, scene, camera } = useThree();
+  const project = useApp((s) => s.project);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const r = gl as THREE.WebGLRenderer & { compileAsync?: (s: THREE.Object3D, c: THREE.Camera) => Promise<unknown> };
+      void r.compileAsync?.(scene, camera).catch(() => {});
+    }, 300);
+    return () => clearTimeout(t);
+  }, [gl, scene, camera, project]);
+  return null;
 }

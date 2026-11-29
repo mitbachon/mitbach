@@ -171,3 +171,21 @@ test('new kitchen with an island shows the island; chairs can be removed', async
   await expect(page.getByRole('radio', { name: 'בלי' }).first()).toHaveAttribute('aria-checked', 'true');
   expect(errors).toEqual([]);
 });
+
+test('adding several cabinets stays responsive (no shader recompiles, no history build-up)', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(page.locator('.clist .ci').first()).toBeVisible();
+  const hist0 = await page.evaluate(() => history.length);
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole('button', { name: /הוספת ארון עליון/ }).click();
+    await page.locator('.sheet').getByRole('button', { name: /^2 דלתות$/ }).first().click();
+    await expect(page.getByRole('dialog', { name: 'עריכת ארון' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'עריכת ארון' })).toHaveCount(0);
+  }
+  await expect(page.locator('.clist').nth(1).locator('.ci')).toHaveCount(8);
+  // at most one history entry may remain from the windows
+  expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(hist0 + 1);
+  expect(errors).toEqual([]);
+});

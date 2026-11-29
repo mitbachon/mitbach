@@ -168,11 +168,22 @@ export function camTo(name: CamView) {
 
 export function addCabinet(wall: WallId, row: Row, type: CabType, at?: number) {
   const c = cab(type);
+  const def = CATALOG[type];
+  // fit into the space that is left when possible
+  const w = computeLayout(S().project).walls.find((x) => x.id === wall);
+  const r = w && (row === 'base' ? w.base : w.upper);
+  const free = r ? Math.max(0, r.free) : 0;
+  let full = false;
+  if (r && !def.tall) {
+    if (free >= def.minW && free < c.w) c.w = Math.round(free * 2) / 2;
+    else if (free < def.minW) full = true;
+  }
   update((p) => {
     const list = p.walls[wall][row];
     list.splice(at ?? list.length, 0, c);
   });
   select({ wall, row, id: c.id });
+  if (full) toast('הקיר כמעט מלא, אז הארון חורג. אפשר להקטין רוחב או ללחוץ ״סידור״.');
 }
 
 export function updateCabinet(sel: Selection, patch: Partial<Omit<Cabinet, 'id'>>, key?: string) {
@@ -323,6 +334,7 @@ function scheduleSave() {
 }
 
 async function load(p: Project, sketch: string | null | undefined, photos: Photos = {}) {
+  scheduleThumb();
   setS({ project: p, past: [], future: [], sel: null, sketch: sketch ?? null, photos, editWall: 'A', elevWall: 'A', showSketch: false, pathTrace: false, cam: { name: 'hero', n: S().cam.n + 1 }, screen: 'editor' });
   lastSaved = null;
   storage.setCurrentId(p.id);
@@ -405,9 +417,16 @@ export async function deleteProject(id: string) {
 
 /** back to the project cards; keeps a small picture of the kitchen for its card */
 export async function goHome() {
-  await saveThumb();
-  await flushSave();
+  // instant: the card's picture is kept up to date in the background (scheduleThumb)
   setS({ screen: 'home', sel: null, pathTrace: false });
+  await flushSave();
+}
+
+let thumbTimer: ReturnType<typeof setTimeout> | null = null;
+/** refresh the project's card picture a little after the user stops editing */
+export function scheduleThumb() {
+  if (thumbTimer) clearTimeout(thumbTimer);
+  thumbTimer = setTimeout(() => { thumbTimer = null; if (!S().dragging && !S().pathTrace) void saveThumb(); }, 2500);
 }
 
 export async function saveThumb() {
@@ -491,7 +510,7 @@ export async function init() {
   void loadThumbs();
   useApp.subscribe((s, prev) => { if (s.screen !== prev.screen) rememberScreen(s.screen); });
   rememberScreen(S().screen);
-  useApp.subscribe((s, prev) => { if (s.project !== prev.project) scheduleSave(); });
+  useApp.subscribe((s, prev) => { if (s.project !== prev.project) { scheduleSave(); if (s.screen === 'editor') scheduleThumb(); } });
   addEventListener('pagehide', () => { void flushSave(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { void flushSave(); void saveThumb(); } });
 }

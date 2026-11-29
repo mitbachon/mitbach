@@ -50,7 +50,7 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
       viewer.ptReady = true;
       tracer.current = null;
       const prevPr = gl.getPixelRatio();
-      gl.setPixelRatio(Math.min(3, Math.max(2, prevPr)));
+      gl.setPixelRatio(Math.min(isMobile ? 2 : 2.5, Math.max(2, prevPr)));
       gl.shadowMap.needsUpdate = true;
       invalidate();
       return () => { gl.setPixelRatio(prevPr); };
