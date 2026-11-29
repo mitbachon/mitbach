@@ -181,14 +181,19 @@ function UpdateBanner() {
 
 function Toast() {
   const t = useApp((s) => s.toast);
-  const [shown, setShown] = useState<string | null>(null);
+  const [shown, setShown] = useState<{ text: string; undo?: boolean } | null>(null);
   useEffect(() => {
     if (!t) return;
-    setShown(t.text);
-    const id = setTimeout(() => setShown(null), 3200);
+    setShown({ text: t.text, undo: t.undo });
+    const id = setTimeout(() => setShown(null), t.undo ? 5000 : 3200);
     return () => clearTimeout(id);
   }, [t]);
-  return <div className={'toast' + (shown ? ' on' : '')} role="status" aria-live="polite">{shown}</div>;
+  return (
+    <div className={'toast' + (shown ? ' on' : '') + (shown?.undo ? ' has-undo' : '')} role="status" aria-live="polite">
+      {shown?.text}
+      {shown?.undo && <button type="button" className="toast-undo" onClick={() => { undo(); setShown(null); }}>ביטול</button>}
+    </div>
+  );
 }
 
 export default function App() {

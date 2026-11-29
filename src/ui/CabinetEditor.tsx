@@ -6,7 +6,7 @@ import { BASE_TYPES, CATALOG, TALL_TYPES, UPPER_TYPES, type CabDef } from '../mo
 import { computeLayout, fitText, fmt, unitHeights, WALL_NAMES, type RowLayout, type WallLayout } from '../model/layout';
 import type { Cabinet, CabType, HandleStyle, Project, Row, Selection, WallId } from '../model/types';
 import { FRONT_COLORS, HANDLE_COLORS } from '../model/defaults';
-import { addCabinet, autoFitRow, deleteCabinet, duplicateCabinet, findCab, moveCabinet, select, setUi, update, updateCabinet, useApp } from '../store';
+import { addCabinet, autoArrangeRow, autoFitRow, deleteCabinet, duplicateCabinet, findCab, moveCabinet, select, setUi, update, updateCabinet, useApp } from '../store';
 import { Glyph } from '../views/draw';
 import { viewer } from '../three/viewerApi';
 import { NumberField, Segmented, Sheet, Swatches, useBackClose } from './controls';
@@ -27,6 +27,21 @@ function orderHint(w: WallLayout) {
   return 'משמאל לימין';
 }
 
+/**
+ * One button that tidies a row: with gaps or an overflow it slides the cabinets together
+ * (and shrinks widths if they still do not fit); with only free space it can stretch them to fit.
+ */
+export function ArrangeButton({ wall, r, short }: { wall: WallId; r: RowLayout; short?: boolean }) {
+  const gaps = r.units.some((u) => (u.cab.gap ?? 0) > 0);
+  if (gaps || r.status === 'over') {
+    return <button type="button" className="chipbtn" onClick={() => autoArrangeRow(wall, r.row)}><Icon name="ruler" size={16} /> {short ? 'סידור' : 'סידור אוטומטי'}</button>;
+  }
+  if (r.status === 'free') {
+    return <button type="button" className="chipbtn" onClick={() => autoFitRow(wall, r.row)}><Icon name="ruler" size={16} /> {short ? 'מתיחה' : 'מתיחה לרוחב הקיר'}</button>;
+  }
+  return null;
+}
+
 /** Proportional bar: cabinets, fillers, tall units, free space and overflow. */
 export function FitMeter({ r, wall }: { r: RowLayout; wall?: WallId }) {
   const last = r.units.length ? Math.max(...r.units.map((u) => u.u1)) : r.start;
@@ -45,9 +60,7 @@ export function FitMeter({ r, wall }: { r: RowLayout; wall?: WallId }) {
       </div>
       <div className="fit-row">
         <span className={'fit-t ' + f.cls} role="status">{f.text}</span>
-        {wall && (r.status === 'over' || r.status === 'free') && (
-          <button type="button" className="chipbtn" onClick={() => autoFitRow(wall, r.row)}><Icon name="ruler" size={16} /> התאמה אוטומטית</button>
-        )}
+        {wall && <ArrangeButton wall={wall} r={r} />}
       </div>
     </div>
   );
@@ -73,7 +86,7 @@ function Item({ wall, row, index, cabId, project, selected }: { wall: WallId; ro
         <Glyph type={cab.type} dims={project.dims} handle={project.finish.handle} size={40} />
         <span className="ci-t">
           <b>{def.name}</b>
-          <span>{fmt(cab.w)} ס״מ{cab.h ? ` · גובה ${fmt(cab.h)}` : ''}</span>
+          <span>{fmt(cab.w)} ס״מ{cab.h ? ` · גובה ${fmt(cab.h)}` : ''}{cab.gap ? ` · רווח לפניו ${fmt(cab.gap)}` : ''}</span>
         </span>
       </button>
       <button type="button" className="icon-btn" aria-label={`שכפול ארון ${index + 1}`} onClick={() => duplicateCabinet(sel)}><Icon name="copy" size={20} /></button>
@@ -223,7 +236,7 @@ export function CabinetPopover() {
         <span className="grabber" aria-hidden="true" />
         <b>{WALL_NAMES[sel.wall]} · {sel.row === 'base' ? (def.tall ? 'גבוה' : 'תחתון') : 'עליון'} · ארון {i + 1}</b>
         {row && <span className={'fit-t ' + fitText(row).cls}>{fitText(row).text}</span>}
-        {row && (row.status === 'over' || row.status === 'free') && <button type="button" className="chipbtn" onClick={() => autoFitRow(sel.wall, sel.row)}>התאמה</button>}
+        {row && <ArrangeButton wall={sel.wall} r={row} short />}
         <button type="button" className="icon-btn" aria-label="סגירה" onClick={() => select(null)}><Icon name="close" /></button>
       </div>
       <TypeGrid row={sel.row} current={cab.type} project={project} compact onPick={(t) => updateCabinet(sel, { type: t })} />

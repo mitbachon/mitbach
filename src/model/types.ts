@@ -25,6 +25,8 @@ export interface Cabinet {
   w: number;
   /** optional height override, cm (upper: box height; tall: total height) */
   h?: number;
+  /** empty space before this cabinet (cm), from free placement */
+  gap?: number;
   /** per-cabinet overrides (unset = follow the kitchen's finishes) */
   color?: string;
   handle?: HandleStyle;

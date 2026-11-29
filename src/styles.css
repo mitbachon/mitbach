@@ -533,3 +533,6 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
   .stage.editing .viewtabs, .stage.editing .rail, .stage.editing .render-cta, .stage.editing .lbl-layer { display: none; }
 }
 .update-banner { position: fixed; top: calc(62px + env(safe-area-inset-top)); inset-inline: 12px; margin-inline: auto; width: fit-content; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; padding-inline-start: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); z-index: 25; font-weight: 600; }
+.toast.has-undo { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding-block: 4px; padding-inline-end: 6px; }
+.toast-undo { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(255,255,255,.16); color: var(--amber); font-weight: 700; }
+.pop-h .chipbtn { min-height: 34px; padding: 0 8px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }

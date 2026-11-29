@@ -21,6 +21,7 @@ function cabinets(v: unknown, row: 'base' | 'upper'): Cabinet[] {
     if (!isCabType(o.type) || CATALOG[o.type].row !== row) continue;
     const cab: Cabinet = { id: str(o.id, uid(), 24), type: o.type, w: num(o.w, CATALOG[o.type].defW, WIDTH_MIN, WIDTH_MAX) };
     if (o.h !== undefined && o.h !== null) cab.h = num(o.h, 90, 15, 300);
+    if (o.gap !== undefined) { const g = num(o.gap, 0, 0, 600); if (g > 0) cab.gap = g; }
     if (typeof o.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(o.color)) cab.color = o.color;
     if (['bar', 'profile', 'none'].includes(o.handle as string)) cab.handle = o.handle as Cabinet['handle'];
     if (typeof o.handleColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(o.handleColor)) cab.handleColor = o.handleColor;

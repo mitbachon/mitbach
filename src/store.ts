@@ -35,7 +35,7 @@ interface State {
   sketch: string | null;
   photos: Photos;
   projects: ProjectMeta[];
-  toast: { text: string; n: number } | null;
+  toast: { text: string; n: number; undo?: boolean } | null;
   aiImport: 'sketch' | 'room' | null;
   ptQuality: 'fast' | 'high';
   exposure: number;
@@ -87,8 +87,9 @@ export const useApp = create<State>(() => ({
 const S = () => useApp.getState();
 const setS = useApp.setState;
 
-export function toast(text: string) {
-  setS({ toast: { text, n: Date.now() } });
+/** short message at the bottom; with `undo` it offers a one-tap undo */
+export function toast(text: string, undo = false) {
+  setS({ toast: { text, n: Date.now(), undo } });
 }
 
 // ------------------------------------------------------------------ history
@@ -217,7 +218,27 @@ export function autoFitRow(wall: WallId, row: Row) {
   const widths = w && autoFitWidths(row === 'base' ? w.base : w.upper);
   if (!widths) { toast('אין ארונות שאפשר לשנות להם רוחב בשורה הזו'); return; }
   update((p) => { for (const c of p.walls[wall][row]) { const nw = widths.get(c.id); if (nw !== undefined) c.w = nw; } });
-  toast('הרוחבים הותאמו לקיר');
+  toast('הרוחבים הותאמו לקיר', true);
+}
+
+/** replace the cabinet rows with a computed arrangement (drag in 3D); one undo step per drag */
+export function applyPlacement(next: Project, sel: Selection, key: string) {
+  update((p) => { p.walls = next.walls; }, key);
+  setS({ sel, editWall: sel.wall });
+}
+
+/** close the gaps in a row; if it then overflows, shrink widths to fit */
+export function autoArrangeRow(wall: WallId, row: Row) {
+  update((p) => {
+    for (const c of p.walls[wall][row]) delete c.gap;
+    const w = computeLayout(p).walls.find((x) => x.id === wall);
+    const r = w && (row === 'base' ? w.base : w.upper);
+    if (r && r.status === 'over') {
+      const widths = autoFitWidths(r);
+      if (widths) for (const c of p.walls[wall][row]) { const nw = widths.get(c.id); if (nw !== undefined) c.w = nw; }
+    }
+  });
+  toast('הארונות סודרו', true);
 }
 
 export function duplicateCabinet(sel: Selection) {
@@ -238,6 +259,7 @@ export function deleteCabinet(sel: Selection) {
     if (i >= 0) list.splice(i, 1);
   });
   if (S().sel?.id === sel.id) select(null);
+  toast('הארון נמחק', true);
 }
 
 // ------------------------------------------------------------------ room actions

@@ -146,17 +146,19 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   const baseUnits: PlacedUnit[] = wall.base.map((cab, index) => {
     const def = CATALOG[cab.type];
     const [h0, h1] = unitHeights(def, cab, d);
+    u += cab.gap ?? 0;
     const pu = { cab, def, index, u0: u, u1: u + cab.w, h0, h1 };
     u += cab.w;
     return pu;
   });
-  const baseUsed = wall.base.reduce((s, c) => s + c.w, 0);
+  const baseUsed = wall.base.reduce((s, c) => s + c.w + (c.gap ?? 0), 0);
+  const baseGaps = wall.base.some((c) => (c.gap ?? 0) > 0);
   const baseAvail = bEnd - bStart;
   const baseFree = r1(baseAvail - baseUsed);
   const baseFillers: Filler[] = [];
   const lastEnd = baseUnits.length ? baseUnits[baseUnits.length - 1].u1 : bStart;
   if (baseFree > 0.05 && baseFree <= MAX_AUTO_FILLER && endCorner) baseFillers.push({ u0: lastEnd, u1: bEnd });
-  else if (baseFree > 0.05 && baseFree <= MAX_AUTO_FILLER && startCorner && !endCorner && baseUnits.length) {
+  else if (baseFree > 0.05 && baseFree <= MAX_AUTO_FILLER && startCorner && !endCorner && baseUnits.length && !baseGaps) {
     // close the corner side: shift the row towards the open end
     for (const pu of baseUnits) { pu.u0 += baseFree; pu.u1 += baseFree; }
     baseFillers.push({ u0: bStart, u1: bStart + baseFree });
@@ -176,6 +178,7 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   const upperUnits: PlacedUnit[] = upperCabs.map((cab, index) => {
     const def = CATALOG[cab.type];
     const [h0, h1] = unitHeights(def, cab, d);
+    uu += cab.gap ?? 0;
     // skip over tall units
     for (let guard = 0; guard < 10; guard++) {
       const hit = blocked.find((b) => overlap(uu, uu + cab.w, b.u0, b.u1) > 0.01);
@@ -188,7 +191,7 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   });
   const blockedLen = blocked.reduce((s, b) => s + overlap(uStart, uEnd, b.u0, b.u1), 0);
   const upAvail = uEnd - uStart - blockedLen;
-  const upUsed = upperCabs.reduce((s, c) => s + c.w, 0);
+  const upUsed = upperCabs.reduce((s, c) => s + c.w + (c.gap ?? 0), 0);
   let upFree = r1(upAvail - upUsed);
   const upFillers: Filler[] = [];
   // the last unit running past the end of the row also counts as overflow

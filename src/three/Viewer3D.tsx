@@ -5,9 +5,10 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { moveCabinetTo, select, toast, useApp, type CamView } from '../store';
-import { computeLayout } from '../model/layout';
-import type { Selection } from '../model/types';
+import { applyPlacement, select, toast, useApp, type CamView } from '../store';
+import { placeCabinet } from '../model/placement';
+import { computeLayout, framePoint } from '../model/layout';
+import type { Project, Selection } from '../model/types';
 import { storage } from '../lib/storage';
 import { buildKitchen, SHADOW_CASTERS, type BuildResult } from './builder';
 import { Materials, type MatKey } from './materials';
@@ -159,6 +160,46 @@ function Labels({ res }: { res: BuildResult }) {
   );
 }
 
+/** While dragging: where the cabinet can go (light) and the empty spaces (green). */
+function DragSlots() {
+  const dragging = useApp((s) => s.dragging);
+  const sel = useApp((s) => s.sel);
+  const project = useApp((s) => s.project);
+  const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+  if (!dragging || !sel) return null;
+  const d = project.dims;
+  const layout = computeLayout(project);
+  const boxes: { key: string; pos: THREE.Vector3; size: THREE.Vector3; rot: number; free: boolean }[] = [];
+  for (const wl of layout.walls) {
+    if (sel.row === 'upper' && wl.island) continue;
+    const r = sel.row === 'upper' ? wl.upper : wl.base;
+    const [h0, h1] = sel.row === 'upper' ? [d.upperBottom, d.upperTop] : [0, d.counterTop];
+    const depth = sel.row === 'upper' ? d.upperDepth : d.baseDepth;
+    const f = wl.frame;
+    const rot = Math.atan2(-f.dy, f.dx);
+    const add = (a: number, b: number, free: boolean, key: string) => {
+      if (b - a < 1) return;
+      const [x, y] = framePoint(f, (a + b) / 2, depth / 2 + 1);
+      boxes.push({ key, pos: new THREE.Vector3(x / 100, (h0 + h1) / 200, y / 100), size: new THREE.Vector3((b - a) / 100, (h1 - h0) / 100 + 0.01, (depth + 3) / 100), rot, free });
+    };
+    add(r.start, r.end, false, wl.id + 'zone');
+    // empty spaces between cabinets (and tall units, for the upper row)
+    const solid = [...r.units.filter((u) => u.cab.id !== sel.id && !u.def.empty).map((u) => [u.u0, u.u1]), ...r.blocked.map((b) => [b.u0, b.u1])].sort((a, b) => a[0] - b[0]);
+    let at = r.start;
+    solid.forEach(([a, b], i) => { if (a - at >= 10) add(at, Math.min(a, r.end), true, wl.id + 'g' + i); at = Math.max(at, b); });
+    if (r.end - at >= 10) add(at, r.end, true, wl.id + 'end');
+  }
+  return (
+    <group>
+      {boxes.map((b) => (
+        <mesh key={b.key} geometry={geo} position={b.pos} scale={b.size} rotation={[0, b.rot, 0]} renderOrder={4}>
+          <meshBasicMaterial color={b.free ? '#3e9d5a' : '#d9a45b'} transparent opacity={b.free ? 0.28 : 0.1} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 /**
  * Tap a cabinet to select it. Long-press a cabinet and drag to move it: it snaps into the
  * order of its row, on whichever wall the finger is over (base / tall stay low, uppers stay high).
@@ -191,6 +232,9 @@ function Picker({ res }: { res: BuildResult }) {
     let down: { x: number; y: number; t: number } | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let drag: Selection | null = null;
+    let dragBase: Project | null = null;
+    let dragStart: Selection | null = null;
+    let lastKey = '';
     let pointers = 0;
     const toNdc = (x: number, y: number) => {
       const r = el.getBoundingClientRect();
@@ -203,9 +247,12 @@ function Picker({ res }: { res: BuildResult }) {
     };
     const endDrag = () => {
       if (!drag) return;
+      const moved = dragBase !== null && useApp.getState().project !== dragBase;
       drag = null;
+      dragBase = null;
       viewer.dragging = false;
       useApp.setState({ dragging: false });
+      if (moved) toast('הארון הוזז', true);
       if (controls) controls.enabled = true;
       el.style.cursor = '';
     };
@@ -219,6 +266,9 @@ function Picker({ res }: { res: BuildResult }) {
         if (!hit) return;
         const s = hit.object.userData as Selection;
         drag = { ...s };
+        dragStart = { ...s };
+        dragBase = useApp.getState().project;
+        lastKey = '';
         viewer.dragging = true;
         useApp.setState({ dragging: true });
         if (controls) controls.enabled = false;
@@ -254,13 +304,14 @@ function Picker({ res }: { res: BuildResult }) {
         const score = ray.ray.origin.distanceTo(hitPt);
         if (!best || score < best.score) best = { wl, u, score };
       }
-      if (!best) return;
-      const row = drag.row === 'upper' ? best.wl.upper : best.wl.base;
-      const others = row.units.filter((x) => x.cab.id !== drag!.id);
-      const index = others.filter((x) => (x.u0 + x.u1) / 2 < best!.u).length;
-      const cur = p.walls[drag.wall][drag.row].findIndex((c) => c.id === drag!.id);
-      if (best.wl.id === drag.wall && index === cur) return;
-      moveCabinetTo(drag, best.wl.id, index, 'drag' + drag.id);
+      if (!best || !dragBase) return;
+      // free placement, always computed from the kitchen as it was when the drag started
+      const cabW = dragBase.walls[dragStart!.wall][drag.row].find((c) => c.id === drag!.id)?.w ?? 60;
+      const x = Math.round(best.u - cabW / 2);
+      const key = best.wl.id + ':' + x;
+      if (key === lastKey) return;
+      lastKey = key;
+      applyPlacement(placeCabinet(dragBase, dragStart!, best.wl.id, x), { ...drag, wall: best.wl.id }, 'drag' + drag.id);
       drag = { ...drag, wall: best.wl.id };
     };
     const pu = (e: PointerEvent) => {
@@ -487,6 +538,7 @@ function Kitchen() {
       <Highlight res={res} />
       <Labels res={res} />
       <Picker res={res} />
+      <DragSlots />
       <CameraRig res={res} />
       <PathTraceDriver res={res} />
     </>
