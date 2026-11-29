@@ -448,7 +448,8 @@ function CameraRig({ res }: { res: BuildResult }) {
     const aspect = size.width / size.height;
     const dist = Math.min(4.2, Math.max(2.4, info.size.x * 2.2 + 1.6)) / Math.min(1, Math.pow(aspect, 0.55));
     const pos = target.clone().addScaledVector(dir, dist).setY(target.y + 0.5);
-    glide.current = { fp: camera.position.clone(), ft: controls.target.clone(), tp: pos, tt: target, t0: performance.now() };
+    if (reduceMotion) { camera.position.copy(pos); controls.target.copy(target); controls.update(); }
+    else glide.current = { fp: camera.position.clone(), ft: controls.target.clone(), tp: pos, tt: target, t0: performance.now() };
     invalidate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selId]);
@@ -460,7 +461,7 @@ function CameraRig({ res }: { res: BuildResult }) {
     const st = useApp.getState();
     const want = st.sel && !st.pathTrace && !st.dragging ? viewer.bottomInset / 2 : 0;
     if (Math.abs(want - offset.current) > 0.5) {
-      offset.current += (want - offset.current) * 0.45;
+      offset.current = reduceMotion ? want : offset.current + (want - offset.current) * 0.45;
       if (Math.abs(want - offset.current) < 3) offset.current = want;
       if (offset.current > 0.5) pc.setViewOffset(size.width, size.height, 0, offset.current, size.width, size.height);
       else { offset.current = 0; pc.clearViewOffset(); }
