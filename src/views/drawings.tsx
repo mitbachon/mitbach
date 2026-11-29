@@ -53,8 +53,9 @@ export function WallElevation({ p, w, fs = 9, selectedId, onPick }: { p: Project
   const d = p.dims;
   const L = w.wall.length;
   const ceil = p.room.ceiling;
-  const left = w.startCorner ? -8 : -Math.min(w.extStart, 50);
-  const right = w.endCorner ? L + 8 : L + Math.min(w.extEnd, 50);
+  const ops = w.island ? [] : w.wall.openings;
+  const left = Math.min(w.startCorner ? -8 : -Math.min(w.extStart, 50), ...ops.map((o) => o.offset - 15));
+  const right = Math.max(w.endCorner ? L + 8 : L + Math.min(w.extEnd, 50), ...ops.map((o) => o.offset + o.width + 15));
   const x0 = left - 20, x1 = right + fs * 6.5;
   const top = Math.max(ceil, d.upperTop) + fs * 5.2;
   const bottom = fs * 6.4 + (w.sinkCenters.length ? fs * 2.6 : 0);

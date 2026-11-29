@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { WALL_NAMES } from './model/layout';
-import { shareUrl } from './model/share';
-import { camTo, deleteCabinet, redo, select, setUi, toast, undo, useApp, type Panel, type View } from './store';
+import { camTo, deleteCabinet, redo, select, setUi, undo, useApp, type Panel, type View } from './store';
+import { shareProject } from './lib/shareProject';
 import { CabinetPopover, CabinetsPanel, useLayout } from './ui/CabinetEditor';
-import { ExportPanel } from './ui/ExportPanel';
+import { ExportPanel, PrintRoot } from './ui/ExportPanel';
 import { Icon, type IconName } from './ui/icons';
 import { DimsPanel, FinishPanel, RoomPanel } from './ui/Panels';
 import { ProjectsSheet } from './ui/Projects';
@@ -22,16 +22,6 @@ const PANELS: { id: Panel; label: string; icon: IconName }[] = [
   { id: 'finish', label: 'גימורים', icon: 'palette' },
   { id: 'export', label: 'ייצוא', icon: 'export' },
 ];
-
-export async function shareProject() {
-  const url = shareUrl(useApp.getState().project);
-  const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
-  if (nav.share && matchMedia('(pointer: coarse)').matches) {
-    try { await nav.share({ title: useApp.getState().project.name, url }); return; } catch { /* cancelled */ }
-  }
-  try { await navigator.clipboard.writeText(url); toast('הקישור הועתק. כל הסידור שמור בתוכו.'); }
-  catch { prompt('העתיקו את הקישור:', url); }
-}
 
 function Header({ onProjects }: { onProjects: () => void }) {
   const name = useApp((s) => s.project.name);
@@ -202,6 +192,7 @@ export default function App() {
       </main>
       {projects && <ProjectsSheet onClose={() => setProjects(false)} />}
       <Toast />
+      <PrintRoot />
     </div>
   );
 }
