@@ -3,8 +3,9 @@
  * keep their place when there is room and are pushed along when there is not. The space left
  * between cabinets is stored as `gap` on the cabinet after it.
  */
-import { computeLayout } from './layout';
-import type { Project, Row, Selection, WallId } from './types';
+import { CATALOG } from './catalog';
+import { computeLayout, type RowLayout } from './layout';
+import type { Cabinet, Project, Row, Selection, WallId } from './types';
 
 const r05 = (v: number) => Math.round(v * 2) / 2;
 const MAGNET = 6;
@@ -56,3 +57,34 @@ export function closeGaps(p: Project, wall: WallId, row: Row): Project {
 }
 
 export const rowHasGaps = (p: Project, wall: WallId, row: Row) => p.walls[wall][row].some((c) => (c.gap ?? 0) > 0);
+
+export interface Slot { u0: number; u1: number }
+
+/** Empty spaces along a row (between cabinets, tall units and the row ends), at least `min` cm wide. */
+export function freeSlots(r: RowLayout, min = 10): Slot[] {
+  const solid = [
+    ...r.units.filter((u) => !u.def.empty).map((u) => [u.u0, u.u1] as const),
+    ...r.blocked.map((b) => [b.u0, b.u1] as const),
+    ...r.fillers.map((f) => [f.u0, f.u1] as const),
+  ].sort((a, b) => a[0] - b[0]);
+  const out: Slot[] = [];
+  let at = r.start;
+  for (const [a, b] of solid) {
+    if (a - at >= min) out.push({ u0: at, u1: Math.min(a, r.end) });
+    at = Math.max(at, b);
+  }
+  if (r.end - at >= min) out.push({ u0: at, u1: r.end });
+  return out.filter((s) => s.u1 - s.u0 >= min);
+}
+
+/** A new cabinet that fills (part of) a free slot: as wide as its usual width, or the slot if smaller. */
+export function insertIntoSlot(p: Project, wall: WallId, row: Row, cab: Cabinet, slot: Slot): Project {
+  const def = CATALOG[cab.type];
+  const room = slot.u1 - slot.u0;
+  const w = room >= def.minW ? Math.min(def.defW, Math.round(room * 2) / 2) : def.defW;
+  const q: Project = structuredClone(p);
+  const c = { ...cab, w };
+  q.walls[wall][row].push(c);
+  // place it at the start of the slot (placeCabinet keeps the others where they are)
+  return placeCabinet(q, { wall, row, id: c.id }, wall, slot.u0);
+}

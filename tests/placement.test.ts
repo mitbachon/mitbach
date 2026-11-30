@@ -48,3 +48,35 @@ describe('free placement', () => {
     expect(baseRow(closed, 'A').free).toBe(60); // ...until the gaps are closed
   });
 });
+
+describe('+ slots on a wall', () => {
+  it('an empty wall is one big slot; a full one has none', async () => {
+    const { freeSlots } = await import('../src/model/placement');
+    const { emptyProject } = await import('../src/model/defaults');
+    const e = emptyProject('L');
+    const r = computeLayout(e).walls[0].base;
+    expect(freeSlots(r)).toEqual([{ u0: r.start, u1: r.end }]);
+    expect(freeSlots(baseRow(sampleProject(), 'A'))).toEqual([]);
+  });
+
+  it('inserting fills the gap exactly when the slot is narrower than usual', async () => {
+    const { freeSlots, insertIntoSlot } = await import('../src/model/placement');
+    const { cab } = await import('../src/model/defaults');
+    const p = sampleProject();
+    p.walls.A.base.splice(1, 1); // remove the 65cm cabinet → a 65cm hole after 60? (rows close up) 
+    const row = baseRow(p, 'A');
+    const slot = freeSlots(row).at(-1)!;
+    const q = insertIntoSlot(p, 'A', 'base', cab('drawers3'), slot);
+    const r2 = baseRow(q, 'A');
+    expect(['exact', 'filled']).toContain(r2.status); // 60cm standard cabinet + 5cm filler
+    expect(q.walls.A.base.at(-1)!.type).toBe('drawers3');
+  });
+
+  it('upper slots skip tall units', async () => {
+    const { freeSlots } = await import('../src/model/placement');
+    const p = sampleProject();
+    p.walls.B.upper = [];
+    const B = computeLayout(p).walls[1];
+    expect(freeSlots(B.upper)).toEqual([{ u0: 38, u1: 200 }]);
+  });
+});

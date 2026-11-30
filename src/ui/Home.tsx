@@ -1,4 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Project } from '../model/types';
+import { computeLayout } from '../model/layout';
+import { storage } from '../lib/storage';
+import { PlanDrawing } from '../views/drawings';
 import { SHAPE_NAMES } from '../model/defaults';
 import { normalizeProject } from '../model/normalize';
 import type { Shape } from '../model/types';
@@ -77,6 +81,15 @@ function ProjectMenu({ id, name, onClose }: { id: string; name: string; onClose:
   );
 }
 
+/** A card without a 3D picture shows the kitchen's plan (light SVG, no 3D needed). */
+function PlanThumb({ id, shape }: { id: string; shape: Shape }) {
+  const [p, setP] = useState<Project | null>(null);
+  useEffect(() => { void storage.project(id).then((x) => x && setP(normalizeProject(x))); }, [id]);
+  const layout = useMemo(() => (p ? computeLayout(p) : null), [p]);
+  if (!p || !layout) return <ShapeIcon shape={shape} />;
+  return <span className="plan-thumb"><PlanDrawing p={p} layout={layout} fs={16} /></span>;
+}
+
 /** Start screen: every saved kitchen as a card with its picture. */
 export function Home() {
   const projects = useApp((s) => s.projects);
@@ -129,7 +142,7 @@ export function Home() {
           {projects.map((m) => (
             <div key={m.id} className="pcard">
               <button type="button" className={'pcard-open' + (picked.includes(m.id) ? ' picked' : '')} onClick={() => (picking ? pick(m.id) : void openProject(m.id))} aria-label={picking ? `בחירה להשוואה: ${m.name}` : `פתיחת ${m.name}`} aria-pressed={picking ? picked.includes(m.id) : undefined}>
-                <span className="pcard-img">{thumbs[m.id] ? <img src={thumbs[m.id]} alt="" /> : <ShapeIcon shape={m.shape as Shape} />}</span>
+                <span className="pcard-img">{thumbs[m.id] ? <img src={thumbs[m.id]} alt="" /> : <PlanThumb id={m.id} shape={m.shape as Shape} />}</span>
                 <b>{m.name}</b>
                 <span className="mute small">{SHAPE_NAMES[m.shape as Shape] ?? ''} · {dateFmt.format(m.updatedAt)}</span>
               </button>

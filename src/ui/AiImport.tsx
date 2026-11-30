@@ -53,7 +53,7 @@ export function AiImportSheet() {
     if (!parsed || !('project' in parsed)) return;
     await addProject(parsed.project, img);
     close();
-    setUi({ view: '3d', panel: 'cabinets', showSketch: !!img });
+    setUi({ view: 'walls', panel: 'cabinets', showSketch: !!img });
     toast('המטבח נבנה. בדקו את המידות ותקנו מה שצריך.');
   };
 

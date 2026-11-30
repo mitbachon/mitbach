@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { CATALOG } from './model/catalog';
 import { blankProject, cab, emptyProject, islandStarter, sampleProject, uid } from './model/defaults';
 import { normalizeProject } from './model/normalize';
+import { insertIntoSlot, type Slot } from './model/placement';
 import { autoFitWidths, computeLayout } from './model/layout';
 import { readShareHash } from './model/share';
 import type { Cabinet, CabType, Opening, Project, Row, Selection, Shape, TextureSlot, WallId } from './model/types';
@@ -9,7 +10,7 @@ import type { Cabinet, CabType, Opening, Project, Row, Selection, Shape, Texture
 export type Photos = Partial<Record<TextureSlot, string>>;
 import { saveHealth, storage, type Backup, type ProjectMeta, type TrashItem } from './lib/storage';
 
-export type View = '3d' | 'plan' | 'elev';
+export type View = 'walls' | '3d' | 'plan' | 'elev';
 export type Panel = 'cabinets' | 'room' | 'dims' | 'finish' | 'export';
 export type CamView = 'hero' | 'top' | `wall:${WallId}`;
 
@@ -56,6 +57,8 @@ interface State {
   simple: boolean;
   /** the first-time walkthrough is showing */
   tour: boolean;
+  /** height (px) of the cabinet editor covering the bottom of the view */
+  popH: number;
 }
 
 const rememberScreen = (screen: 'home' | 'editor') => storage.setPref('screen', screen);
@@ -68,7 +71,7 @@ export const useApp = create<State>(() => ({
   coalesceKey: null,
   coalesceAt: 0,
   sel: null,
-  view: '3d',
+  view: 'walls',
   elevWall: 'A',
   panel: 'cabinets',
   editWall: 'A',
@@ -93,6 +96,7 @@ export const useApp = create<State>(() => ({
   trash: [],
   simple: storage.pref('simple', false),
   tour: !storage.pref('tourDone', false),
+  popH: 0,
 }));
 
 const S = () => useApp.getState();
@@ -182,7 +186,7 @@ export function startTour() {
 }
 
 export function camTo(name: CamView) {
-  setS((s) => ({ cam: { name, n: s.cam.n + 1 }, view: '3d' }));
+  setS((s) => ({ cam: { name, n: s.cam.n + 1 } }));
 }
 
 // ------------------------------------------------------------------ cabinet actions
@@ -251,6 +255,30 @@ export function autoFitRow(wall: WallId, row: Row) {
   if (!widths) { toast('אין ארונות שאפשר לשנות להם רוחב בשורה הזו'); return; }
   update((p) => { for (const c of p.walls[wall][row]) { const nw = widths.get(c.id); if (nw !== undefined) c.w = nw; } });
   toast('הרוחבים הותאמו לקיר', true);
+}
+
+/** "+" on the wall: a new cabinet in that free space */
+export function addInSlot(wall: WallId, row: Row, type: CabType, slot: Slot) {
+  const c = cab(type);
+  const next = insertIntoSlot(S().project, wall, row, c, slot);
+  update((p) => { p.walls = next.walls; });
+  select({ wall, row, id: c.id });
+}
+
+/** move a cabinet to the end of the same row on another wall */
+export function moveToWall(sel: Selection, to: WallId) {
+  const c = findCab(S().project, sel);
+  if (!c || to === sel.wall) return;
+  update((p) => {
+    const from = p.walls[sel.wall][sel.row];
+    const i = from.findIndex((x) => x.id === sel.id);
+    const [cab2] = from.splice(i, 1);
+    if (from[i]) from[i].gap = (from[i].gap ?? 0) + (cab2.gap ?? 0) + cab2.w;
+    delete cab2.gap;
+    p.walls[to][sel.row].push(cab2);
+  });
+  setS({ sel: { ...sel, wall: to }, editWall: to, elevWall: to });
+  toast('הארון הועבר', true);
 }
 
 /** replace the cabinet rows with a computed arrangement (drag in 3D); one undo step per drag */
@@ -388,6 +416,7 @@ function scheduleSave() {
 async function load(p: Project, sketch: string | null | undefined, photos: Photos = {}) {
   lastBackupAt = 0;
   scheduleThumb();
+  if (typeof matchMedia !== 'undefined' && matchMedia('(max-width: 899px)').matches) setS({ panelSize: 'peek' });
   setS({ project: p, past: [], future: [], sel: null, sketch: sketch ?? null, photos, editWall: 'A', elevWall: 'A', showSketch: false, pathTrace: false, cam: { name: 'hero', n: S().cam.n + 1 }, screen: 'editor' });
   lastSaved = null;
   storage.setCurrentId(p.id);
@@ -406,8 +435,8 @@ export async function newProject(shape: Shape, island = false, starter: 'empty' 
   await flushSave();
   const p = starter === 'basic' ? { ...blankProject(shape, island), name: 'מטבח חדש' } : emptyProject(shape, island);
   await load(p, null);
-  setS({ panel: 'cabinets', panelSize: 'half' });
-  toast(starter === 'basic' ? 'פרויקט חדש עם ארונות בסיס. משנים כל מה שרוצים.' : 'פרויקט חדש: מוסיפים ארונות עם הכפתור +');
+  setS({ panel: 'cabinets' });
+  toast(starter === 'basic' ? 'פרויקט חדש עם ארונות בסיס. משנים כל מה שרוצים.' : 'מטבח חדש: לוחצים על + בקיר כדי להוסיף ארון');
 }
 
 export async function addProject(p: Project, sketch?: string | null, photos: Photos = {}) {

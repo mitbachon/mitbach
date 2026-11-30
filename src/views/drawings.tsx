@@ -51,16 +51,24 @@ function VDim({ hs, x, fs }: { hs: number[]; x: number; fs: number }) {
   return <g>{out}</g>;
 }
 
-export function WallElevation({ p, w, fs = 9, selectedId, onPick }: { p: Project; w: WallLayout; fs?: number; selectedId?: string; onPick?: (row: 'base' | 'upper', id: string) => void }) {
+/** The drawing's extent (cm): shared with overlays (+ buttons) placed on top of it. */
+export function elevationBox(p: Project, w: WallLayout, fs: number) {
   const d = p.dims;
   const L = w.wall.length;
-  const ceil = p.room.ceiling;
   const ops = w.island ? [] : w.wall.openings;
   const left = Math.min(w.startCorner ? -8 : -Math.min(w.extStart, 50), ...ops.map((o) => o.offset - 15));
   const right = Math.max(w.endCorner ? L + 8 : L + Math.min(w.extEnd, 50), ...ops.map((o) => o.offset + o.width + 15));
   const x0 = left - 20, x1 = right + fs * 6.5;
-  const top = Math.max(ceil, d.upperTop) + fs * 5.2;
+  const top = Math.max(p.room.ceiling, d.upperTop) + fs * 5.2;
   const bottom = fs * 6.4 + (w.sinkCenters.length ? fs * 2.6 : 0);
+  return { left, right, x0, x1, top, bottom };
+}
+
+export function WallElevation({ p, w, fs = 9, selectedId, onPick, draggingId }: { p: Project; w: WallLayout; fs?: number; selectedId?: string; onPick?: (row: 'base' | 'upper', id: string) => void; draggingId?: string }) {
+  const d = p.dims;
+  const L = w.wall.length;
+  const ceil = p.room.ceiling;
+  const { left, right, x0, x1, top, bottom } = elevationBox(p, w, fs);
   const fill = p.finish.front;
   const ct = d.counterTop;
   const tallTops = w.base.units.filter((u) => u.def.tall).map((u) => u.h1);
@@ -98,14 +106,14 @@ export function WallElevation({ p, w, fs = 9, selectedId, onPick }: { p: Project
       {w.counter.map((c, i) => <rect key={'ct' + i} className="ct" x={Math.max(c.u0, -2)} y={Y(ct)} width={Math.min(c.u1, L + 2) - Math.max(c.u0, -2)} height={d.counterThick} />)}
       {/* cabinets */}
       {w.base.units.map((u) => (
-        <g key={u.cab.id} onClick={pick('base', u.cab.id)} className={onPick ? 'pickable' : undefined}>
+        <g key={u.cab.id} onClick={pick('base', u.cab.id)} className={(onPick ? 'pickable' : '') + (u.cab.id === draggingId ? ' dragging' : '')} data-cab={u.cab.id} data-row="base">
           <UnitShape type={u.cab.type} u0={u.u0} u1={u.u1} h0={u.h0} h1={u.h1} dims={d} handle={u.cab.handle ?? p.finish.handle} num={u.index + 1}
             fill={tint(u.cab.color ?? (w.island ? p.finish.islandFront : null))}
             handleLeft={w.endCorner && u.index === w.base.units.length - 1} selected={u.cab.id === selectedId} />
         </g>
       ))}
       {w.upper.units.map((u) => (
-        <g key={u.cab.id} onClick={pick('upper', u.cab.id)} className={onPick ? 'pickable' : undefined}>
+        <g key={u.cab.id} onClick={pick('upper', u.cab.id)} className={(onPick ? 'pickable' : '') + (u.cab.id === draggingId ? ' dragging' : '')} data-cab={u.cab.id} data-row="upper">
           <UnitShape type={u.cab.type} u0={u.u0} u1={u.u1} h0={u.h0} h1={u.h1} dims={d} handle={u.cab.handle ?? p.finish.handle} num={u.index + 1}
             fill={tint(u.cab.color ?? p.finish.upperFront)} selected={u.cab.id === selectedId} />
         </g>

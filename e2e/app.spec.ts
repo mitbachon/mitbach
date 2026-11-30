@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // skip the first-visit welcome screen in tests
+/** phones start with the editing panel folded: open the cabinet list */
+async function openList(page: Page) {
+  await page.getByRole('tab', { name: /ארונות/ }).click();
+}
+
 test.beforeEach(async ({ context }) => {
   await context.addInitScript(() => { try { localStorage.setItem('kp:pref:welcomed', 'true'); localStorage.setItem('kp:pref:tourDone', 'true'); } catch { /* ignore */ } });
 });
@@ -18,13 +23,15 @@ function watchErrors(page: Page) {
 test('opens the sample kitchen, edits a cabinet and stays error-free', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');
+  await openList(page);
 
   // sample project from the sketch is loaded and fits its walls
   await expect(page.getByRole('button', { name: /המטבח שלי/ })).toBeVisible();
   const items = page.locator('.clist').first().locator('.ci');
   await expect(items).toHaveCount(4);
   await expect(page.locator('.fit-t').first()).toHaveText('מתאים בדיוק');
-  await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  // the wall editor is the main screen
+  await expect(page.getByRole('img', { name: /חזית קיר A/ })).toBeVisible();
 
   // select the first cabinet from the list → popover in the 3D view
   await items.first().locator('.ci-main').click();
@@ -54,16 +61,20 @@ test('opens the sample kitchen, edits a cabinet and stays error-free', async ({ 
 
   // tap in the 3D view, switch views and finishes
   await pop.getByRole('button', { name: 'סגירה' }).click();
+  // 3D opens on demand, with camera buttons
+  await page.getByRole('tab', { name: /תלת־ממד/ }).click();
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'סיבוב ימינה' }).click();
+  await page.getByRole('button', { name: 'התקרבות' }).click();
   const box = await page.locator('canvas').boundingBox();
   if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.6);
   // a tap may select a cabinet (on phones the editor then hides the toolbars): close it
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'עריכת ארון' })).toHaveCount(0);
-  await page.getByRole('tab', { name: /חזיתות/ }).click();
+  await page.getByRole('tab', { name: /קירות/ }).click();
   await expect(page.getByRole('img', { name: /חזית קיר A/ })).toBeVisible();
   await page.getByRole('tab', { name: /מבט על/ }).click();
   await expect(page.getByRole('img', { name: /תוכנית/ })).toBeVisible();
-  await page.getByRole('tab', { name: /תלת־ממד/ }).click();
   await page.getByRole('tab', { name: /גימורים/ }).click();
   await page.getByRole('radio', { name: 'ירוק מרווה' }).click();
   await page.getByRole('radio', { name: 'מבריק' }).click();
@@ -80,6 +91,7 @@ test.describe('sharing', () => {
     // use the copy-link path (the native share sheet cannot be driven in a headless browser)
     await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); });
     await page.goto('/');
+    await openList(page);
     const first = page.locator('.clist').first().locator('.ci').first();
     await expect(first).toBeVisible();
     // change something so we can recognise it on the other side
@@ -95,6 +107,7 @@ test.describe('sharing', () => {
     const other = await context.newPage();
     const errors2 = watchErrors(other);
     await other.goto(link);
+    await openList(other);
     await expect(other.getByRole('button', { name: /\(מקישור\)/ })).toBeVisible();
     await expect(other.locator('.clist').first().locator('.ci').first()).toContainText('4 מגירות');
     expect(new URL(other.url()).hash).toBe('');
@@ -105,6 +118,7 @@ test.describe('sharing', () => {
 test('per-cabinet design, island shape and kitchen-from-photo import', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');
+  await openList(page);
   const items = page.locator('.clist').first().locator('.ci');
   await expect(items).toHaveCount(4);
 
@@ -137,6 +151,7 @@ test('per-cabinet design, island shape and kitchen-from-photo import', async ({ 
 test('home screen: new kitchen starts empty, back to the cards', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');
+  await openList(page);
   await expect(page.locator('.clist .ci').first()).toBeVisible();
   await page.getByRole('button', { name: 'למסך הבית' }).click();
   await expect(page.getByRole('heading', { name: 'המטבחים שלי' })).toBeVisible();
@@ -144,6 +159,7 @@ test('home screen: new kitchen starts empty, back to the cards', async ({ page }
 
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
   await page.getByRole('button', { name: /צורת L/ }).click();
+  await openList(page);
   await expect(page.locator('.clist .ci')).toHaveCount(0);
   await page.getByRole('button', { name: /הוספת ארון תחתון או גבוה/ }).click();
   await page.getByRole('button', { name: /^3 מגירות$/ }).click();
@@ -157,13 +173,16 @@ test('home screen: new kitchen starts empty, back to the cards', async ({ page }
 test('new kitchen with an island shows the island; chairs can be removed', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');
+  await openList(page);
   await page.getByRole('button', { name: 'למסך הבית' }).click();
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
   await page.getByRole('radio', { name: 'עם ארונות בסיס' }).click();
   await page.getByText('עם אי', { exact: true }).click();
   await page.getByRole('button', { name: /צורת L/ }).click();
-  await expect(page.getByRole('tab', { name: /אי/ })).toBeVisible();
-  await page.getByRole('tab', { name: /אי/ }).click();
+  await openList(page);
+  const islandTab = page.locator('.panel').getByRole('tab', { name: /אי/ });
+  await expect(islandTab).toBeVisible();
+  await islandTab.click();
   await expect(page.locator('.clist').first().locator('.ci')).toHaveCount(3);
   await page.getByRole('tab', { name: /חדר/ }).click();
   await page.getByRole('radio', { name: 'עם משענת' }).click();
@@ -175,6 +194,7 @@ test('new kitchen with an island shows the island; chairs can be removed', async
 test('adding several cabinets stays responsive (no shader recompiles, no history build-up)', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');
+  await openList(page);
   await expect(page.locator('.clist .ci').first()).toBeVisible();
   const hist0 = await page.evaluate(() => history.length);
   for (let i = 0; i < 5; i++) {
@@ -193,6 +213,7 @@ test('adding several cabinets stays responsive (no shader recompiles, no history
 test('second island turns; trash restores; two kitchens compare', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');
+  await openList(page);
   await expect(page.locator('.clist .ci').first()).toBeVisible();
   // two islands, the second turned
   await page.getByRole('tab', { name: /חדר/ }).click();
@@ -221,5 +242,30 @@ test('second island turns; trash restores; two kitchens compare', async ({ page 
   await page.getByRole('button', { name: 'שחזור' }).click();
   await page.keyboard.press('Escape');
   await expect(page.locator('.pcard-open')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+
+test('wall editor: + adds a cabinet into the free space, drag moves it', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'למסך הבית' }).click();
+  await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
+  await page.getByRole('button', { name: /צורת L/ }).click();
+  const plus = page.locator('.slot-plus');
+  await expect(plus).toHaveCount(2); // empty wall: one space below, one above
+  await plus.first().click();
+  await page.locator('.sheet').getByRole('button', { name: /^3 מגירות/ }).click();
+  await expect(page.getByRole('dialog', { name: 'עריכת ארון' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-cab]')).toHaveCount(1);
+  // drag it sideways
+  const box = (await page.locator('[data-cab]').first().boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 5; i++) await page.mouse.move(box.x + box.width / 2 + i * 12, box.y + box.height / 2);
+  await page.mouse.up();
+  await openList(page);
+  await expect(page.locator('.clist').first().locator('.ci').first()).toContainText('רווח לפניו');
   expect(errors).toEqual([]);
 });

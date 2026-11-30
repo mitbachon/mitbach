@@ -133,7 +133,9 @@ export function ExportPanel() {
 
   const snapshot = async () => {
     setUi({ view: '3d' });
-    await new Promise((r) => setTimeout(r, 50));
+    // the 3D view loads on demand: wait until it has drawn the kitchen
+    for (let i = 0; i < 60 && !viewer.result; i++) await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => setTimeout(r, 600));
     downloadDataUrl(await viewer.capture(), `${p.name}.png`);
   };
   const exportJson = () => {

@@ -18,7 +18,7 @@ import { viewer } from './three/viewerApi';
 
 const Viewer3D = lazy(() => import('./three/Viewer3D'));
 const PlanView = lazy(() => import('./views/PlanView'));
-const ElevationView = lazy(() => import('./views/ElevationView'));
+const WallEditor = lazy(() => import('./views/WallEditor'));
 
 const PANELS: { id: Panel; label: string; icon: IconName }[] = [
   { id: 'cabinets', label: 'ארונות', icon: 'cabinets' },
@@ -90,7 +90,6 @@ function Stage() {
   const sketch = useApp((s) => s.sketch);
   const showSketch = useApp((s) => s.showSketch);
   const sel = useApp((s) => s.sel);
-  const dragging = useApp((s) => s.dragging);
   const cam = useApp((s) => s.cam.name);
   const pt = useApp((s) => s.pathTrace);
   const ready = useApp((s) => s.ready);
@@ -103,19 +102,23 @@ function Stage() {
   };
   return (
     <section className={sel ? 'stage editing' : 'stage'} aria-label="תצוגה" data-tour="stage" onPointerDown={() => hint && setTimeout(() => setHint(false), 2500)}>
-      <div className="stage-3d" data-tour="move" aria-hidden={view !== '3d'} style={{ visibility: view === '3d' ? 'visible' : 'hidden' }}>
-        {ready ? <ErrorBoundary label="התצוגה"><Suspense fallback={<div className="loading">טוען את המטבח…</div>}><Viewer3D /></Suspense></ErrorBoundary> : <div className="loading">טוען את המטבח…</div>}
-      </div>
+      {view === '3d' && (
+        <div className="stage-3d">
+          {ready ? <ErrorBoundary label="התצוגה"><Suspense fallback={<div className="loading">טוען את התלת־ממד…</div>}><Viewer3D /></Suspense></ErrorBoundary> : <div className="loading">טוען…</div>}
+        </div>
+      )}
       {view !== '3d' && (
-        <div className="stage-2d">
-          <Suspense fallback={<div className="loading">טוען…</div>}>{view === 'plan' ? <PlanView /> : <ElevationView />}</Suspense>
+        <div className="stage-2d" data-tour="move">
+          <ErrorBoundary label="התצוגה">
+            <Suspense fallback={<div className="loading">טוען…</div>}>{view === 'plan' ? <PlanView /> : <WallEditor />}</Suspense>
+          </ErrorBoundary>
         </div>
       )}
 
       {!pt && (
         <div className="viewtabs" role="tablist" aria-label="סוג תצוגה">
-          {([['3d', 'תלת־ממד', 'cube'], ['plan', 'מבט על', 'plan'], ['elev', 'חזיתות', 'wall']] as [View, string, IconName][]).map(([v, l, ic]) => (
-            <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => setUi({ view: v })}>
+          {([['walls', 'קירות', 'wall'], ['3d', 'תלת־ממד', 'cube'], ['plan', 'מבט על', 'plan']] as [View, string, IconName][]).map(([v, l, ic]) => (
+            <button key={v} type="button" role="tab" data-tour={v === '3d' ? 'tab-3d' : undefined} aria-selected={view === v || (v === 'walls' && view === 'elev')} className={view === v || (v === 'walls' && view === 'elev') ? 'on' : ''} onClick={() => setUi({ view: v })}>
               <Icon name={ic} size={18} /> {l}
             </button>
           ))}
@@ -124,7 +127,7 @@ function Stage() {
 
       {view === '3d' && !pt && (
         <>
-          {hint && !sel && <div className="hint">גוררים לסיבוב · צובטים לזום · לוחצים על ארון כדי לשנות אותו</div>}
+          {hint && !sel && <div className="hint">גוררים כדי להסתובב · או בכפתורים למטה</div>}
           <div className="rail" role="toolbar" aria-label="כלי תצוגה">
             <button type="button" className="rail-b" aria-pressed={night} onClick={() => setUi({ night: !night })} title={night ? 'מצב יום' : 'מצב ערב'}>
               <Icon name={night ? 'sun' : 'moon'} /><span>{night ? 'יום' : 'ערב'}</span>
@@ -144,17 +147,26 @@ function Stage() {
           <button type="button" className="render-cta" data-tour="render" onClick={() => { select(null); setUi({ pathTrace: true }); }}>
             <Icon name="sparkle" size={20} /><span className="cta-l">הדמיה ריאליסטית</span><span className="cta-s">הדמיה</span>
           </button>
-          {dragging ? <div className="hint drag-hint">משחררים כדי להניח את הארון</div> : sel ? <CabinetPopover /> : (
-            <div className="chips" role="group" aria-label="זוויות מבט">
-              <button type="button" className="chip" aria-pressed={cam === 'hero'} onClick={() => camTo('hero')}>מבט כללי</button>
-              {layout.walls.map((w) => (
-                <button key={w.id} type="button" className="chip" aria-pressed={cam === `wall:${w.id}`} onClick={() => camTo(`wall:${w.id}`)}>{WALL_NAMES[w.id]}</button>
-              ))}
-              <button type="button" className="chip" aria-pressed={cam === 'top'} onClick={() => camTo('top')}>מלמעלה</button>
+          {!sel && (
+            <div className="nav3d">
+              <div className="chips" role="group" aria-label="זוויות מבט">
+                <button type="button" className="chip" aria-pressed={cam === 'hero'} onClick={() => camTo('hero')}>מבט כללי</button>
+                {layout.walls.map((w) => (
+                  <button key={w.id} type="button" className="chip" aria-pressed={cam === `wall:${w.id}`} onClick={() => camTo(`wall:${w.id}`)}>{WALL_NAMES[w.id]}</button>
+                ))}
+                <button type="button" className="chip" aria-pressed={cam === 'top'} onClick={() => camTo('top')}>מלמעלה</button>
+              </div>
+              <div className="pad3d" role="group" aria-label="שליטה במצלמה">
+                <button type="button" className="rail-b" aria-label="סיבוב שמאלה" onClick={() => viewer.orbit?.(-1)}><Icon name="undo" /></button>
+                <button type="button" className="rail-b" aria-label="התרחקות" onClick={() => viewer.zoom?.(1.2)}><Icon name="minus" /></button>
+                <button type="button" className="rail-b" aria-label="התקרבות" onClick={() => viewer.zoom?.(1 / 1.2)}><Icon name="plus" /></button>
+                <button type="button" className="rail-b" aria-label="סיבוב ימינה" onClick={() => viewer.orbit?.(1)}><Icon name="redo" /></button>
+              </div>
             </div>
           )}
         </>
       )}
+      {!pt && sel && <CabinetPopover />}
       {pt && <RenderBar />}
       {!pt && <SketchCard />}
     </section>

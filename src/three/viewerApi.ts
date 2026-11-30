@@ -14,6 +14,9 @@ export const viewer = {
   /** a cabinet is being dragged: the camera must not jump to it */
   dragging: false,
   invalidate: null as null | (() => void),
+  /** on-screen camera buttons (set by the 3D view while it is open) */
+  orbit: null as null | ((dir: number) => void),
+  zoom: null as null | ((factor: number) => void),
   queue: [] as ((url: string) => void)[],
   /** PNG of the next rendered frame */
   capture(): Promise<string> {

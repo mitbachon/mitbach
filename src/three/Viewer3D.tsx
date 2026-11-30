@@ -5,11 +5,8 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { applyPlacement, select, toast, useApp, type CamView } from '../store';
-import { placeCabinet } from '../model/placement';
-import { computeLayout, framePoint } from '../model/layout';
-import type { Project, Selection } from '../model/types';
-import { storage } from '../lib/storage';
+import { select, useApp, type CamView } from '../store';
+import type { Selection } from '../model/types';
 import { buildKitchen, LED_POOL, SHADOW_CASTERS, SPOT_POOL, type BuildResult } from './builder';
 import { Materials, type MatKey } from './materials';
 import { PathTraceDriver } from './pathtrace';
@@ -164,49 +161,9 @@ function Labels({ res }: { res: BuildResult }) {
   );
 }
 
-/** While dragging: where the cabinet can go (light) and the empty spaces (green). */
-function DragSlots() {
-  const dragging = useApp((s) => s.dragging);
-  const sel = useApp((s) => s.sel);
-  const project = useApp((s) => s.project);
-  const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-  if (!dragging || !sel) return null;
-  const d = project.dims;
-  const layout = computeLayout(project);
-  const boxes: { key: string; pos: THREE.Vector3; size: THREE.Vector3; rot: number; free: boolean }[] = [];
-  for (const wl of layout.walls) {
-    if (sel.row === 'upper' && wl.island) continue;
-    const r = sel.row === 'upper' ? wl.upper : wl.base;
-    const [h0, h1] = sel.row === 'upper' ? [d.upperBottom, d.upperTop] : [0, d.counterTop];
-    const depth = sel.row === 'upper' ? d.upperDepth : d.baseDepth;
-    const f = wl.frame;
-    const rot = Math.atan2(-f.dy, f.dx);
-    const add = (a: number, b: number, free: boolean, key: string) => {
-      if (b - a < 1) return;
-      const [x, y] = framePoint(f, (a + b) / 2, depth / 2 + 1);
-      boxes.push({ key, pos: new THREE.Vector3(x / 100, (h0 + h1) / 200, y / 100), size: new THREE.Vector3((b - a) / 100, (h1 - h0) / 100 + 0.01, (depth + 3) / 100), rot, free });
-    };
-    add(r.start, r.end, false, wl.id + 'zone');
-    // empty spaces between cabinets (and tall units, for the upper row)
-    const solid = [...r.units.filter((u) => u.cab.id !== sel.id && !u.def.empty).map((u) => [u.u0, u.u1]), ...r.blocked.map((b) => [b.u0, b.u1])].sort((a, b) => a[0] - b[0]);
-    let at = r.start;
-    solid.forEach(([a, b], i) => { if (a - at >= 10) add(at, Math.min(a, r.end), true, wl.id + 'g' + i); at = Math.max(at, b); });
-    if (r.end - at >= 10) add(at, r.end, true, wl.id + 'end');
-  }
-  return (
-    <group>
-      {boxes.map((b) => (
-        <mesh key={b.key} geometry={geo} position={b.pos} scale={b.size} rotation={[0, b.rot, 0]} renderOrder={4}>
-          <meshBasicMaterial color={b.free ? '#3e9d5a' : '#d9a45b'} transparent opacity={b.free ? 0.28 : 0.1} depthWrite={false} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 /**
- * Tap a cabinet to select it. Long-press a cabinet and drag to move it: it snaps into the
- * order of its row, on whichever wall the finger is over (base / tall stay low, uppers stay high).
+ * Tap a cabinet to select it. The 3D view is for looking: moving cabinets happens on the wall
+ * screen, so one finger here always rotates and two fingers always zoom.
  */
 function Picker({ res }: { res: BuildResult }) {
   const { gl, camera } = useThree();
@@ -228,141 +185,59 @@ function Picker({ res }: { res: BuildResult }) {
     return g;
   }, [res]);
   useEffect(() => () => (group.userData.dispose as () => void)(), [group]);
-  // listeners stay attached while the kitchen rebuilds during a drag
-  const groupRef = useRef(group);
-  groupRef.current = group;
   useEffect(() => {
     const el = gl.domElement;
     const ray = new THREE.Raycaster();
     const v = new THREE.Vector2();
-    let down: { x: number; y: number; t: number } | null = null;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let drag: Selection | null = null;
-    let dragBase: Project | null = null;
-    let dragStart: Selection | null = null;
-    let lastKey = '';
-    let pointers = 0;
-    const toNdc = (x: number, y: number) => {
-      const r = el.getBoundingClientRect();
-      v.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(v, camera);
-    };
-    const pickAt = (x: number, y: number) => {
-      toNdc(x, y);
-      return ray.intersectObjects(groupRef.current.children, false)[0];
-    };
-    const endDrag = () => {
-      if (!drag) return;
-      const moved = dragBase !== null && useApp.getState().project !== dragBase;
-      drag = null;
-      dragBase = null;
-      viewer.dragging = false;
-      useApp.setState({ dragging: false });
-      if (moved) toast('הארון הוזז', true);
-      if (controls) controls.enabled = true;
-      el.style.cursor = '';
-    };
+    let down: { x: number; y: number; t: number; id: number } | null = null;
+    let fingers = 0;
     const pd = (e: PointerEvent) => {
-      pointers++;
-      if (pointers > 1 || useApp.getState().pathTrace) { down = null; if (timer) clearTimeout(timer); return; }
-      down = { x: e.clientX, y: e.clientY, t: performance.now() };
-      timer = setTimeout(() => {
-        if (!down) return;
-        const hit = pickAt(down.x, down.y);
-        if (!hit) return;
-        const s = hit.object.userData as Selection;
-        drag = { ...s };
-        dragStart = { ...s };
-        dragBase = useApp.getState().project;
-        lastKey = '';
-        viewer.dragging = true;
-        useApp.setState({ dragging: true });
-        if (controls) controls.enabled = false;
-        el.style.cursor = 'grabbing';
-        select(drag);
-        try { navigator.vibrate?.(15); } catch { /* not supported */ }
-        if (!storage.pref('dragTip', false)) { toast('גוררים את הארון למקום החדש ומשחררים'); storage.setPref('dragTip', true); }
-      }, 430);
-    };
-    const pm = (e: PointerEvent) => {
-      if (down && !drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 && timer) { clearTimeout(timer); timer = null; }
-      if (!drag) return;
-      e.preventDefault();
-      const p = useApp.getState().project;
-      const d = p.dims;
-      toNdc(e.clientX, e.clientY);
-      const layout = computeLayout(p);
-      // the first cabinet-front plane the finger points at decides the wall and the position on it
-      let best: { wl: (typeof layout.walls)[number]; u: number; score: number } | null = null;
-      const hitPt = new THREE.Vector3();
-      for (const wl of layout.walls) {
-        if (drag.row === 'upper' && wl.island) continue;
-        const f = wl.frame, L = wl.wall.length;
-        const depth = drag.row === 'upper' ? d.upperDepth : d.baseDepth;
-        const n = new THREE.Vector3(f.nx, 0, f.ny);
-        if (ray.ray.direction.dot(n) >= -0.02) continue; // seen from behind
-        const origin = new THREE.Vector3((f.sx + f.nx * depth) / 100, 0, (f.sy + f.ny * depth) / 100);
-        const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, origin);
-        if (!ray.ray.intersectPlane(plane, hitPt)) continue;
-        const px = hitPt.x * 100, py = hitPt.z * 100, h = hitPt.y * 100;
-        const u = (px - f.sx) * f.dx + (py - f.sy) * f.dy;
-        if (u < -60 || u > L + 60 || h < -250 || h > p.room.ceiling + 20) continue;
-        const score = ray.ray.origin.distanceTo(hitPt);
-        if (!best || score < best.score) best = { wl, u, score };
-      }
-      if (!best || !dragBase) return;
-      // free placement, always computed from the kitchen as it was when the drag started
-      const cabW = dragBase.walls[dragStart!.wall][drag.row].find((c) => c.id === drag!.id)?.w ?? 60;
-      const x = Math.round(best.u - cabW / 2);
-      const key = best.wl.id + ':' + x;
-      if (key === lastKey) return;
-      lastKey = key;
-      applyPlacement(placeCabinet(dragBase, dragStart!, best.wl.id, x), { ...drag, wall: best.wl.id }, 'drag' + drag.id);
-      drag = { ...drag, wall: best.wl.id };
+      fingers++;
+      down = fingers === 1 ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId } : null;
     };
     const pu = (e: PointerEvent) => {
-      pointers = Math.max(0, pointers - 1);
-      if (timer) { clearTimeout(timer); timer = null; }
-      if (drag) { endDrag(); down = null; return; }
-      if (!down || useApp.getState().pathTrace) return;
+      fingers = Math.max(0, fingers - 1);
+      if (!down || down.id !== e.pointerId || useApp.getState().pathTrace) { down = null; return; }
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       const dt = performance.now() - down.t;
       down = null;
-      if (moved > 8 || dt > 600) return;
-      const hit = pickAt(e.clientX, e.clientY);
-      if (hit) select({ ...(hit.object.userData as Selection) });
-      else select(null);
+      if (moved > 8 || dt > 500) return;
+      const r = el.getBoundingClientRect();
+      v.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(v, camera);
+      const hit = ray.intersectObjects(group.children, false)[0];
+      select(hit ? { ...(hit.object.userData as Selection) } : null);
     };
-    const cancel = () => { pointers = Math.max(0, pointers - 1); if (timer) clearTimeout(timer); timer = null; down = null; endDrag(); };
-    const noMenu = (e: Event) => e.preventDefault();
-    // OrbitControls ignores pointercancel: a cancelled touch stays "down" and the next single
-    // finger is read as a second one (zoom instead of rotate). Release it, and clear stale ones.
-    type OC = { _pointers?: number[]; _onPointerUp?: (e: PointerEvent) => void; state?: number };
+    // A cancelled touch (iOS gestures, notifications) must not leave a "finger" behind:
+    // OrbitControls would then read the next single finger as a pinch (zoom instead of rotate).
+    type OC = { _pointers?: number[]; _onPointerUp?: (e: PointerEvent) => void; state?: number; enabled: boolean };
     const oc = controls as unknown as OC | null;
-    const releaseStale = (e: PointerEvent) => {
+    const cancel = (e: PointerEvent) => {
+      fingers = Math.max(0, fingers - 1);
+      down = null;
       if (oc?._pointers?.includes(e.pointerId)) oc._onPointerUp?.(e);
     };
     const freshStart = (e: PointerEvent) => {
       if (e.isPrimary && oc?._pointers && oc._pointers.length > 0) { oc._pointers.length = 0; oc.state = -1; }
+      if (e.isPrimary) fingers = 0;
+      if (oc && !oc.enabled) oc.enabled = true; // never stay locked
     };
-    el.addEventListener('pointercancel', releaseStale);
+    const noMenu = (e: Event) => e.preventDefault();
     el.addEventListener('pointerdown', freshStart, { capture: true });
     el.addEventListener('pointerdown', pd);
-    el.addEventListener('pointermove', pm);
     el.addEventListener('pointerup', pu);
     el.addEventListener('pointercancel', cancel);
+    el.addEventListener('lostpointercapture', cancel);
     el.addEventListener('contextmenu', noMenu);
     return () => {
+      el.removeEventListener('pointerdown', freshStart, { capture: true });
       el.removeEventListener('pointerdown', pd);
-      el.removeEventListener('pointermove', pm);
       el.removeEventListener('pointerup', pu);
       el.removeEventListener('pointercancel', cancel);
+      el.removeEventListener('lostpointercapture', cancel);
       el.removeEventListener('contextmenu', noMenu);
-      el.removeEventListener('pointercancel', releaseStale);
-      el.removeEventListener('pointerdown', freshStart, { capture: true });
-      endDrag();
     };
-  }, [gl, camera, controls]);
+  }, [gl, camera, controls, group]);
   return null;
 }
 
@@ -433,6 +308,25 @@ function CameraRig({ res }: { res: BuildResult }) {
     } else glide.current = { fp: camera.position.clone(), ft: controls.target.clone(), tp: pos, tt: target, t0: performance.now() };
     invalidate();
   }, [cam.n, cam.name, controls, res, camera, size, invalidate]);
+
+  // on-screen buttons: turn around the kitchen and zoom (for when gestures are hard)
+  useEffect(() => {
+    if (!controls) return;
+    viewer.orbit = (dir: number) => {
+      const off = camera.position.clone().sub(controls.target);
+      off.applyAxisAngle(new THREE.Vector3(0, 1, 0), (dir * Math.PI) / 8);
+      glide.current = { fp: camera.position.clone(), ft: controls.target.clone(), tp: controls.target.clone().add(off), tt: controls.target.clone(), t0: performance.now() - (reduceMotion ? 900 : 450) };
+      invalidate();
+    };
+    viewer.zoom = (f: number) => {
+      const off = camera.position.clone().sub(controls.target).multiplyScalar(f);
+      const len = Math.min(14, Math.max(0.8, off.length()));
+      off.setLength(len);
+      glide.current = { fp: camera.position.clone(), ft: controls.target.clone(), tp: controls.target.clone().add(off), tt: controls.target.clone(), t0: performance.now() - (reduceMotion ? 900 : 450) };
+      invalidate();
+    };
+    return () => { viewer.orbit = null; viewer.zoom = null; };
+  }, [controls, camera, invalidate]);
 
   useEffect(() => {
     if (!controls) return;
@@ -527,6 +421,7 @@ function Kitchen() {
     res.dimLines.dispose();
   }, [res]);
   useEffect(() => { viewer.result = res; invalidate(); }, [res, invalidate]);
+  useEffect(() => () => { viewer.result = null; }, []);
   const lo = useMemo(() => res.bounds.min.clone().addScalar(-1.5).setY(0.05), [res]);
   const hi = useMemo(() => res.bounds.max.clone().addScalar(1.5).setY(2.5), [res]);
   const controls = useThree((s) => s.controls) as unknown as OrbitControlsImpl | null;
@@ -545,7 +440,6 @@ function Kitchen() {
       <Highlight res={res} />
       <Labels res={res} />
       <Picker res={res} />
-      <DragSlots />
       <CameraRig res={res} />
       <PathTraceDriver res={res} />
     </>

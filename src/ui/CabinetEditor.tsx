@@ -6,7 +6,7 @@ import { BASE_TYPES, CATALOG, TALL_TYPES, UPPER_TYPES, type CabDef } from '../mo
 import { computeLayout, fitText, fmt, unitHeights, WALL_NAMES, type RowLayout, type WallLayout } from '../model/layout';
 import type { Cabinet, CabType, HandleStyle, Project, Row, Selection, WallId } from '../model/types';
 import { FRONT_COLORS, HANDLE_COLORS } from '../model/defaults';
-import { addCabinet, autoArrangeRow, autoFitRow, deleteCabinet, duplicateCabinet, findCab, moveCabinet, select, setUi, update, updateCabinet, useApp } from '../store';
+import { addCabinet, autoArrangeRow, autoFitRow, deleteCabinet, moveToWall, duplicateCabinet, findCab, moveCabinet, select, setUi, update, updateCabinet, useApp } from '../store';
 import { Glyph } from '../views/draw';
 import { viewer } from '../three/viewerApi';
 import { NumberField, Segmented, Sheet, Swatches, useBackClose } from './controls';
@@ -32,13 +32,14 @@ function orderHint(w: WallLayout) {
  * One button that tidies a row: with gaps or an overflow it slides the cabinets together
  * (and shrinks widths if they still do not fit); with only free space it can stretch them to fit.
  */
-export function ArrangeButton({ wall, r, short }: { wall: WallId; r: RowLayout; short?: boolean }) {
+export function ArrangeButton({ wall, r, short, label }: { wall: WallId; r: RowLayout; short?: boolean; label?: string }) {
   const gaps = r.units.some((u) => (u.cab.gap ?? 0) > 0);
+  const suffix = label ? ` ${label}` : '';
   if (gaps || r.status === 'over') {
-    return <button type="button" className="chipbtn" onClick={() => autoArrangeRow(wall, r.row)}><Icon name="ruler" size={16} /> {short ? 'סידור' : 'סידור אוטומטי'}</button>;
+    return <button type="button" className="chipbtn" onClick={() => autoArrangeRow(wall, r.row)}><Icon name="ruler" size={16} /> {short ? 'סידור' : 'סידור אוטומטי'}{suffix}</button>;
   }
   if (r.status === 'free') {
-    return <button type="button" className="chipbtn" onClick={() => autoFitRow(wall, r.row)}><Icon name="ruler" size={16} /> {short ? 'מתיחה' : 'מתיחה לרוחב הקיר'}</button>;
+    return <button type="button" className="chipbtn" onClick={() => autoFitRow(wall, r.row)}><Icon name="ruler" size={16} /> {short ? 'מתיחה' : 'מתיחה לרוחב הקיר'}{suffix}</button>;
   }
   return null;
 }
@@ -213,10 +214,10 @@ export function CabinetPopover() {
     if (!el) return;
     const ro = new ResizeObserver(() => {
       const h = el.offsetHeight + 8;
-      if (Math.abs(h - viewer.bottomInset) > 2) { viewer.bottomInset = h; viewer.invalidate?.(); }
+      if (Math.abs(h - viewer.bottomInset) > 2) { viewer.bottomInset = h; viewer.invalidate?.(); useApp.setState({ popH: h }); }
     });
     ro.observe(el);
-    return () => { ro.disconnect(); viewer.bottomInset = 0; viewer.invalidate?.(); };
+    return () => { ro.disconnect(); viewer.bottomInset = 0; viewer.invalidate?.(); useApp.setState({ popH: 0 }); };
   }, [hasPop]);
   const project = useApp((s) => s.project);
   const layout = useLayout();
@@ -254,7 +255,21 @@ export function CabinetPopover() {
           <button type="button" className="icon-btn danger" aria-label="מחיקה" title="מחיקה" onClick={() => deleteCabinet(sel)}><Icon name="trash" /></button>
         </div>
       </div>
+      <MoveToWall sel={sel} />
       <CabinetStyle sel={sel} />
+    </div>
+  );
+}
+
+/** Send the cabinet to another wall (to the end of the same row there). */
+function MoveToWall({ sel }: { sel: Selection }) {
+  const layout = useLayout();
+  const targets = layout.walls.filter((w) => w.id !== sel.wall && !(sel.row === 'upper' && w.island));
+  if (!targets.length) return null;
+  return (
+    <div className="cs-row move-wall">
+      <span className="lab">העברה ל</span>
+      {targets.map((w) => <button key={w.id} type="button" className="chipbtn" onClick={() => moveToWall(sel, w.id)}>{WALL_NAMES[w.id]}</button>)}
     </div>
   );
 }

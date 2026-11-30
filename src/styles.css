@@ -587,3 +587,38 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
 .cmp-t tr.diff td { background: color-mix(in srgb, var(--amber) 12%, var(--panel)); }
 .cmp-sw { display: inline-flex; align-items: center; gap: 6px; }
 .cmp-sw i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); display: inline-block; }
+
+/* ------------------------------------------------------------ v6: wall editor */
+.wall-ed { padding-top: 60px; }
+.we-tools { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; padding: 0 12px; min-height: 36px; }
+.we-fit, .we-add-o { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.we-add-o .chipbtn { display: inline-flex; align-items: center; gap: 4px; }
+.we-draw { position: relative; margin: 0 8px; touch-action: pan-y; }
+.we-draw .drw { width: 100%; height: auto; }
+.we-draw .pickable { touch-action: none; cursor: grab; }
+.we-draw .pickable.dragging { opacity: .75; filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)); cursor: grabbing; }
+.we-slots { position: absolute; inset: 0; pointer-events: none; }
+.slot-plus { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 0 8px; justify-content: center;
+  border: 2px dashed var(--amber-d); border-radius: 22px; background: color-mix(in srgb, var(--amber) 22%, #fff); color: #6b4a12; font-weight: 700; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.12); animation: pop-in .25s ease-out; }
+.slot-plus:active { transform: translate(-50%, -50%) scale(.94); }
+@keyframes pop-in { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
+.tg.tight { opacity: .55; }
+.tg-w { font-size: 11px; color: var(--mute); font-weight: 600; }
+.move-wall { margin-top: 6px; }
+.nav3d { position: absolute; inset-inline: 0; bottom: 8px; display: grid; gap: 8px; z-index: 2; }
+.nav3d .chips { position: static; }
+.pad3d { display: flex; justify-content: center; gap: 8px; }
+.plan-thumb { display: block; width: 100%; height: 100%; background: #fff; }
+.plan-thumb .drw { width: 100%; height: 100%; }
+@media (max-width: 899px) { .wall-ed { padding-top: 54px; } }
+
+.wall-ed { height: 100%; display: flex; flex-direction: column; gap: 4px; padding-bottom: 6px; overflow: hidden; }
+.we-area { flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+.we-draw { margin: 0 auto; }
+.wall-ed .view2d-note { flex: none; }
+@media (max-width: 899px) {
+  /* editing a cabinet on a phone: the wall gets all the room above the editor */
+  .stage.editing .wall-ed { padding-top: 6px; }
+  .stage.editing .wall-ed .view2d-bar, .stage.editing .wall-ed .we-tools, .stage.editing .wall-ed .view2d-note { display: none; }
+  .stage.editing .pop { max-height: 52%; }
+}

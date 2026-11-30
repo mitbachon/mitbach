@@ -28,11 +28,11 @@ export function Help({ text }: { text: string }) {
 interface Step { target: string; title: string; text: string }
 
 const STEPS: Step[] = [
-  { target: '[data-tour="stage"]', title: 'המטבח שלך', text: 'גוררים באצבע כדי לסובב, וצובטים כדי להתקרב. לחיצה על ארון פותחת את העריכה שלו.' },
-  { target: '[data-tour="move"]', title: 'הזזת ארון', text: 'לחיצה ארוכה על ארון, ואז גוררים אותו למקום חדש. מקומות פנויים מסומנים בירוק.' },
-  { target: '[data-tour="tab-cabinets"]', title: 'ארונות', text: 'כאן מוסיפים ארונות, משנים רוחב ומסדרים את הקירות.' },
+  { target: '[data-tour="move"]', title: 'הקיר שלך', text: 'כל + הוא מקום פנוי. לוחצים עליו, בוחרים ארון או מדף, והוא נכנס בדיוק למקום.' },
+  { target: '[data-tour="move"]', title: 'שינוי והזזה', text: 'לוחצים על ארון כדי לשנות סוג, רוחב או צבע. גוררים אותו הצידה כדי להזיז.' },
+  { target: '[data-tour="walls"]', title: 'בחירת קיר', text: 'כאן עוברים בין הקירות (והאי, אם יש).' },
+  { target: '[data-tour="tab-3d"]', title: 'לראות בתלת־ממד', text: 'כאן רואים את כל המטבח. בתלת־ממד רק מסתכלים ומסובבים, וגם יש כפתורים לסיבוב וזום.' },
   { target: '[data-tour="tab-finish"]', title: 'צבעים וחומרים', text: 'כאן בוחרים צבע חזיתות, ידיות, משטח, חיפוי ורצפה.' },
-  { target: '[data-tour="render"]', title: 'הדמיה', text: 'תמונה שנראית כמו צילום של המטבח. אפשר להוריד ולשלוח.' },
   { target: '[data-tour="undo"]', title: 'טעות? אין בעיה', text: 'החץ הזה מבטל את הפעולה האחרונה. הכול נשמר לבד.' },
 ];
 
