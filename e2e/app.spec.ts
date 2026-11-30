@@ -148,6 +148,8 @@ test('per-cabinet design, island shape and kitchen-from-photo import', async ({ 
   await expect(page.getByText('מטבח מבדיקה · קיר אחד')).toBeVisible();
   await page.getByRole('button', { name: /בניית המטבח כפרויקט חדש/ }).click();
   await expect(page.getByRole('button', { name: /מטבח מבדיקה/ })).toBeVisible();
+  // a new project opens like any other: go to the cabinet list
+  await openList(page);
   await expect(page.locator('.clist').first().locator('.ci')).toHaveCount(5);
   expect(errors).toEqual([]);
 });
