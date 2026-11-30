@@ -47,6 +47,7 @@ export function OpeningPopover() {
         <b>{win ? 'חלון' : 'דלת'}</b>
         <button type="button" className="icon-btn" aria-label="סגירה" onClick={() => selectOpening(null)}><Icon name="close" /></button>
       </div>
+      <div className="pop-s">
       <div className="op-styles" role="radiogroup" aria-label="סגנון">
         {styles.map((x) => (
           <button key={x.id} type="button" role="radio" aria-checked={(o.style ?? styles[0].id) === x.id} className={'tg' + ((o.style ?? styles[0].id) === x.id ? ' on' : '')} onClick={() => set({ style: x.id })}>
@@ -85,6 +86,7 @@ export function OpeningPopover() {
       </div>
       <div className="pop-a2">
         <button type="button" className="btn danger" onClick={() => deleteOpening(s)}><Icon name="trash" size={20} /> הסרה</button>
+      </div>
       </div>
     </div>
   );

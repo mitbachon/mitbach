@@ -1,10 +1,12 @@
+import type { WallId } from './model/types';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { WALL_NAMES } from './model/layout';
-import { camTo, deleteCabinet, goHome, redo, select, setUi, undo, useApp, type Panel, type View } from './store';
+import { addOpening, camTo, deleteCabinet, goHome, redo, select, setFreeCam, setUi, undo, useApp, type Panel, type View } from './store';
 import { shareProject } from './lib/shareProject';
 import { CabinetPopover, CabinetsPanel, useLayout } from './ui/CabinetEditor';
 import { ExportPanel, PrintRoot } from './ui/ExportPanel';
 import { AiImportSheet } from './ui/AiImport';
+import { AddSheet } from './ui/AddSheet';
 import { Welcome } from './ui/Welcome';
 import { Tour } from './ui/Help';
 import { OpeningPopover } from './ui/OpeningEditor';
@@ -93,6 +95,10 @@ function Stage() {
   const sel = useApp((s) => s.sel);
   const selOp = useApp((s) => s.selOp);
   const cam = useApp((s) => s.cam.name);
+  const freeCam = useApp((s) => s.freeCam);
+  const simple = useApp((s) => s.simple);
+  // the wall the camera faces (windows go there)
+  const wallNow = (cam.startsWith('wall:') ? cam.slice(5) : 'A') as WallId;
   const pt = useApp((s) => s.pathTrace);
   const ready = useApp((s) => s.ready);
   const layout = useLayout();
@@ -119,7 +125,7 @@ function Stage() {
 
       {!pt && (
         <div className="viewtabs" role="tablist" aria-label="סוג תצוגה">
-          {([['walls', 'קירות', 'wall'], ['3d', 'תלת־ממד', 'cube'], ['plan', 'מבט על', 'plan']] as [View, string, IconName][]).map(([v, l, ic]) => (
+          {([['3d', 'תלת־ממד', 'cube'], ['walls', 'שרטוט', 'wall'], ['plan', 'מבט על', 'plan']] as [View, string, IconName][]).map(([v, l, ic]) => (
             <button key={v} type="button" role="tab" data-tour={v === '3d' ? 'tab-3d' : undefined} aria-selected={view === v || (v === 'walls' && view === 'elev')} className={view === v || (v === 'walls' && view === 'elev') ? 'on' : ''} onClick={() => setUi({ view: v })}>
               <Icon name={ic} size={18} /> {l}
             </button>
@@ -129,7 +135,7 @@ function Stage() {
 
       {view === '3d' && !pt && (
         <>
-          {hint && !sel && <div className="hint">גוררים כדי להסתובב · או בכפתורים למטה</div>}
+          {hint && !sel && <div className="hint">{freeCam ? 'גוררים באצבע כדי להסתובב · צובטים לזום' : 'לוחצים על + כדי להוסיף · על ארון כדי לשנות'}</div>}
           <div className="rail" role="toolbar" aria-label="כלי תצוגה">
             <button type="button" className="rail-b" aria-pressed={night} onClick={() => setUi({ night: !night })} title={night ? 'מצב יום' : 'מצב ערב'}>
               <Icon name={night ? 'sun' : 'moon'} /><span>{night ? 'יום' : 'ערב'}</span>
@@ -151,7 +157,7 @@ function Stage() {
           </button>
           {!sel && (
             <div className="nav3d">
-              <div className="chips" role="group" aria-label="זוויות מבט">
+              <div className="chips" role="group" aria-label="זוויות מבט" data-tour="walls">
                 <button type="button" className="chip" aria-pressed={cam === 'hero'} onClick={() => camTo('hero')}>מבט כללי</button>
                 {layout.walls.map((w) => (
                   <button key={w.id} type="button" className="chip" aria-pressed={cam === `wall:${w.id}`} onClick={() => camTo(`wall:${w.id}`)}>{WALL_NAMES[w.id]}</button>
@@ -159,10 +165,20 @@ function Stage() {
                 <button type="button" className="chip" aria-pressed={cam === 'top'} onClick={() => camTo('top')}>מלמעלה</button>
               </div>
               <div className="pad3d" role="group" aria-label="שליטה במצלמה">
-                <button type="button" className="rail-b" aria-label="סיבוב שמאלה" onClick={() => viewer.orbit?.(-1)}><Icon name="undo" /></button>
-                <button type="button" className="rail-b" aria-label="התרחקות" onClick={() => viewer.zoom?.(1.2)}><Icon name="minus" /></button>
-                <button type="button" className="rail-b" aria-label="התקרבות" onClick={() => viewer.zoom?.(1 / 1.2)}><Icon name="plus" /></button>
-                <button type="button" className="rail-b" aria-label="סיבוב ימינה" onClick={() => viewer.orbit?.(1)}><Icon name="redo" /></button>
+                {freeCam && <>
+                  <button type="button" className="rail-b" aria-label="סיבוב שמאלה" onClick={() => viewer.orbit?.(-1)}><Icon name="undo" /></button>
+                  <button type="button" className="rail-b" aria-label="התרחקות" onClick={() => viewer.zoom?.(1.2)}><Icon name="minus" /></button>
+                  <button type="button" className="rail-b" aria-label="התקרבות" onClick={() => viewer.zoom?.(1 / 1.2)}><Icon name="plus" /></button>
+                  <button type="button" className="rail-b" aria-label="סיבוב ימינה" onClick={() => viewer.orbit?.(1)}><Icon name="redo" /></button>
+                </>}
+                <button type="button" className="pad-t" data-tour="free" aria-pressed={freeCam} onClick={() => setFreeCam(!freeCam)}>
+                  <Icon name={freeCam ? 'lock' : 'lockOpen'} size={20} /><span>{freeCam ? 'לנעול' : 'לסובב'}</span>
+                </button>
+                {!freeCam && !simple && wallNow && (
+                  <button type="button" className="pad-t" onClick={() => addOpening(wallNow, 'window')}>
+                    <Icon name="window" size={20} /><span>+ חלון</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -284,6 +300,7 @@ export default function App() {
       <UpdateBanner />
       <PrintRoot />
       <AiImportSheet />
+      <AddSheet />
       <Welcome />
       <Tour />
     </div>

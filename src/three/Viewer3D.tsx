@@ -6,6 +6,10 @@ import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/cont
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { select, selectOpening, useApp, type CamView } from '../store';
+import { framePoint } from '../model/layout';
+import { freeSlots, type Slot } from '../model/placement';
+import type { Row, WallId } from '../model/types';
+import { Icon } from '../ui/icons';
 import type { Selection } from '../model/types';
 import { buildKitchen, LED_POOL, SHADOW_CASTERS, SPOT_POOL, type BuildResult } from './builder';
 import { Materials, type MatKey } from './materials';
@@ -163,6 +167,69 @@ function Labels({ res }: { res: BuildResult }) {
   );
 }
 
+/** "+ להוסיף" on every free space of the walls facing the camera, right on the 3D picture. */
+export interface Slot3D { key: string; wall: WallId; row: Row; slot: Slot; pos: THREE.Vector3; n: THREE.Vector3 }
+interface SlotLink { els: Map<string, HTMLButtonElement>; set: (s: Slot3D[]) => void; kick: () => void }
+
+/** inside the canvas: works out the free spaces and moves the buttons to follow the camera */
+function SlotTracker({ res, link }: { res: BuildResult; link: SlotLink }) {
+  const { camera, size, invalidate } = useThree();
+  const dims = useApp((s) => s.project.dims);
+  useEffect(() => { link.kick = invalidate; }, [link, invalidate]);
+  const slots = useMemo(() => {
+    const out: Slot3D[] = [];
+    for (const wl of res.layout.walls) {
+      const rows: Row[] = wl.island ? ['base'] : ['base', 'upper'];
+      for (const row of rows) {
+        const r = row === 'base' ? wl.base : wl.upper;
+        const depth = row === 'base' ? dims.baseDepth : dims.upperDepth;
+        const h = row === 'base' ? (dims.plinth + dims.counterTop) / 2 : (dims.upperBottom + dims.upperTop) / 2;
+        for (const sl of freeSlots(r, 10)) {
+          const [x, y] = framePoint(wl.frame, (sl.u0 + sl.u1) / 2, depth / 2);
+          out.push({ key: `${wl.id}-${row}-${Math.round(sl.u0)}`, wall: wl.id, row, slot: sl, pos: new THREE.Vector3(x / 100, h / 100, y / 100), n: new THREE.Vector3(wl.frame.nx, 0, wl.frame.ny) });
+        }
+      }
+    }
+    return out;
+  }, [res, dims]);
+  const { set } = link;
+  useEffect(() => { set(slots); }, [slots, set]);
+  useEffect(() => () => set([]), [set]);
+  const v = useMemo(() => new THREE.Vector3(), []);
+  const to = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => {
+    for (const s of slots) {
+      const el = link.els.get(s.key);
+      if (!el) continue;
+      to.copy(camera.position).sub(s.pos);
+      const facing = to.dot(s.n) > 0.25 * to.length();
+      v.copy(s.pos).project(camera);
+      const on = facing && v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.92;
+      el.style.visibility = on ? 'visible' : 'hidden';
+      if (on) el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px,${((1 - v.y) / 2) * size.height}px) translate(-50%,-50%)`;
+    }
+  });
+  return null;
+}
+
+/** outside the canvas: the buttons themselves */
+function SlotButtons({ slots, link }: { slots: Slot3D[]; link: SlotLink }) {
+  const hidden = useApp((s) => !!(s.sel || s.selOp || s.addTarget || s.pathTrace));
+  useEffect(() => { if (!hidden) link.kick(); }, [hidden, slots, link]);
+  if (hidden || !slots.length) return null;
+  return (
+    <div className="slots3d">
+      {slots.map((s) => (
+        <button key={s.key} ref={(el) => { if (el) link.els.set(s.key, el); else link.els.delete(s.key); }} type="button" className="slot-plus s3d" style={{ visibility: 'hidden' }}
+          aria-label={`להוסיף ${s.row === 'base' ? 'למטה' : 'למעלה'}: ${Math.round(s.slot.u1 - s.slot.u0)} ס״מ פנויים`}
+          onClick={() => useApp.setState({ addTarget: { wall: s.wall, row: s.row, slot: s.slot } })}>
+          <Icon name="plus" size={20} /><span>להוסיף</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Tap a cabinet to select it. The 3D view is for looking: moving cabinets happens on the wall
  * screen, so one finger here always rotates and two fingers always zoom.
@@ -225,7 +292,6 @@ function Picker({ res }: { res: BuildResult }) {
     const freshStart = (e: PointerEvent) => {
       if (e.isPrimary && oc?._pointers && oc._pointers.length > 0) { oc._pointers.length = 0; oc.state = -1; }
       if (e.isPrimary) fingers = 0;
-      if (oc && !oc.enabled) oc.enabled = true; // never stay locked
     };
     const noMenu = (e: Event) => e.preventDefault();
     el.addEventListener('pointerdown', freshStart, { capture: true });
@@ -343,7 +409,8 @@ function CameraRig({ res }: { res: BuildResult }) {
   // focus the selected cabinet, in the part of the view the editor does not cover
   const selId = useApp((s) => s.sel?.id);
   useEffect(() => {
-    if (!selId || !controls || viewer.dragging || useApp.getState().pathTrace) return;
+    // with the view locked on a wall, the camera stays where it is
+    if (!selId || !controls || viewer.dragging || useApp.getState().pathTrace || !useApp.getState().freeCam) return;
     const info = res.picks.find((p) => p.id === selId);
     const wv = info && res.wallViews.find((w) => w.id === info.wall);
     if (!info || !wv) return;
@@ -408,7 +475,7 @@ function Environment({ night }: { night: boolean }) {
   return null;
 }
 
-function Kitchen() {
+function Kitchen({ link }: { link: SlotLink }) {
   const project = useApp((s) => s.project);
   const night = useApp((s) => s.night);
   const { invalidate } = useThree();
@@ -445,6 +512,7 @@ function Kitchen() {
       <Highlight res={res} />
       <Labels res={res} />
       <Picker res={res} />
+      <SlotTracker res={res} link={link} />
       <CameraRig res={res} />
       <PathTraceDriver res={res} />
     </>
@@ -452,6 +520,10 @@ function Kitchen() {
 }
 
 export default function Viewer3D() {
+  // the camera faces a wall and stays put, unless free rotation is switched on
+  const freeCam = useApp((s) => s.freeCam);
+  const [slots, setSlots] = useState<Slot3D[]>([]);
+  const link = useMemo<SlotLink>(() => ({ els: new Map(), set: setSlots, kick: () => {} }), []);
   // a new key remounts the whole 3D view (fresh WebGL context) after a crash
   const [gen, setGen] = useState(0);
   const [lost, setLost] = useState(false);
@@ -472,19 +544,21 @@ export default function Viewer3D() {
         dpr={isMobile ? [1, 1.5] : [1, 2]}
         camera={{ fov: 50, near: 0.05, far: 80, position: [2, 1.7, 4] }}
         gl={{ antialias: true, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.15, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: false, powerPreference: 'high-performance' }}
-        onCreated={({ gl }) => {
-          if (import.meta.env.DEV) (globalThis as unknown as { __gl: unknown }).__gl = gl;
+        onCreated={({ gl, camera, scene }) => {
+          if (import.meta.env.DEV) Object.assign(globalThis, { __gl: gl, __cam: camera, __scene: scene });
           gl.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setLost(true); });
           gl.domElement.addEventListener('webglcontextrestored', () => setLost(false));
         }}
       >
         <OrbitControls makeDefault enableDamping dampingFactor={0.14} rotateSpeed={0.85} zoomSpeed={0.9} panSpeed={0.9}
+          enableRotate={freeCam} enableZoom={freeCam} enablePan={freeCam}
           touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
           maxPolarAngle={Math.PI * 0.495} minDistance={0.6} maxDistance={14} />
-        <Kitchen />
+        <Kitchen link={link} />
         <Prewarm />
       </Canvas>
       {lost && <div className="lost">מרענן את התצוגה…</div>}
+      <SlotButtons slots={slots} link={link} />
     </>
   );
 }

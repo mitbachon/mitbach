@@ -3,15 +3,13 @@
  * "+" buttons sit in every free space; tap a cabinet to edit it, drag it sideways to move it.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BASE_TYPES, CATALOG, TALL_TYPES, UPPER_TYPES, type CabDef } from '../model/catalog';
+import { CATALOG } from '../model/catalog';
 import { fmt, WALL_NAMES, type WallLayout } from '../model/layout';
 import { freeSlots, placeCabinet, type Slot } from '../model/placement';
-import type { CabType, Project, Row, Selection, WallId } from '../model/types';
-import { addInSlot, addOpening, applyPlacement, select, selectOpening, setUi, toast, updateOpening, useApp } from '../store';
+import type { Project, Row, Selection } from '../model/types';
+import { addOpening, applyPlacement, select, selectOpening, setUi, toast, updateOpening, useApp } from '../store';
 import { ArrangeButton, useLayout, WallTabs } from '../ui/CabinetEditor';
-import { Sheet } from '../ui/controls';
 import { Icon } from '../ui/icons';
-import { Glyph } from './draw';
 import { elevationBox, WallElevation } from './drawings';
 
 const isNarrow = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 700px)').matches;
@@ -25,44 +23,6 @@ function useNarrow() {
     return () => mq.removeEventListener('change', f);
   }, []);
   return n;
-}
-
-interface AddTarget { wall: WallId; row: Row; slot: Slot }
-
-const GROUPS: { row: Row; title: string; defs: CabDef[] }[] = [
-  { row: 'base', title: 'ארונות תחתונים', defs: BASE_TYPES },
-  { row: 'base', title: 'גבוהים ומכשירים', defs: TALL_TYPES },
-  { row: 'upper', title: 'ארונות עליונים ומדפים', defs: UPPER_TYPES },
-];
-
-function AddSheet({ target, onClose }: { target: AddTarget; onClose: () => void }) {
-  const project = useApp((s) => s.project);
-  const room = target.slot.u1 - target.slot.u0;
-  const groups = GROUPS.filter((g) => g.row === target.row);
-  const pick = (t: CabType) => { addInSlot(target.wall, target.row, t, target.slot); onClose(); };
-  return (
-    <Sheet title={target.row === 'base' ? 'מה להוסיף למטה?' : 'מה להוסיף למעלה?'} onClose={onClose}>
-      <p className="mute small">יש כאן מקום של {fmt(room)} ס״מ. הארון יתאים את עצמו למקום.</p>
-      {groups.map((g) => (
-        <div key={g.title} className="tgroup">
-          <h4>{g.title}</h4>
-          <div className="tg-items">
-            {g.defs.filter((d) => !d.empty).map((d) => {
-              const w = room >= d.minW ? Math.min(d.defW, room) : d.defW;
-              const tight = room < d.minW;
-              return (
-                <button type="button" key={d.id} className={'tg' + (tight ? ' tight' : '')} onClick={() => pick(d.id)}>
-                  <Glyph type={d.id} dims={project.dims} handle={project.finish.handle} size={52} />
-                  <span>{d.name}</span>
-                  <span className="tg-w">{tight ? `צריך ${d.minW}+` : `${fmt(w)} ס״מ`}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-    </Sheet>
-  );
 }
 
 /** Where the "+" buttons go: every free space of each row, as % of the drawing. */
@@ -94,7 +54,6 @@ export default function WallEditor() {
   const span = w.wall.length + 160;
   const fs = narrow ? Math.min(16, Math.max(9, span / 34)) : Math.max(9, span / 60);
   const slots = useMemo(() => slotButtons(p, w, fs), [p, w, fs]);
-  const [adding, setAdding] = useState<AddTarget | null>(null);
   const [dragId, setDragId] = useState<string | undefined>();
   const wrap = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLDivElement>(null);
@@ -227,7 +186,7 @@ export default function WallEditor() {
           {!dragId && slots.map((s) => (
             <button key={s.key} type="button" className={'slot-plus' + (s.wide ? ' wide' : '')} style={{ left: `${s.left}%`, top: `${s.top}%` }}
               aria-label={`הוספה ${s.row === 'base' ? 'למטה' : 'למעלה'} במקום של ${fmt(s.slot.u1 - s.slot.u0)} ס״מ`}
-              onClick={() => setAdding({ wall: w.id, row: s.row, slot: s.slot })}>
+              onClick={() => useApp.setState({ addTarget: { wall: w.id, row: s.row, slot: s.slot } })}>
               <Icon name="plus" size={22} />{s.wide && <span>{fmt(s.slot.u1 - s.slot.u0)}</span>}
             </button>
           ))}
@@ -240,7 +199,6 @@ export default function WallEditor() {
           : 'לוחצים על + כדי להוסיף. לוחצים על ארון כדי לשנות אותו, וגוררים אותו הצידה כדי להזיז.'}
         {' '}{WALL_NAMES[w.id]} · {fmt(w.wall.length)} ס״מ
       </p>
-      {adding && <AddSheet target={adding} onClose={() => setAdding(null)} />}
     </div>
   );
 }

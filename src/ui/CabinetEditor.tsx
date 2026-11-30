@@ -241,6 +241,8 @@ export function CabinetPopover() {
         {row && <ArrangeButton wall={sel.wall} r={row} short />}
         <button type="button" className="icon-btn" aria-label="סגירה" onClick={() => select(null)}><Icon name="close" /></button>
       </div>
+      {/* the scrolling lives inside: a scrolling .pop makes phones stop drawing the 3D above it */}
+      <div className="pop-s">
       <TypeGrid row={sel.row} current={cab.type} project={project} compact onPick={(t) => updateCabinet(sel, { type: t })} />
       <div className="pop-f">
         <NumberField compact label="רוחב" value={cab.w} min={10} max={400} step={1} onChange={(v) => updateCabinet(sel, { w: v }, 'w' + cab.id)} />
@@ -257,6 +259,7 @@ export function CabinetPopover() {
       </div>
       <MoveToWall sel={sel} />
       <CabinetStyle sel={sel} />
+      </div>
     </div>
   );
 }

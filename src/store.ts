@@ -7,6 +7,8 @@ import { autoFitWidths, computeLayout } from './model/layout';
 import { readShareHash } from './model/share';
 import type { Cabinet, CabType, Opening, OpeningSel, Project, Row, Selection, Shape, TextureSlot, WallId } from './model/types';
 
+export interface AddTarget { wall: WallId; row: Row; slot: Slot }
+
 export type Photos = Partial<Record<TextureSlot, string>>;
 import { saveHealth, storage, type Backup, type ProjectMeta, type TrashItem } from './lib/storage';
 
@@ -61,6 +63,10 @@ interface State {
   popH: number;
   /** selected window / door */
   selOp: OpeningSel | null;
+  /** a + was tapped: what to add there */
+  addTarget: AddTarget | null;
+  /** 3D: free rotation (otherwise the camera faces a wall and stays put) */
+  freeCam: boolean;
 }
 
 const rememberScreen = (screen: 'home' | 'editor') => storage.setPref('screen', screen);
@@ -73,7 +79,7 @@ export const useApp = create<State>(() => ({
   coalesceKey: null,
   coalesceAt: 0,
   sel: null,
-  view: 'walls',
+  view: '3d',
   elevWall: 'A',
   panel: 'cabinets',
   editWall: 'A',
@@ -100,6 +106,8 @@ export const useApp = create<State>(() => ({
   tour: !storage.pref('tourDone', false),
   popH: 0,
   selOp: null,
+  addTarget: null,
+  freeCam: storage.pref('freeCam', false),
 }));
 
 const S = () => useApp.getState();
@@ -182,6 +190,12 @@ export function setSimple(on: boolean) {
   storage.setPref('simple', on);
   setS({ simple: on });
   if (on && S().panel === 'dims') setS({ panel: 'cabinets' });
+}
+
+export function setFreeCam(on: boolean) {
+  storage.setPref('freeCam', on);
+  setS({ freeCam: on });
+  if (!on) camTo(S().cam.name === 'top' ? 'hero' : S().cam.name);
 }
 
 export function startTour() {
@@ -353,13 +367,17 @@ export function setIsland(on: boolean, id: 'I' | 'J' = 'I') {
   camTo('hero');
 }
 
-export function addOpening(wall: WallId, kind: Opening['kind']) {
+/** add a window or door, centred on `at` (cm from the wall's start) or on the wall */
+export function addOpening(wall: WallId, kind: Opening['kind'], at?: number) {
   const id = uid();
   update((p) => {
     const w = p.walls[wall];
+    const width = kind === 'door' ? 90 : 100;
+    const c = at ?? w.length / 2;
+    const offset = Math.round(Math.min(Math.max(0, c - width / 2), Math.max(0, w.length - width)));
     w.openings.push(kind === 'door'
-      ? { id, kind, offset: Math.max(0, w.length / 2 - 45), width: 90, sill: 0, height: 210, style: 'plain', color: 'white' }
-      : { id, kind, offset: Math.max(0, w.length / 2 - 50), width: 100, sill: 100, height: 120, style: 'double', color: 'black' });
+      ? { id, kind, offset, width, sill: 0, height: 210, style: 'plain', color: 'white' }
+      : { id, kind, offset, width, sill: 100, height: 120, style: 'double', color: 'black' });
   });
   selectOpening({ wall, id });
 }
@@ -451,7 +469,7 @@ async function load(p: Project, sketch: string | null | undefined, photos: Photo
   lastBackupAt = 0;
   scheduleThumb();
   if (typeof matchMedia !== 'undefined' && matchMedia('(max-width: 899px)').matches) setS({ panelSize: 'peek' });
-  setS({ project: p, past: [], future: [], sel: null, sketch: sketch ?? null, photos, editWall: 'A', elevWall: 'A', showSketch: false, pathTrace: false, cam: { name: 'hero', n: S().cam.n + 1 }, screen: 'editor' });
+  setS({ project: p, past: [], future: [], sel: null, sketch: sketch ?? null, photos, editWall: 'A', elevWall: 'A', showSketch: false, pathTrace: false, cam: { name: 'wall:A', n: S().cam.n + 1 }, screen: 'editor' });
   lastSaved = null;
   storage.setCurrentId(p.id);
   await flushSave();

@@ -30,8 +30,9 @@ test('opens the sample kitchen, edits a cabinet and stays error-free', async ({ 
   const items = page.locator('.clist').first().locator('.ci');
   await expect(items).toHaveCount(4);
   await expect(page.locator('.fit-t').first()).toHaveText('מתאים בדיוק');
-  // the wall editor is the main screen
-  await expect(page.getByRole('img', { name: /חזית קיר A/ })).toBeVisible();
+  // the 3D view, facing wall A and locked, is the main screen
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'לסובב' })).toBeVisible();
 
   // select the first cabinet from the list → popover in the 3D view
   await items.first().locator('.ci-main').click();
@@ -64,6 +65,8 @@ test('opens the sample kitchen, edits a cabinet and stays error-free', async ({ 
   // 3D opens on demand, with camera buttons
   await page.getByRole('tab', { name: /תלת־ממד/ }).click();
   await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  // free rotation is optional
+  await page.getByRole('button', { name: 'לסובב' }).click();
   await page.getByRole('button', { name: 'סיבוב ימינה' }).click();
   await page.getByRole('button', { name: 'התקרבות' }).click();
   const box = await page.locator('canvas').boundingBox();
@@ -71,7 +74,8 @@ test('opens the sample kitchen, edits a cabinet and stays error-free', async ({ 
   // a tap may select a cabinet (on phones the editor then hides the toolbars): close it
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'עריכת ארון' })).toHaveCount(0);
-  await page.getByRole('tab', { name: /קירות/ }).click();
+  await page.getByRole('button', { name: 'לנעול' }).click();
+  await page.getByRole('tab', { name: /שרטוט/ }).click();
   await expect(page.getByRole('img', { name: /חזית קיר A/ })).toBeVisible();
   await page.getByRole('tab', { name: /מבט על/ }).click();
   await expect(page.getByRole('img', { name: /תוכנית/ })).toBeVisible();
@@ -252,6 +256,7 @@ test('wall editor: + adds a cabinet into the free space, drag moves it', async (
   await page.getByRole('button', { name: 'למסך הבית' }).click();
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
   await page.getByRole('button', { name: /צורת L/ }).click();
+  await page.getByRole('tab', { name: /שרטוט/ }).click();
   const plus = page.locator('.slot-plus');
   await expect(plus).toHaveCount(2); // empty wall: one space below, one above
   await plus.first().click();
@@ -267,5 +272,34 @@ test('wall editor: + adds a cabinet into the free space, drag moves it', async (
   await page.mouse.up();
   await openList(page);
   await expect(page.locator('.clist').first().locator('.ci').first()).toContainText('רווח לפניו');
+  expect(errors).toEqual([]);
+});
+
+
+test('3D main screen: + on the wall adds a cabinet and a window', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'למסך הבית' }).click();
+  await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
+  await page.getByRole('button', { name: /צורת L/ }).click();
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  // + buttons sit on the empty walls of the 3D picture
+  const below = page.locator('.s3d[aria-label*="למטה"]:visible').first();
+  await expect(below).toBeVisible({ timeout: 20_000 });
+  await below.click();
+  await page.locator('.sheet').getByRole('button', { name: /^כיור/ }).click();
+  await expect(page.getByRole('dialog', { name: 'עריכת ארון' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // a window from the same sheet, then its own editor with styles
+  await page.locator('.s3d[aria-label*="למעלה"]:visible').first().click();
+  await page.locator('.sheet').getByRole('button', { name: /^חלון/ }).click();
+  const win = page.getByRole('dialog', { name: 'עריכת חלון' });
+  await expect(win).toBeVisible();
+  await win.getByRole('radio', { name: /כנף אחת/ }).click();
+  await win.getByRole('button', { name: 'ימינה' }).click();
+  await win.getByRole('button', { name: /הסרה/ }).click();
+  await expect(win).toHaveCount(0);
+  await openList(page);
+  await expect(page.locator('.clist').first().locator('.ci')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
