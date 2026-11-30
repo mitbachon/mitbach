@@ -145,8 +145,8 @@ export interface Finish {
   islandFront: string | null;
   /** photo textures, when 'photo' is chosen for that surface */
   photo: Partial<Record<TextureSlot, PhotoTexture>>;
-  /** decorative props (plant, bowl, boards) */
-  decor: boolean;
+  /** accessories on the counter (plant, fruit bowl, boards): off unless chosen. (The old "decor" key, on by default, is ignored on purpose.) */
+  props: boolean;
 }
 
 export interface Project {

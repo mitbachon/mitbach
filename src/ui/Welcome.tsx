@@ -6,8 +6,9 @@ import { Sheet } from './controls';
 import { Icon, type IconName } from './icons';
 
 const TIPS: [IconName, string, string][] = [
-  ['cube', 'מסובבים וצובטים', 'גוררים באצבע כדי לסובב את המטבח, וצובטים כדי להתקרב.'],
-  ['cabinets', 'לוחצים על ארון', 'נפתח חלון לשינוי סוג, רוחב, צבע, ידית ועוד.'],
+  ['plus', 'מוסיפים בלחיצה', 'בכל מקום פנוי בקיר יש +. לוחצים ובוחרים ארון, מדף, חלון או דלת.'],
+  ['cabinets', 'לוחצים על ארון', 'מחליפים לסוג אחר, משנים רוחב וצבע, מזיזים או מסירים.'],
+  ['cube', 'לסובב', 'המבט קבוע. כפתור "לסובב" מאפשר להסתכל מכל הכיוונים.'],
   ['ruler', 'הכול נמדד', 'הפס הצבעוני מראה כמה ס״מ נשארו בכל קיר.'],
   ['sparkle', 'הדמיה ריאליסטית', 'כפתור אחד, ותמונה שנראית כמו צילום.'],
 ];
@@ -59,7 +60,7 @@ export function Welcome() {
         <span><b>מצב פשוט</b> <span className="mute small">טקסט גדול ופחות אפשרויות (אפשר לשנות בהגדרות)</span></span>
       </label>
       <div className="btns">
-        <button type="button" className="btn pri" onClick={close}>להתחיל עם המטבח לדוגמה</button>
+        <button type="button" className="btn pri" onClick={close}>להתחיל</button>
         <button type="button" className="btn" onClick={() => { close(); setUi({ aiImport: 'sketch' }); }}><Icon name="camera" size={20} /> מטבח משרטוט או מצילום</button>
       </div>
       <details className="install-box">

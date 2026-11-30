@@ -7,7 +7,9 @@ import { autoFitWidths, computeLayout } from './model/layout';
 import { readShareHash } from './model/share';
 import type { Cabinet, CabType, Opening, OpeningSel, Project, Row, Selection, Shape, TextureSlot, WallId } from './model/types';
 
-export interface AddTarget { wall: WallId; row: Row; slot: Slot }
+/** where a new item goes; `grow` = the row is full, the wall gets longer at that end to make room */
+export interface AddTarget { wall: WallId; row: Row; slot: Slot; grow?: 'start' | 'end' }
+export const WALL_MAX = 1200;
 
 export type Photos = Partial<Record<TextureSlot, string>>;
 import { saveHealth, storage, type Backup, type ProjectMeta, type TrashItem } from './lib/storage';
@@ -73,7 +75,7 @@ const rememberScreen = (screen: 'home' | 'editor') => storage.setPref('screen', 
 
 export const useApp = create<State>(() => ({
   ready: false,
-  project: sampleProject(),
+  project: emptyProject('L'),
   past: [],
   future: [],
   coalesceKey: null,
@@ -275,8 +277,26 @@ export function autoFitRow(wall: WallId, row: Row) {
 }
 
 /** "+" on the wall: a new cabinet in that free space */
-export function addInSlot(wall: WallId, row: Row, type: CabType, slot: Slot) {
+export function addInSlot(wall: WallId, row: Row, type: CabType, slot: Slot, grow?: 'start' | 'end') {
   const c = cab(type);
+  if (grow) {
+    // a full wall: make it longer by the cabinet's width, at its open end
+    update((p) => {
+      const w = p.walls[wall];
+      const add = Math.min(c.w, WALL_MAX - w.length);
+      if (add <= 0) return;
+      w.length += add;
+      if (grow === 'end') { w[row].push(c); return; }
+      // growing at the start: everything already there keeps its place on the wall
+      for (const o of w.openings) o.offset += add;
+      const other = row === 'base' ? w.upper : w.base;
+      if (other.length) other[0].gap = (other[0].gap ?? 0) + add;
+      w[row].unshift(c);
+    });
+    select({ wall, row, id: c.id });
+    camTo(S().cam.name);
+    return;
+  }
   const next = insertIntoSlot(S().project, wall, row, c, slot);
   update((p) => { p.walls = next.walls; });
   select({ wall, row, id: c.id });
@@ -539,7 +559,7 @@ export async function renameStored(id: string, name: string) {
 const TRASH_DAYS = 30;
 
 /** deleting moves a kitchen to the trash; it can be restored for 30 days */
-export async function deleteProject(id: string) {
+export async function deleteProject(id: string, quiet = false) {
   const meta = S().projects.find((m) => m.id === id);
   if (S().project.id === id) await flushSave();
   const projects = S().projects.filter((m) => m.id !== id);
@@ -551,7 +571,7 @@ export async function deleteProject(id: string) {
     lastSaved = S().project; // don't resurrect it
     setS({ screen: 'home' });
   }
-  toast('המטבח הועבר לסל המחזור');
+  if (!quiet) toast('המטבח הועבר לסל המחזור');
 }
 
 export async function restoreFromTrash(id: string) {
@@ -632,6 +652,25 @@ export async function setPhoto(slot: TextureSlot, dataUrl: string | null) {
   await storage.savePhoto(S().project.id, slot, dataUrl);
 }
 
+/** The example kitchen used to open on the first visit. If it was never changed, it goes to the trash once. */
+async function removeUntouchedSample() {
+  if (storage.pref('sampleGone', false)) return;
+  storage.setPref('sampleGone', true);
+  // compare what matters, without the ids (they differ per copy)
+  const key = (x: Project) => {
+    const c = structuredClone(x);
+    for (const w of Object.values(c.walls)) for (const r of [w.base, w.upper, w.openings] as { id: string }[][]) r.forEach((o) => { o.id = ''; });
+    return JSON.stringify([c.room.shape, c.walls.A, c.walls.B, c.walls.C, c.dims]);
+  };
+  const ref = sampleProject();
+  const refKey = key(normalizeProject(ref));
+  for (const m of [...S().projects]) {
+    if (m.name !== ref.name) continue;
+    const raw = await storage.project(m.id);
+    if (raw && key(normalizeProject(raw)) === refKey) await deleteProject(m.id, true);
+  }
+}
+
 async function sampleSketch(): Promise<string | null> {
   try {
     const r = await fetch(import.meta.env.BASE_URL + 'sample/sketch.jpg');
@@ -656,19 +695,27 @@ export async function init() {
     await addProject({ ...shared, name: shared.name + ' (מקישור)' });
     toast('נפתח פרויקט מקישור משותף');
   } else {
+    await removeUntouchedSample();
+    const projects2 = S().projects;
+    const demo = new URLSearchParams(location.search).has('demo');
     const cur = storage.currentId();
-    const id = projects.find((m) => m.id === cur)?.id ?? projects[0]?.id;
+    const id = projects2.find((m) => m.id === cur)?.id ?? projects2[0]?.id;
     const raw = id ? await storage.project(id) : undefined;
-    if (raw) {
-      await load(normalizeProject(raw), await storage.sketch(raw.id), await storage.photos(raw.id));
-      // after a reload (iPhone background, update) come back to where the user was
-      if (storage.pref<'home' | 'editor'>('screen', 'home') !== 'editor') setS({ screen: 'home' });
-    } else {
-      // first visit: the example kitchen from the hand sketch, opened right away
+    if (demo) {
+      // hidden example kitchen (for checks and demos only; never offered in the app)
+      history.replaceState(null, '', location.pathname);
       const p = sampleProject();
       const sk = await sampleSketch();
       if (sk) await storage.saveSketch(p.id, sk);
       await load(p, sk);
+    } else if (raw) {
+      await load(normalizeProject(raw), await storage.sketch(raw.id), await storage.photos(raw.id));
+      // opening the app starts at the home screen; only a reload a moment ago (an update,
+      // the phone dropping the page while switching apps) comes back to the open kitchen
+      const recent = Date.now() - storage.pref<number>('lastSeen', 0) < 90_000;
+      if (!(recent && storage.pref<'home' | 'editor'>('screen', 'home') === 'editor')) setS({ screen: 'home' });
+    } else {
+      setS({ screen: 'home' });
     }
   }
   setS({ ready: true });
@@ -676,6 +723,7 @@ export async function init() {
   useApp.subscribe((s, prev) => { if (s.screen !== prev.screen) rememberScreen(s.screen); });
   rememberScreen(S().screen);
   useApp.subscribe((s, prev) => { if (s.project !== prev.project) { scheduleSave(); if (s.screen === 'editor') scheduleThumb(); } });
-  addEventListener('pagehide', () => { void flushSave(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { void flushSave(); void saveThumb(); } });
+  const seen = () => storage.setPref('lastSeen', Date.now());
+  addEventListener('pagehide', () => { seen(); void flushSave(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { seen(); void flushSave(); void saveThumb(); } });
 }

@@ -130,7 +130,7 @@ export function normalizeProject(input: unknown): Project {
     upperFront: typeof fin.upperFront === 'string' && /^#[0-9a-fA-F]{6}$/.test(fin.upperFront) ? fin.upperFront : null,
     islandFront: typeof fin.islandFront === 'string' && /^#[0-9a-fA-F]{6}$/.test(fin.islandFront) ? fin.islandFront : null,
     photo: photos(fin.photo),
-    decor: fin.decor !== false,
+    props: fin.props === true,
   };
   return {
     v: 1,

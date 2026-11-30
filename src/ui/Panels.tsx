@@ -303,7 +303,7 @@ export function FinishPanel() {
       </section>
       {!simple && <section className="card">
         <h3>אווירה</h3>
-        <label className="switch"><input type="checkbox" checked={f.decor} onChange={(e) => set({ decor: e.target.checked })} /><span>אביזרים על המשטח: עציץ, קערת פירות, קרשי חיתוך</span></label>
+        <label className="switch"><input type="checkbox" checked={f.props} onChange={(e) => set({ props: e.target.checked })} /><span>אביזרים על המשטח: עציץ, קערת פירות, קרשי חיתוך</span></label>
       </section>}
     </div>
   );

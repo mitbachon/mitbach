@@ -55,7 +55,7 @@ export const DEFAULT_FINISH: Finish = {
   upperFront: null,
   islandFront: null,
   photo: {},
-  decor: true,
+  props: false,
 };
 
 export const DEFAULT_ISLAND = { enabled: false, gap: 110, overhang: 30, shape: 'rect', offset: 0, angle: 0, extend: 0, waterfall: false, stools: 3, stoolStyle: 'bar', stoolColor: '#A87A4F' } as const;

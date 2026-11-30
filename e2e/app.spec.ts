@@ -22,7 +22,7 @@ function watchErrors(page: Page) {
 
 test('opens the sample kitchen, edits a cabinet and stays error-free', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   await openList(page);
 
   // sample project from the sketch is loaded and fits its walls
@@ -94,7 +94,7 @@ test.describe('sharing', () => {
     const errors = watchErrors(page);
     // use the copy-link path (the native share sheet cannot be driven in a headless browser)
     await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); });
-    await page.goto('/');
+    await page.goto('/?demo');
     await openList(page);
     const first = page.locator('.clist').first().locator('.ci').first();
     await expect(first).toBeVisible();
@@ -121,7 +121,7 @@ test.describe('sharing', () => {
 
 test('per-cabinet design, island shape and kitchen-from-photo import', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   await openList(page);
   const items = page.locator('.clist').first().locator('.ci');
   await expect(items).toHaveCount(4);
@@ -156,7 +156,7 @@ test('per-cabinet design, island shape and kitchen-from-photo import', async ({ 
 
 test('home screen: new kitchen starts empty, back to the cards', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   await openList(page);
   await expect(page.locator('.clist .ci').first()).toBeVisible();
   await page.getByRole('button', { name: 'למסך הבית' }).click();
@@ -178,7 +178,7 @@ test('home screen: new kitchen starts empty, back to the cards', async ({ page }
 
 test('new kitchen with an island shows the island; chairs can be removed', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   await openList(page);
   await page.getByRole('button', { name: 'למסך הבית' }).click();
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
@@ -199,7 +199,7 @@ test('new kitchen with an island shows the island; chairs can be removed', async
 
 test('adding several cabinets stays responsive (no shader recompiles, no history build-up)', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   await openList(page);
   await expect(page.locator('.clist .ci').first()).toBeVisible();
   const hist0 = await page.evaluate(() => history.length);
@@ -218,7 +218,7 @@ test('adding several cabinets stays responsive (no shader recompiles, no history
 
 test('second island turns; trash restores; two kitchens compare', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   await openList(page);
   await expect(page.locator('.clist .ci').first()).toBeVisible();
   // two islands, the second turned
@@ -254,7 +254,7 @@ test('second island turns; trash restores; two kitchens compare', async ({ page 
 
 test('wall editor: + adds a cabinet into the free space, drag moves it', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   await page.getByRole('button', { name: 'למסך הבית' }).click();
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
   await page.getByRole('button', { name: /צורת L/ }).click();
@@ -280,7 +280,7 @@ test('wall editor: + adds a cabinet into the free space, drag moves it', async (
 
 test('3D main screen: + on the wall adds a cabinet and a window', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   await page.getByRole('button', { name: 'למסך הבית' }).click();
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
   await page.getByRole('button', { name: /צורת L/ }).click();
@@ -303,5 +303,34 @@ test('3D main screen: + on the wall adds a cabinet and a window', async ({ page 
   await expect(win).toHaveCount(0);
   await openList(page);
   await expect(page.locator('.clist').first().locator('.ci')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+
+test('the app opens at the home screen, with no example kitchen', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'המטבחים שלי' })).toBeVisible();
+  await expect(page.locator('.pcard-open')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a full wall gets longer from the + at its end', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
+  await page.getByRole('radio', { name: 'עם ארונות בסיס' }).click();
+  await page.getByRole('button', { name: /קיר אחד/ }).click();
+  const grow = page.locator('.s3d.grow[aria-label*="למטה"]');
+  await expect(grow).toHaveCount(1, { timeout: 30_000 });
+  await openList(page);
+  const len = page.getByLabel('אורך קיר A', { exact: true });
+  const before = Number(await len.inputValue());
+  const n = await page.locator('.clist').first().locator('.ci').count();
+  await grow.click({ force: true });
+  await page.locator('.sheet').getByRole('button', { name: /^3 מגירות/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.clist').first().locator('.ci')).toHaveCount(n + 1);
+  expect(Number(await len.inputValue())).toBe(before + 60);
   expect(errors).toEqual([]);
 });

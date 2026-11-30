@@ -636,8 +636,27 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
 
 /* ------------------------------------------------------------ + on the 3D picture */
 .slots3d { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
-.slot-plus.s3d { position: absolute; left: 0; top: 0; animation: none; background: rgba(255, 246, 228, .94); }
-.slot-plus.s3d span { font-size: 13px; }
+.s3d {
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 0; margin: 0; font: inherit; color: #6e4417;
+  border: 2px dashed rgba(184, 117, 46, .8); border-radius: 8px;
+  background: rgba(255, 246, 230, .32);
+  -webkit-tap-highlight-color: transparent;
+}
+.s3d:hover, .s3d:focus-visible { background: rgba(255, 238, 210, .55); outline: none; border-style: solid; }
+.s3d:active { background: rgba(255, 230, 190, .7); }
+.s3d-dot {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: #b8752e; color: #fff;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, .9), 0 6px 16px rgba(110, 60, 15, .35);
+}
+.s3d-t { font-size: 12.5px; font-weight: 700; line-height: 1; padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, .92); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); white-space: nowrap; }
+.s3d.small { gap: 0; }
+.s3d.small .s3d-t { display: none; }
+.s3d.small .s3d-dot { width: 40px; height: 40px; }
+.s3d.grow { border: 0; background: none; width: auto; height: auto; }
+.s3d.grow .s3d-dot { background: #fff; color: #b8752e; border: 2px dashed #b8752e; box-shadow: 0 6px 16px rgba(110, 60, 15, .25); }
 .pad-t { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 0; background: var(--surface, #fff); color: var(--ink, #1c2024); font: inherit; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,.14); cursor: pointer; }
 .pad-t[aria-pressed='true'] { background: #545f69; color: #fff; }
 @media (max-width: 899px) { .hint { bottom: 140px; } }

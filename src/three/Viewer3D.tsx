@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { select, selectOpening, useApp, type CamView } from '../store';
+import { select, selectOpening, useApp, WALL_MAX, type CamView } from '../store';
 import { framePoint } from '../model/layout';
 import { freeSlots, type Slot } from '../model/placement';
 import type { Row, WallId } from '../model/types';
@@ -24,7 +24,7 @@ const NIGHT_BG = new THREE.Color('#1b1f24');
 let rectInit = false;
 
 function geometryKey(p: ReturnType<typeof useApp.getState>['project']) {
-  return JSON.stringify([p.room, p.walls, p.dims, p.finish.handle, p.finish.upperFront, p.finish.islandFront, p.finish.decor]);
+  return JSON.stringify([p.room, p.walls, p.dims, p.finish.handle, p.finish.upperFront, p.finish.islandFront, p.finish.props]);
 }
 
 function Meshes({ res, mats }: { res: BuildResult; mats: Materials }) {
@@ -167,11 +167,15 @@ function Labels({ res }: { res: BuildResult }) {
   );
 }
 
-/** "+ להוסיף" on every free space of the walls facing the camera, right on the 3D picture. */
-export interface Slot3D { key: string; wall: WallId; row: Row; slot: Slot; pos: THREE.Vector3; n: THREE.Vector3 }
+/** "+" on every free space of the walls facing the camera, drawn as a dashed frame around that space on the 3D picture. */
+export interface Slot3D {
+  key: string; wall: WallId; row: Row; slot: Slot; grow?: 'start' | 'end';
+  /** corners of the free space (or one point for "make the wall longer"), metres */
+  pts: THREE.Vector3[]; n: THREE.Vector3;
+}
 interface SlotLink { els: Map<string, HTMLButtonElement>; set: (s: Slot3D[]) => void; kick: () => void }
 
-/** inside the canvas: works out the free spaces and moves the buttons to follow the camera */
+/** inside the canvas: works out the free spaces and moves the frames to follow the camera */
 function SlotTracker({ res, link }: { res: BuildResult; link: SlotLink }) {
   const { camera, size, invalidate } = useThree();
   const dims = useApp((s) => s.project.dims);
@@ -180,13 +184,23 @@ function SlotTracker({ res, link }: { res: BuildResult; link: SlotLink }) {
     const out: Slot3D[] = [];
     for (const wl of res.layout.walls) {
       const rows: Row[] = wl.island ? ['base'] : ['base', 'upper'];
+      const n = new THREE.Vector3(wl.frame.nx, 0, wl.frame.ny);
       for (const row of rows) {
         const r = row === 'base' ? wl.base : wl.upper;
         const depth = row === 'base' ? dims.baseDepth : dims.upperDepth;
-        const h = row === 'base' ? (dims.plinth + dims.counterTop) / 2 : (dims.upperBottom + dims.upperTop) / 2;
-        for (const sl of freeSlots(r, 10)) {
-          const [x, y] = framePoint(wl.frame, (sl.u0 + sl.u1) / 2, depth / 2);
-          out.push({ key: `${wl.id}-${row}-${Math.round(sl.u0)}`, wall: wl.id, row, slot: sl, pos: new THREE.Vector3(x / 100, h / 100, y / 100), n: new THREE.Vector3(wl.frame.nx, 0, wl.frame.ny) });
+        const [h0, h1] = row === 'base' ? [dims.plinth, dims.counterTop - dims.counterThick] : [dims.upperBottom, dims.upperTop];
+        const pt = (u: number, h: number) => { const [x, y] = framePoint(wl.frame, u, depth); return new THREE.Vector3(x / 100, h / 100, y / 100); };
+        const free = freeSlots(r, 10);
+        for (const sl of free) {
+          out.push({ key: `${wl.id}-${row}-${Math.round(sl.u0)}`, wall: wl.id, row, slot: sl, n, pts: [pt(sl.u0, h0), pt(sl.u1, h0), pt(sl.u0, h1), pt(sl.u1, h1)] });
+        }
+        // a full row: offer to make the wall longer at its open end
+        if (!free.length && wl.wall.length < WALL_MAX) {
+          const grow: 'start' | 'end' | null = wl.island || !wl.endCorner ? 'end' : !wl.startCorner ? 'start' : null;
+          if (grow) {
+            const u = grow === 'end' ? r.end + 12 : r.start - 12;
+            out.push({ key: `${wl.id}-${row}-grow`, wall: wl.id, row, grow, slot: { u0: grow === 'end' ? r.end : r.start, u1: grow === 'end' ? r.end : r.start }, n, pts: [pt(u, (h0 + h1) / 2)] });
+          }
         }
       }
     }
@@ -201,18 +215,33 @@ function SlotTracker({ res, link }: { res: BuildResult; link: SlotLink }) {
     for (const s of slots) {
       const el = link.els.get(s.key);
       if (!el) continue;
-      to.copy(camera.position).sub(s.pos);
-      const facing = to.dot(s.n) > 0.25 * to.length();
-      v.copy(s.pos).project(camera);
-      const on = facing && v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.92;
+      to.copy(camera.position).sub(s.pts[0]);
+      let on = to.dot(s.n) > 0.25 * to.length();
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const p of s.pts) {
+        v.copy(p).project(camera);
+        if (v.z >= 1) on = false;
+        const x = ((v.x + 1) / 2) * size.width, y = ((1 - v.y) / 2) * size.height;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      on = on && cx > 0 && cx < size.width && cy > 0 && cy < size.height;
       el.style.visibility = on ? 'visible' : 'hidden';
-      if (on) el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px,${((1 - v.y) / 2) * size.height}px) translate(-50%,-50%)`;
+      if (!on) continue;
+      // "make longer" sits just past the wall's end; keep it on screen
+      if (s.grow) { el.style.transform = `translate(${Math.min(Math.max(cx, 44), size.width - 44)}px,${cy}px) translate(-50%,-50%)`; continue; }
+      // the frame keeps a minimum size so a narrow space is still easy to tap
+      const w = Math.max(x1 - x0, 52), h = Math.max(y1 - y0, 52);
+      el.style.width = `${w}px`;
+      el.style.height = `${h}px`;
+      el.style.transform = `translate(${cx - w / 2}px,${cy - h / 2}px)`;
+      el.classList.toggle('small', h < 76 || w < 84);
     }
   });
   return null;
 }
 
-/** outside the canvas: the buttons themselves */
+/** outside the canvas: the frames and buttons themselves */
 function SlotButtons({ slots, link }: { slots: Slot3D[]; link: SlotLink }) {
   const hidden = useApp((s) => !!(s.sel || s.selOp || s.addTarget || s.pathTrace));
   useEffect(() => { if (!hidden) link.kick(); }, [hidden, slots, link]);
@@ -220,10 +249,14 @@ function SlotButtons({ slots, link }: { slots: Slot3D[]; link: SlotLink }) {
   return (
     <div className="slots3d">
       {slots.map((s) => (
-        <button key={s.key} ref={(el) => { if (el) link.els.set(s.key, el); else link.els.delete(s.key); }} type="button" className="slot-plus s3d" style={{ visibility: 'hidden' }}
-          aria-label={`להוסיף ${s.row === 'base' ? 'למטה' : 'למעלה'}: ${Math.round(s.slot.u1 - s.slot.u0)} ס״מ פנויים`}
-          onClick={() => useApp.setState({ addTarget: { wall: s.wall, row: s.row, slot: s.slot } })}>
-          <Icon name="plus" size={20} /><span>להוסיף</span>
+        <button key={s.key} ref={(el) => { if (el) link.els.set(s.key, el); else link.els.delete(s.key); }} type="button"
+          className={'s3d' + (s.grow ? ' grow' : '')} style={{ visibility: 'hidden' }}
+          aria-label={s.grow
+            ? `להאריך את הקיר ולהוסיף ${s.row === 'base' ? 'למטה' : 'למעלה'}`
+            : `להוסיף ${s.row === 'base' ? 'למטה' : 'למעלה'}: ${Math.round(s.slot.u1 - s.slot.u0)} ס״מ פנויים`}
+          onClick={() => useApp.setState({ addTarget: { wall: s.wall, row: s.row, slot: s.slot, grow: s.grow } })}>
+          <span className="s3d-dot"><Icon name="plus" size={24} /></span>
+          <span className="s3d-t">{s.grow ? 'להאריך' : `${Math.round(s.slot.u1 - s.slot.u0)} ס״מ`}</span>
         </button>
       ))}
     </div>

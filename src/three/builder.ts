@@ -903,7 +903,7 @@ export function buildKitchen(p: Project): BuildResult {
   leds.length = 0;
   leds.push(...merged.slice(0, LED_POOL));
 
-  if (p.finish.decor) decor(c, layout, p);
+  if (p.finish.props) decor(c, layout, p);
 
   // floor, ceiling and downlights
   const bb = layout.bounds;

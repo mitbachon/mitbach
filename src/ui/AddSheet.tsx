@@ -17,17 +17,19 @@ function AddSheetInner({ target, onClose }: { target: AddTarget; onClose: () => 
   const project = useApp((s) => s.project);
   const room = target.slot.u1 - target.slot.u0;
   const groups = GROUPS.filter((g) => g.row === target.row);
-  const pick = (t: CabType) => { addInSlot(target.wall, target.row, t, target.slot); onClose(); };
+  const pick = (t: CabType) => { addInSlot(target.wall, target.row, t, target.slot, target.grow); onClose(); };
   return (
     <Sheet title={target.row === 'base' ? 'מה להוסיף למטה?' : 'מה להוסיף למעלה?'} onClose={onClose}>
-      <p className="mute small">יש כאן מקום של {fmt(room)} ס״מ. הארון יתאים את עצמו למקום.</p>
+      {target.grow
+        ? <p className="mute small">הקיר מלא. הקיר יתארך בדיוק ברוחב הארון שתבחרו (אפשר לשנות את האורך גם בלשונית ״חדר״).</p>
+        : <p className="mute small">יש כאן מקום של {fmt(room)} ס״מ. הארון יתאים את עצמו למקום.</p>}
       {groups.map((g) => (
         <div key={g.title} className="tgroup">
           <h4>{g.title}</h4>
           <div className="tg-items">
             {g.defs.filter((d) => !d.empty).map((d) => {
-              const w = room >= d.minW ? Math.min(d.defW, room) : d.defW;
-              const tight = room < d.minW;
+              const w = target.grow ? d.defW : room >= d.minW ? Math.min(d.defW, room) : d.defW;
+              const tight = !target.grow && room < d.minW;
               return (
                 <button type="button" key={d.id} className={'tg' + (tight ? ' tight' : '')} onClick={() => pick(d.id)}>
                   <Glyph type={d.id} dims={project.dims} handle={project.finish.handle} size={52} />
@@ -39,7 +41,7 @@ function AddSheetInner({ target, onClose }: { target: AddTarget; onClose: () => 
           </div>
         </div>
       ))}
-      {target.wall !== 'I' && target.wall !== 'J' && (
+      {target.wall !== 'I' && target.wall !== 'J' && !target.grow && (
         <div className="tgroup">
           <h4>חלון או דלת בקיר</h4>
           <div className="tg-items">

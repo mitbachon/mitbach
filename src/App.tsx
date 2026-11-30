@@ -1,7 +1,7 @@
 import type { WallId } from './model/types';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { WALL_NAMES } from './model/layout';
-import { addOpening, camTo, deleteCabinet, goHome, redo, select, setFreeCam, setUi, undo, useApp, type Panel, type View } from './store';
+import { addOpening, camTo, deleteCabinet, update, goHome, redo, select, setFreeCam, setUi, undo, useApp, type Panel, type View } from './store';
 import { shareProject } from './lib/shareProject';
 import { CabinetPopover, CabinetsPanel, useLayout } from './ui/CabinetEditor';
 import { ExportPanel, PrintRoot } from './ui/ExportPanel';
@@ -96,6 +96,7 @@ function Stage() {
   const selOp = useApp((s) => s.selOp);
   const cam = useApp((s) => s.cam.name);
   const freeCam = useApp((s) => s.freeCam);
+  const props = useApp((s) => s.project.finish.props);
   const simple = useApp((s) => s.simple);
   // the wall the camera faces (windows go there)
   const wallNow = (cam.startsWith('wall:') ? cam.slice(5) : 'A') as WallId;
@@ -104,6 +105,7 @@ function Stage() {
   const layout = useLayout();
   const [hint, setHint] = useState(true);
   useEffect(() => { if (sel) setHint(false); }, [sel]);
+  useEffect(() => { const t = setTimeout(() => setHint(false), 5000); return () => clearTimeout(t); }, []);
   const snapshot = async () => {
     const url = await viewer.capture();
     downloadDataUrl(url, `${useApp.getState().project.name}.png`);
@@ -139,6 +141,9 @@ function Stage() {
           <div className="rail" role="toolbar" aria-label="כלי תצוגה">
             <button type="button" className="rail-b" aria-pressed={night} onClick={() => setUi({ night: !night })} title={night ? 'מצב יום' : 'מצב ערב'}>
               <Icon name={night ? 'sun' : 'moon'} /><span>{night ? 'יום' : 'ערב'}</span>
+            </button>
+            <button type="button" className="rail-b" aria-pressed={props} onClick={() => update((d) => { d.finish.props = !d.finish.props; })} title={props ? 'להסיר עציץ, קערה וקרשים' : 'להוסיף עציץ, קערה וקרשים על המשטח'} aria-label="אביזרים על המשטח">
+              <Icon name="plant" /><span>אביזרים</span>
             </button>
             <button type="button" className="rail-b" aria-pressed={showDims} onClick={() => setUi({ showDims: !showDims })} title="מידות">
               <Icon name="ruler" /><span>מידות</span>
