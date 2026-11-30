@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { CATALOG } from './model/catalog';
+import { normalizePrices, type PriceList } from './model/price';
 import { blankProject, cab, emptyProject, islandStarter, sampleProject, uid } from './model/defaults';
 import { normalizeProject } from './model/normalize';
 import { insertIntoSlot, type Slot } from './model/placement';
@@ -16,7 +17,7 @@ import { saveHealth, storage, type Backup, type ProjectMeta, type TrashItem } fr
 
 export type View = 'walls' | '3d' | 'plan' | 'elev';
 export type Panel = 'cabinets' | 'room' | 'dims' | 'finish' | 'export';
-export type CamView = 'hero' | 'top' | `wall:${WallId}`;
+export type CamView = 'hero' | 'top' | 'walk' | `wall:${WallId}`;
 
 const HISTORY = 120;
 
@@ -69,6 +70,8 @@ interface State {
   addTarget: AddTarget | null;
   /** 3D: free rotation (otherwise the camera faces a wall and stays put) */
   freeCam: boolean;
+  /** price list for the estimate (shared by all kitchens) */
+  prices: PriceList;
 }
 
 const rememberScreen = (screen: 'home' | 'editor') => storage.setPref('screen', screen);
@@ -110,6 +113,7 @@ export const useApp = create<State>(() => ({
   selOp: null,
   addTarget: null,
   freeCam: storage.pref('freeCam', false),
+  prices: normalizePrices(storage.pref('prices', null)),
 }));
 
 const S = () => useApp.getState();
@@ -192,6 +196,12 @@ export function setSimple(on: boolean) {
   storage.setPref('simple', on);
   setS({ simple: on });
   if (on && S().panel === 'dims') setS({ panel: 'cabinets' });
+}
+
+export function setPrices(patch: Partial<PriceList>) {
+  const prices = normalizePrices({ ...S().prices, ...patch });
+  storage.setPref('prices', prices);
+  setS({ prices });
 }
 
 export function setFreeCam(on: boolean) {
@@ -434,11 +444,12 @@ export function deleteOpening(s: OpeningSel) {
 // ------------------------------------------------------------------ projects
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
-let lastSaved: Project | null = null;
+// the blank kitchen the app starts with is not a real project: never save it
+let lastSaved: Project | null = useApp.getState().project;
 
 async function writeIndexEntry(p: Project) {
   const list = S().projects.filter((m) => m.id !== p.id);
-  const meta: ProjectMeta = { id: p.id, name: p.name, updatedAt: p.updatedAt, shape: p.room.shape };
+  const meta: ProjectMeta = { id: p.id, name: p.name, updatedAt: p.updatedAt, shape: p.room.shape, ...(p.group ? { group: p.group, variant: p.variant } : {}) };
   const projects = [meta, ...list].sort((a, b) => b.updatedAt - a.updatedAt);
   setS({ projects });
   await storage.setIndex(projects);
@@ -513,10 +524,56 @@ export async function newProject(shape: Shape, island = false, starter: 'empty' 
 
 export async function addProject(p: Project, sketch?: string | null, photos: Photos = {}) {
   await flushSave();
-  const np = normalizeProject({ ...p, id: uid(), updatedAt: Date.now() });
+  const np = normalizeProject({ ...p, id: uid(), updatedAt: Date.now(), group: undefined, variant: undefined });
   if (sketch) await storage.saveSketch(np.id, sketch);
   for (const [k, v] of Object.entries(photos)) if (v) await storage.savePhoto(np.id, k, v);
   await load(np, sketch, photos);
+}
+
+/** bring kitchens back from a backup file; ones already here (same id, same or newer save) are skipped */
+export async function importKitchens(list: { project: Project; sketch: string | null; photos: Photos }[]) {
+  await flushSave();
+  let added = 0;
+  for (const k of list) {
+    const have = S().projects.find((m) => m.id === k.project.id);
+    if (have && have.updatedAt >= k.project.updatedAt) continue;
+    const p = have ? { ...k.project, id: uid(), name: k.project.name + ' (מגיבוי)' } : k.project;
+    await storage.saveProject(p);
+    if (k.sketch) await storage.saveSketch(p.id, k.sketch);
+    for (const [slot, v] of Object.entries(k.photos)) if (v) await storage.savePhoto(p.id, slot, v);
+    await writeIndexEntry(p);
+    added++;
+  }
+  void loadThumbs();
+  return added;
+}
+
+// ------------------------------------------------------------------ options (A / B) of one kitchen
+
+const LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ז׳', 'ח׳', 'ט׳', 'י׳'];
+export const groupOf = (m: { id: string; group?: string }) => m.group ?? m.id;
+
+/** a new option of this kitchen: a copy to try something else, side by side with the original */
+export async function addVariant() {
+  await flushSave();
+  const cur = S().project;
+  const group = groupOf(cur);
+  if (!cur.group) { update((p) => { p.group = group; p.variant = LETTERS[0]; }); await flushSave(); }
+  const used = new Set(S().projects.filter((m) => groupOf(m) === group).map((m) => m.variant));
+  const variant = LETTERS.find((l) => !used.has(l)) ?? `${used.size + 1}`;
+  const np: Project = { ...structuredClone(S().project), id: uid(), group, variant, updatedAt: Date.now() };
+  const { sketch, photos } = S();
+  await storage.saveProject(np);
+  if (sketch) await storage.saveSketch(np.id, sketch);
+  for (const [k, v] of Object.entries(photos)) if (v) await storage.savePhoto(np.id, k, v);
+  await writeIndexEntry(np);
+  await load(np, sketch, photos);
+  toast(`נוספה אפשרות ${variant}. משנים בה מה שרוצים, והמקור נשאר כמו שהוא.`);
+}
+
+export function renameVariant(label: string) {
+  const v = label.trim().slice(0, 20);
+  if (v) update((p) => { p.variant = v; });
 }
 
 /** copy of the open project (the hand sketch stays with the original) */
@@ -531,7 +588,7 @@ export async function duplicateStored(id: string) {
   await flushSave();
   const raw = await storage.project(id);
   if (!raw) return;
-  const np = normalizeProject({ ...raw, id: uid(), name: raw.name + ' (עותק)', updatedAt: Date.now() });
+  const np = normalizeProject({ ...raw, id: uid(), name: raw.name + ' (עותק)', updatedAt: Date.now(), group: undefined, variant: undefined });
   await storage.saveProject(np);
   const photos = await storage.photos(id);
   for (const [k, v] of Object.entries(photos)) await storage.savePhoto(np.id, k, v);
@@ -556,7 +613,7 @@ export async function renameStored(id: string, name: string) {
   await storage.setIndex(projects);
 }
 
-const TRASH_DAYS = 30;
+const TRASH_DAYS = 90;
 
 /** deleting moves a kitchen to the trash; it can be restored for 30 days */
 export async function deleteProject(id: string, quiet = false) {
@@ -574,7 +631,7 @@ export async function deleteProject(id: string, quiet = false) {
   if (!quiet) toast('המטבח הועבר לסל המחזור');
 }
 
-export async function restoreFromTrash(id: string) {
+export async function restoreFromTrash(id: string, quiet = false) {
   const item = S().trash.find((t) => t.meta.id === id);
   if (!item) return;
   const trash = S().trash.filter((t) => t.meta.id !== id);
@@ -582,7 +639,7 @@ export async function restoreFromTrash(id: string) {
   setS({ trash, projects });
   await storage.setTrash(trash);
   await storage.setIndex(projects);
-  toast('המטבח שוחזר');
+  if (!quiet) toast('המטבח שוחזר');
 }
 
 export async function deleteForever(id: string) {
@@ -637,6 +694,18 @@ export async function loadThumbs() {
 
 export function renameProject(name: string) {
   update((p) => { p.name = name.trim().slice(0, 60) || p.name; }, 'rename');
+  // the other options of this kitchen carry the same name
+  const cur = S().project;
+  if (!cur.group) return;
+  void (async () => {
+    for (const m of S().projects.filter((x) => x.group === cur.group && x.id !== cur.id)) {
+      const raw = await storage.project(m.id);
+      if (!raw) continue;
+      const q = normalizeProject({ ...raw, name: cur.name });
+      await storage.saveProject(q);
+      await writeIndexEntry(q);
+    }
+  })();
 }
 
 export async function setSketch(dataUrl: string | null) {
@@ -652,15 +721,49 @@ export async function setPhoto(slot: TextureSlot, dataUrl: string | null) {
   await storage.savePhoto(S().project.id, slot, dataUrl);
 }
 
+/** Version 8 saved an empty "new kitchen" in the background when the first kitchen was created. */
+async function removePhantomKitchens() {
+  if (storage.pref('phantomGone', false)) return;
+  storage.setPref('phantomGone', true);
+  const blank = emptyProject('L');
+  const key = (x: Project) => JSON.stringify([x.name, x.room, Object.values(x.walls).map((w) => [w.length, w.base.length, w.upper.length, w.openings.length]), x.dims]);
+  const ref = key(normalizeProject(blank));
+  for (const m of [...S().projects]) {
+    if (m.name !== blank.name || m.shape !== 'L' || m.group) continue;
+    const raw = await storage.project(m.id);
+    if (raw && key(normalizeProject(raw)) === ref) await deleteProject(m.id, true);
+  }
+}
+
+/** Version 8 compared only the cabinets: a sample kitchen with other colours or an island went to the trash. Bring those back. */
+async function rescueEditedSample() {
+  if (storage.pref('sampleRescue', false)) return;
+  storage.setPref('sampleRescue', true);
+  const ref = sampleProject();
+  const strip = (x: Project) => {
+    const c = structuredClone(x);
+    for (const w of Object.values(c.walls)) for (const r of [w.base, w.upper, w.openings] as { id: string }[][]) r.forEach((o) => { o.id = ''; });
+    return JSON.stringify([c.room, c.walls, c.dims, c.finish]);
+  };
+  const refKey = strip(normalizeProject(ref));
+  for (const t of [...S().trash]) {
+    if (t.meta.name !== ref.name) continue;
+    const raw = await storage.project(t.meta.id);
+    if (raw && strip(normalizeProject(raw)) !== refKey) await restoreFromTrash(t.meta.id, true);
+  }
+}
+
 /** The example kitchen used to open on the first visit. If it was never changed, it goes to the trash once. */
 async function removeUntouchedSample() {
+  await rescueEditedSample();
+  await removePhantomKitchens();
   if (storage.pref('sampleGone', false)) return;
   storage.setPref('sampleGone', true);
   // compare what matters, without the ids (they differ per copy)
   const key = (x: Project) => {
     const c = structuredClone(x);
     for (const w of Object.values(c.walls)) for (const r of [w.base, w.upper, w.openings] as { id: string }[][]) r.forEach((o) => { o.id = ''; });
-    return JSON.stringify([c.room.shape, c.walls.A, c.walls.B, c.walls.C, c.dims]);
+    return JSON.stringify([c.room, c.walls, c.dims, c.finish]);
   };
   const ref = sampleProject();
   const refKey = key(normalizeProject(ref));

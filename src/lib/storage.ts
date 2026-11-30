@@ -10,6 +10,8 @@ export interface ProjectMeta {
   name: string;
   updatedAt: number;
   shape: string;
+  group?: string;
+  variant?: string;
 }
 
 let store: ReturnType<typeof createStore> | null = null;

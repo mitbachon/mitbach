@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SHAPE_NAMES } from '../model/defaults';
-import { COUNTER_NAMES, FLOOR_NAMES, HANDLE_NAMES, SPLASH_NAMES } from '../model/describe';
+import { counterName, FLOOR_NAMES, HANDLE_NAMES, SPLASH_NAMES } from '../model/describe';
 import { computeLayout, fmt, WALL_NAMES } from '../model/layout';
 import { normalizeProject } from '../model/normalize';
 import type { Project } from '../model/types';
@@ -30,7 +30,7 @@ function rows(a: Project, b: Project): Row[] {
   add('חזיתות', a.finish.front + a.finish.gloss, b.finish.front + b.finish.gloss, sw(a.finish.front, `${a.finish.frontName}${a.finish.gloss ? ', מבריק' : ''}`), sw(b.finish.front, `${b.finish.frontName}${b.finish.gloss ? ', מבריק' : ''}`));
   add('ידיות', HANDLE_NAMES[a.finish.handle] + a.finish.handleColor, HANDLE_NAMES[b.finish.handle] + b.finish.handleColor,
     a.finish.handle === 'none' ? HANDLE_NAMES.none : sw(a.finish.handleColor, HANDLE_NAMES[a.finish.handle]), b.finish.handle === 'none' ? HANDLE_NAMES.none : sw(b.finish.handleColor, HANDLE_NAMES[b.finish.handle]));
-  add('משטח', COUNTER_NAMES[a.finish.counter], COUNTER_NAMES[b.finish.counter]);
+  add('משטח', counterName(a.finish), counterName(b.finish));
   add('חיפוי', SPLASH_NAMES[a.finish.splash], SPLASH_NAMES[b.finish.splash]);
   add('רצפה', FLOOR_NAMES[a.finish.floor], FLOOR_NAMES[b.finish.floor]);
   add('גובה משטח', `${a.dims.counterTop} ס״מ`, `${b.dims.counterTop} ס״מ`);

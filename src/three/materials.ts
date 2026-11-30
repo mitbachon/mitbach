@@ -1,5 +1,9 @@
+import { stoneCanvas } from '../lib/stone';
 import * as THREE from 'three';
 import type { Finish, PhotoTexture, TextureSlot } from '../model/types';
+
+/** colour of the light: warm 2700K, neutral 4000K, cool 6000K */
+export const LIGHT_COLOR = { warm: '#ffc98f', neutral: '#ffe6c7', cool: '#e6eeff' } as const;
 
 export type BaseKey =
   | 'front' | 'carcass' | 'plinth' | 'counter' | 'splash' | 'floor' | 'wall' | 'ceiling' | 'skirting'
@@ -7,7 +11,8 @@ export type BaseKey =
   | 'glass' | 'windowGlass' | 'frame' | 'shelf' | 'sill' | 'fridge'
   | 'frameWhite' | 'frameWood' | 'doorLeaf'
   | 'sinkBlack' | 'sinkWhite' | 'tapBlack' | 'tapGold' | 'ring'
-  | 'stoolSeat' | 'board' | 'ceramic' | 'leaf' | 'fruitA' | 'fruitB' | 'bottle';
+  | 'stoolSeat' | 'board' | 'ceramic' | 'leaf' | 'fruitA' | 'fruitB' | 'bottle'
+  | 'shade' | 'bulb';
 /** base materials, or a per-cabinet colour variant like `front#A1B2C3` */
 export type MatKey = BaseKey | `${'front' | 'carcass' | 'shelf' | 'handle' | 'stoolSeat'}#${string}`;
 
@@ -167,6 +172,8 @@ export class Materials {
       panel: std({ color: '#2B2C2E', roughness: 0.3, metalness: 0.3 }),
       led: std({ color: '#ffd9a8', emissive: '#ffc98f', emissiveIntensity: 2.2 }),
       downlight: std({ color: '#ffffff', emissive: '#fff1de', emissiveIntensity: 1.6 }),
+      shade: std({ color: '#1d1d1f', roughness: 0.45, metalness: 0.2, side: THREE.DoubleSide }),
+      bulb: std({ color: '#fff4e2', emissive: '#ffd9a8', emissiveIntensity: 1.2 }),
       glass: phys({ color: '#dfe8e8', roughness: 0.04, transmission: 0.92, thickness: 0.004, ior: 1.5, transparent: true, opacity: 0.32, metalness: 0 }),
       windowGlass: phys({ color: '#cfe3ef', roughness: 0.02, transmission: 0.95, thickness: 0.006, ior: 1.5, transparent: true, opacity: 0.22 }),
       frame: std({ color: '#3C3E41', roughness: 0.4, metalness: 0.5 }),
@@ -347,6 +354,17 @@ export class Materials {
         mat.needsUpdate = true;
         return;
       }
+      if (kind === 'brand' && f.stone) {
+        const st = f.stone;
+        const key = 'stone:' + st.hex + st.vein + st.pattern;
+        if (!this.tex[key]) this.tex[key] = canvasTex(stoneCanvas(st.hex, st.vein, st.pattern), st.pattern === 'wood' ? 1.6 : 1.5);
+        mat.map = this.tex[key];
+        mat.color.set('#ffffff');
+        mat.roughness = st.pattern === 'wood' ? 0.55 : st.pattern === 'concrete' ? 0.6 : 0.15;
+        mat.clearcoat = st.pattern === 'wood' || st.pattern === 'concrete' ? 0.1 : 0.45;
+        mat.needsUpdate = true;
+        return;
+      }
       mat.map = kind === 'black' ? this.tex.black ?? null : kind === 'wood' ? this.tex.wood : kind === 'marble' ? this.tex.marble : this.tex.quartz;
       mat.color.set(kind === 'marble' ? '#f1ebe3' : kind === 'black' ? (this.tex.black ? '#ffffff' : '#1d1d1f') : '#ffffff');
       mat.roughness = kind === 'wood' ? 0.55 : kind === 'black' ? 0.2 : kind === 'marble' ? 0.1 : 0.16;
@@ -364,12 +382,28 @@ export class Materials {
     m.floor.roughness = f.floor === 'oak' ? 0.55 : f.floor === 'concrete' ? 0.7 : f.floor === 'photo' ? 0.35 : 0.38;
     m.floor.needsUpdate = true;
     m.wall.color.set(f.wallColor);
+    // lighting
+    const L = f.light;
+    const warm = LIGHT_COLOR[L.temp];
+    m.led.emissive.set(warm);
+    m.led.color.set(L.led ? '#ffe9cf' : '#d8d8d8');
+    this.ledOn = L.led;
+    m.bulb.emissive.set(warm);
+    m.downlight.emissive.set(warm);
+    m.shade.color.set(L.pendantColor === 'white' ? '#efeeea' : L.pendantColor === 'brass' ? '#b8955a' : '#1d1d1f');
+    m.shade.metalness = L.pendantColor === 'brass' ? 0.85 : 0.2;
+    m.shade.roughness = L.pendantColor === 'brass' ? 0.3 : 0.45;
+    this.setNight(this.night);
     for (const [k, v] of this.variants) this.tintVariant(k, v);
   }
 
+  private night = false;
+  private ledOn = true;
   setNight(night: boolean) {
-    this.m.led.emissiveIntensity = night ? 4 : 2.2;
+    this.night = night;
+    this.m.led.emissiveIntensity = this.ledOn ? (night ? 4 : 2.2) : 0;
     this.m.downlight.emissiveIntensity = night ? 6 : 1.6;
+    this.m.bulb.emissiveIntensity = night ? 5 : 1.2;
   }
 
   dispose() {

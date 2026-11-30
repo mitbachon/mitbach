@@ -6,12 +6,12 @@ import { PlanDrawing } from '../views/drawings';
 import { SHAPE_NAMES } from '../model/defaults';
 import { normalizeProject } from '../model/normalize';
 import type { Shape } from '../model/types';
-import { addProject, deleteForever, deleteProject, duplicateStored, newProject, openProject, renameStored, restoreFromTrash, setUi, toast, useApp } from '../store';
-import { cleanPhotos } from './ExportPanel';
+import { deleteForever, deleteProject, groupOf, duplicateStored, newProject, openProject, renameStored, restoreFromTrash, setUi, useApp } from '../store';
 import { Segmented, Sheet } from './controls';
 import { Icon } from './icons';
 import { ShapeIcon } from './Panels';
 import { CompareSheet } from './Compare';
+import { backupNow, restoreFile, SafetyBanners } from './Safety';
 
 const dateFmt = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -41,7 +41,7 @@ function TrashSheet({ onClose }: { onClose: () => void }) {
   const fmt = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short' });
   return (
     <Sheet title="סל המחזור" onClose={onClose}>
-      <p className="mute small">מטבחים שנמחקו נשמרים כאן 30 יום, ואז נמחקים לגמרי.</p>
+      <p className="mute small">מטבחים שנמחקו נשמרים כאן 90 יום, ואז נמחקים לגמרי.</p>
       {trash.length === 0 ? <p className="mute">הסל ריק.</p> : (
         <ul className="ver-list">
           {trash.map((t) => (
@@ -74,7 +74,7 @@ function ProjectMenu({ id, name, onClose }: { id: string; name: string; onClose:
       <div className="btns">
         <button type="button" className="btn" onClick={() => { void duplicateStored(id); onClose(); }}><Icon name="copy" size={20} /> שכפול</button>
         {confirm
-          ? <button type="button" className="btn danger" onClick={() => { void deleteProject(id); onClose(); }}><Icon name="trash" size={20} /> כן, להעביר לסל המחזור</button>
+          ? <button type="button" className="btn danger" onClick={() => { void (async () => { const g = useApp.getState().projects.find((m) => m.id === id); const all = useApp.getState().projects.filter((m) => g && groupOf(m) === groupOf(g)); for (const m of all) await deleteProject(m.id); })(); onClose(); }}><Icon name="trash" size={20} /> כן, להעביר לסל המחזור</button>
           : <button type="button" className="btn danger" onClick={() => setConfirm(true)}><Icon name="trash" size={20} /> מחיקה</button>}
       </div>
     </Sheet>
@@ -107,15 +107,11 @@ export function Home() {
     if (next.length === 2) { setComparing([next[0], next[1]]); setPicking(false); setPicked([]); }
   };
   const trashCount = useApp((s) => s.trash.length);
+  // options of one kitchen show as one card (the most recent one opens)
+  const counts = new Map<string, number>();
+  for (const m of projects) counts.set(groupOf(m), (counts.get(groupOf(m)) ?? 0) + 1);
+  const cards = projects.filter((m, i) => projects.findIndex((x) => groupOf(x) === groupOf(m)) === i);
   const file = useRef<HTMLInputElement>(null);
-  const importFile = async (f: File | undefined) => {
-    if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      await addProject(normalizeProject(data.project ?? data), typeof data.sketch === 'string' && data.sketch.startsWith('data:image/') ? data.sketch : null, cleanPhotos(data.photos));
-      toast('הפרויקט נפתח');
-    } catch { toast('לא הצלחתי לקרוא את הקובץ'); }
-  };
   return (
     <main className="home">
       <div className="home-in">
@@ -127,6 +123,7 @@ export function Home() {
             </button>
           )}
         </div>
+        <SafetyBanners />
         {picking && <p className="pick-hint" role="status">בוחרים שני מטבחים להשוואה ({picked.length} מתוך 2)</p>}
         <div className="cards">
           <button type="button" className="pcard new" onClick={() => setCreating(true)}>
@@ -139,24 +136,26 @@ export function Home() {
             <b>מטבח מתמונה</b>
             <span className="mute small">משרטוט יד או מצילום של החדר</span>
           </button>
-          {projects.map((m) => (
+          {cards.map((m) => (
             <div key={m.id} className="pcard">
               <button type="button" className={'pcard-open' + (picked.includes(m.id) ? ' picked' : '')} onClick={() => (picking ? pick(m.id) : void openProject(m.id))} aria-label={picking ? `בחירה להשוואה: ${m.name}` : `פתיחת ${m.name}`} aria-pressed={picking ? picked.includes(m.id) : undefined}>
                 <span className="pcard-img">{thumbs[m.id] ? <img src={thumbs[m.id]} alt="" /> : <PlanThumb id={m.id} shape={m.shape as Shape} />}</span>
                 <b>{m.name}</b>
                 <span className="mute small">{SHAPE_NAMES[m.shape as Shape] ?? ''} · {dateFmt.format(m.updatedAt)}</span>
+                {(counts.get(groupOf(m)) ?? 1) > 1 && <span className="var-badge">{counts.get(groupOf(m))} אפשרויות</span>}
               </button>
               <button type="button" className="icon-btn pcard-more" aria-label={`אפשרויות: ${m.name}`} onClick={() => setMenu({ id: m.id, name: m.name })}><Icon name="more" /></button>
             </div>
           ))}
         </div>
         <div className="home-foot">
-          <button type="button" className="btn" onClick={() => file.current?.click()}><Icon name="upload" size={20} /> פתיחת קובץ פרויקט</button>
+          {projects.length > 0 && <button type="button" className="btn" onClick={() => void backupNow()}><Icon name="download" size={20} /> גיבוי כל המטבחים</button>}
+          <button type="button" className="btn" onClick={() => file.current?.click()}><Icon name="upload" size={20} /> פתיחת קובץ או גיבוי</button>
           {trashCount > 0 && <button type="button" className="trash-link" onClick={() => setTrashOpen(true)}><Icon name="trash" size={18} /> סל המחזור ({trashCount})</button>}
           <a className="linkish" href="./v1/">הגרסה הקודמת של האתר</a>
         </div>
-        <p className="mute small">הכול נשמר אוטומטית בדפדפן הזה, בלי הרשמה. כדי להעביר מטבח למכשיר אחר: בתוך הפרויקט ← ״ייצוא״ ← קישור או קובץ.</p>
-        <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ''; }} />
+        <p className="mute small">כל שינוי נשמר לבד בטלפון הזה, בלי הרשמה. מטבח שנמחק נשאר בסל המחזור 90 יום. ״גיבוי כל המטבחים״ יוצר קובץ אחד שאפשר להחזיר בכל טלפון.</p>
+        <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { void restoreFile(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       {creating && <NewProjectSheet onClose={() => setCreating(false)} />}
       {comparing && <CompareSheet ids={comparing} onClose={() => setComparing(null)} />}

@@ -11,8 +11,8 @@ import { freeSlots, type Slot } from '../model/placement';
 import type { Row, WallId } from '../model/types';
 import { Icon } from '../ui/icons';
 import type { Selection } from '../model/types';
-import { buildKitchen, LED_POOL, SHADOW_CASTERS, SPOT_POOL, type BuildResult } from './builder';
-import { Materials, type MatKey } from './materials';
+import { buildKitchen, LED_POOL, PENDANT_POOL, SHADOW_CASTERS, SPOT_POOL, type BuildResult } from './builder';
+import { LIGHT_COLOR, Materials, type MatKey } from './materials';
 import { PathTraceDriver } from './pathtrace';
 import { viewer } from './viewerApi';
 
@@ -24,7 +24,7 @@ const NIGHT_BG = new THREE.Color('#1b1f24');
 let rectInit = false;
 
 function geometryKey(p: ReturnType<typeof useApp.getState>['project']) {
-  return JSON.stringify([p.room, p.walls, p.dims, p.finish.handle, p.finish.upperFront, p.finish.islandFront, p.finish.props]);
+  return JSON.stringify([p.room, p.walls, p.dims, p.finish.handle, p.finish.upperFront, p.finish.islandFront, p.finish.props, p.finish.light.pendants]);
 }
 
 function Meshes({ res, mats }: { res: BuildResult; mats: Materials }) {
@@ -59,6 +59,8 @@ function Meshes({ res, mats }: { res: BuildResult; mats: Materials }) {
 }
 
 function Lights({ res, night }: { res: BuildResult; night: boolean }) {
+  const light = useApp((s) => s.project.finish.light);
+  const tint = LIGHT_COLOR[light.temp];
   const sun = useRef<THREE.DirectionalLight>(null);
   const { scene } = useThree();
   const c = useMemo(() => res.bounds.getCenter(new THREE.Vector3()), [res]);
@@ -83,13 +85,18 @@ function Lights({ res, night }: { res: BuildResult; night: boolean }) {
       {/* fixed number of lights: unused ones are switched off, never removed (no shader recompiles) */}
       {Array.from({ length: LED_POOL }, (_, i) => {
         const l = res.leds[i];
-        return <rectAreaLight key={i} args={[0xffc98f, 1, 0.1, 0.03]} intensity={l ? (night ? 14 : 5) * Math.max(1, l.length / 1.2) : 0}
+        return <rectAreaLight key={i} args={[0xffc98f, 1, 0.1, 0.03]} color={tint} intensity={l && light.led ? (night ? 14 : 5) * Math.max(1, l.length / 1.2) : 0}
           width={l ? l.length : 0.01} height={0.03} position={l ? l.center : [0, -5, 0]} rotation={[-Math.PI / 2, l ? l.rotY : 0, 0, 'YXZ']} />;
       })}
       {night && Array.from({ length: SPOT_POOL }, (_, i) => {
         const p = res.downlights[i];
-        return <spotLight key={i} position={p ?? [0, -5, 0]} intensity={p ? 7 : 0} angle={Math.PI / 3.2} penumbra={0.75} decay={2} distance={0} color={0xffe2c2}
+        return <spotLight key={i} position={p ?? [0, -5, 0]} intensity={p ? 7 : 0} angle={Math.PI / 3.2} penumbra={0.75} decay={2} distance={0} color={tint}
           target-position={p ? [p.x, 0, p.z] : [0, -6, 0]} />;
+      })}
+      {/* lamps over the island: a fixed number of point lights, off when unused */}
+      {Array.from({ length: PENDANT_POOL }, (_, i) => {
+        const p = res.pendants[i];
+        return <pointLight key={'pd' + i} position={p ?? [0, -5, 0]} color={tint} intensity={p ? (night ? 3.2 : 0.5) : 0} distance={4} decay={2} />;
       })}
     </>
   );
@@ -373,6 +380,13 @@ export function cameraPose(name: CamView, res: BuildResult, aspect: number, fov:
     const target = new THREE.Vector3(c.x, 0.4, c.z);
     return { pos: target.clone().addScaledVector(hero, h * 0.28).setY(h), target };
   }
+  if (name === 'walk') {
+    // standing in the room, about 2 m in front of wall A, eyes at 160 cm
+    const a = res.wallViews.find((x) => x.id === 'A') ?? res.wallViews[0];
+    const back = Math.min(3.4, Math.max(2.4, Math.max(size.x, size.z) * 0.85));
+    const pos = a.center.clone().addScaledVector(a.normal, back).setY(1.6);
+    return { pos, target: pos.clone().addScaledVector(a.normal, -0.05).setY(1.592) };
+  }
   const id = name.slice(5);
   const w = res.wallViews.find((x) => x.id === id) ?? res.wallViews[0];
   const half = w.length / 2 + 0.35;
@@ -429,8 +443,25 @@ function CameraRig({ res }: { res: BuildResult }) {
       glide.current = { fp: camera.position.clone(), ft: controls.target.clone(), tp: controls.target.clone().add(off), tt: controls.target.clone(), t0: performance.now() - (reduceMotion ? 900 : 450) };
       invalidate();
     };
-    return () => { viewer.orbit = null; viewer.zoom = null; };
-  }, [controls, camera, invalidate]);
+    // walking inside: step forward / back, turn on the spot
+    viewer.walk = (m: number) => {
+      const dir = controls.target.clone().sub(camera.position).setY(0).normalize().multiplyScalar(m);
+      const lo = res.bounds.min, hi = res.bounds.max;
+      const to = camera.position.clone().add(dir);
+      to.x = Math.min(Math.max(to.x, lo.x - 1.5), hi.x + 1.5);
+      to.z = Math.min(Math.max(to.z, lo.z - 1.5), hi.z + 1.5);
+      const d = to.clone().sub(camera.position);
+      glide.current = { fp: camera.position.clone(), ft: controls.target.clone(), tp: to, tt: controls.target.clone().add(d), t0: performance.now() - (reduceMotion ? 900 : 500) };
+      invalidate();
+    };
+    viewer.turn = (dir: number) => {
+      const off = controls.target.clone().sub(camera.position);
+      off.applyAxisAngle(new THREE.Vector3(0, 1, 0), (dir * Math.PI) / 8);
+      glide.current = { fp: camera.position.clone(), ft: controls.target.clone(), tp: camera.position.clone(), tt: camera.position.clone().add(off), t0: performance.now() - (reduceMotion ? 900 : 500) };
+      invalidate();
+    };
+    return () => { viewer.orbit = null; viewer.zoom = null; viewer.walk = null; viewer.turn = null; };
+  }, [controls, camera, invalidate, res]);
 
   useEffect(() => {
     if (!controls) return;
@@ -443,7 +474,7 @@ function CameraRig({ res }: { res: BuildResult }) {
   const selId = useApp((s) => s.sel?.id);
   useEffect(() => {
     // with the view locked on a wall, the camera stays where it is
-    if (!selId || !controls || viewer.dragging || useApp.getState().pathTrace || !useApp.getState().freeCam) return;
+    if (!selId || !controls || viewer.dragging || useApp.getState().pathTrace || !useApp.getState().freeCam || useApp.getState().cam.name === 'walk') return;
     const info = res.picks.find((p) => p.id === selId);
     const wv = info && res.wallViews.find((w) => w.id === info.wall);
     if (!info || !wv) return;
@@ -555,6 +586,7 @@ function Kitchen({ link }: { link: SlotLink }) {
 export default function Viewer3D() {
   // the camera faces a wall and stays put, unless free rotation is switched on
   const freeCam = useApp((s) => s.freeCam);
+  const walk = useApp((s) => s.cam.name === 'walk');
   const [slots, setSlots] = useState<Slot3D[]>([]);
   const link = useMemo<SlotLink>(() => ({ els: new Map(), set: setSlots, kick: () => {} }), []);
   // a new key remounts the whole 3D view (fresh WebGL context) after a crash
@@ -583,10 +615,12 @@ export default function Viewer3D() {
           gl.domElement.addEventListener('webglcontextrestored', () => setLost(false));
         }}
       >
-        <OrbitControls makeDefault enableDamping dampingFactor={0.14} rotateSpeed={0.85} zoomSpeed={0.9} panSpeed={0.9}
-          enableRotate={freeCam} enableZoom={freeCam} enablePan={freeCam}
+        <OrbitControls makeDefault enableDamping dampingFactor={0.14} zoomSpeed={0.9} panSpeed={0.9}
+          enableRotate={freeCam || walk} enableZoom={freeCam && !walk} enablePan={freeCam && !walk}
           touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
-          maxPolarAngle={Math.PI * 0.495} minDistance={0.6} maxDistance={14} />
+          rotateSpeed={walk ? -0.45 : 0.85}
+          minPolarAngle={walk ? Math.PI * 0.25 : 0} maxPolarAngle={walk ? Math.PI * 0.75 : Math.PI * 0.495}
+          minDistance={walk ? 0.01 : 0.6} maxDistance={walk ? 0.3 : 14} />
         <Kitchen link={link} />
         <Prewarm />
       </Canvas>

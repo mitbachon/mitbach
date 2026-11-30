@@ -17,6 +17,9 @@ export const viewer = {
   /** on-screen camera buttons (set by the 3D view while it is open) */
   orbit: null as null | ((dir: number) => void),
   zoom: null as null | ((factor: number) => void),
+  /** walking inside: metres forward (negative = back), and turning on the spot */
+  walk: null as null | ((m: number) => void),
+  turn: null as null | ((dir: number) => void),
   queue: [] as ((url: string) => void)[],
   /** PNG of the next rendered frame */
   capture(): Promise<string> {

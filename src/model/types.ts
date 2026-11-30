@@ -117,7 +117,9 @@ export interface Dims {
 }
 
 export type HandleStyle = 'bar' | 'profile' | 'none';
-export type CounterKind = 'quartz' | 'marble' | 'black' | 'wood' | 'photo';
+export type CounterKind = 'quartz' | 'marble' | 'black' | 'wood' | 'photo' | 'brand';
+/** a countertop chosen from the catalog */
+export interface StoneSpec { id: string; name: string; hex: string; vein: string; pattern: 'solid' | 'speckle' | 'veined' | 'bold' | 'concrete' | 'wood' }
 export type SplashKind = 'counter' | 'square' | 'sand' | 'subway' | 'zellige' | 'paint' | 'photo';
 export type FloorKind = 'tile' | 'oak' | 'concrete' | 'photo';
 export type TextureSlot = 'floor' | 'splash' | 'counter';
@@ -128,6 +130,17 @@ export interface PhotoTexture {
   w: number;
   h: number;
   grout: boolean;
+}
+
+export type LightTemp = 'warm' | 'neutral' | 'cool';
+export type PendantStyle = 'none' | 'globe' | 'dome' | 'cone' | 'linear';
+export interface LightSpec {
+  /** LED strip under the wall cabinets */
+  led: boolean;
+  temp: LightTemp;
+  /** lamps hanging over the island(s) */
+  pendants: PendantStyle;
+  pendantColor: 'black' | 'white' | 'brass';
 }
 
 export interface Finish {
@@ -145,6 +158,10 @@ export interface Finish {
   islandFront: string | null;
   /** photo textures, when 'photo' is chosen for that surface */
   photo: Partial<Record<TextureSlot, PhotoTexture>>;
+  /** catalog countertop (when counter is 'brand') */
+  stone?: StoneSpec;
+  /** lighting */
+  light: LightSpec;
   /** accessories on the counter (plant, fruit bowl, boards): off unless chosen. (The old "decor" key, on by default, is ignored on purpose.) */
   props: boolean;
 }
@@ -159,6 +176,10 @@ export interface Project {
   walls: Record<WallId, Wall>;
   dims: Dims;
   finish: Finish;
+  /** options of the same kitchen share a group (the first option's id) */
+  group?: string;
+  /** the option's short name: א׳, ב׳ … */
+  variant?: string;
 }
 
 export interface Selection {

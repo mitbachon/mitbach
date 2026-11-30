@@ -10,7 +10,8 @@ export default defineConfig({
     trace: 'off',
     // like a user with "reduce motion": no camera animations (the CI machine has no GPU)
     reducedMotion: 'reduce',
-    launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+    // a UTF-8 locale, so Hebrew file names of downloads survive (as on real phones)
+    launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } },
   },
   projects: [
     { name: 'iphone', use: { ...devices['iPhone 13'], browserName: 'chromium' } },

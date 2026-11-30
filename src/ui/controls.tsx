@@ -34,10 +34,10 @@ export function NumberField({ label, value, onChange, min, max, step = 1, unit =
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label, small }: {
-  value: T; options: { value: T; label: ReactNode; title?: string }[]; onChange: (v: T) => void; label: string; small?: boolean;
+export function Segmented<T extends string>({ value, options, onChange, label, small, showLabel }: {
+  value: T; options: { value: T; label: ReactNode; title?: string }[]; onChange: (v: T) => void; label: string; small?: boolean; showLabel?: boolean;
 }) {
-  return (
+  const seg = (
     <div className={small ? 'seg small' : 'seg'} role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={o.value === value} title={o.title}
@@ -45,6 +45,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
       ))}
     </div>
   );
+  return showLabel ? <div className="seg-q"><span className="lab">{label}</span>{seg}</div> : seg;
 }
 
 export function Swatches({ items, value, onChange, label, custom }: {

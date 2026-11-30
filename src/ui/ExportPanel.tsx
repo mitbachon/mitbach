@@ -12,6 +12,7 @@ import { Icon, type IconName } from './icons';
 import { Help } from './Help';
 import { useLayout } from './CabinetEditor';
 import { InstallHelp } from './Welcome';
+import { PriceCard } from './PriceCard';
 
 export function cleanPhotos(v: unknown): Photos {
   const out: Photos = {};
@@ -138,6 +139,18 @@ export function ExportPanel() {
     await new Promise((r) => setTimeout(r, 600));
     downloadDataUrl(await viewer.capture(), `${p.name}.png`);
   };
+  const carpenterPdf = async () => {
+    toast('מכין את הקובץ…');
+    try {
+      let pic: string | null = null;
+      try { pic = await Promise.race([viewer.capture(), new Promise<null>((r) => setTimeout(() => r(null), 1500))]); } catch { pic = null; }
+      pic = pic ?? useApp.getState().thumbs[p.id] ?? null;
+      const { buildCarpenterPdf, shareOrDownload } = await import('../lib/carpenterPdf');
+      const blob = await buildCarpenterPdf(p, useApp.getState().prices, pic);
+      const r = await shareOrDownload(blob, `${p.name} - לנגר.pdf`);
+      if (r === 'downloaded') toast('הקובץ נשמר בהורדות');
+    } catch { toast('לא הצלחתי ליצור את הקובץ. אפשר לנסות ״הדפסה״ ולשמור כ־PDF.'); }
+  };
   const exportJson = () => {
     downloadText(JSON.stringify({ app: 'kitchen-planner', version: 2, project: p, sketch, photos }, null, 1), `${p.name}.kitchen.json`, 'application/json');
     toast('קובץ הפרויקט נשמר');
@@ -158,6 +171,7 @@ export function ExportPanel() {
 
   return (
     <div className="panel-body">
+      <PriceCard />
       <section className="card">
         <h3>תמונות</h3>
         <div className="actions">
@@ -168,7 +182,8 @@ export function ExportPanel() {
       <section className="card">
         <h3>לנגר ולמטבחן <Help text="קובץ להדפסה עם שרטוטים ומידות, ורשימת כל הארונות. זה מה ששולחים לנגר." /></h3>
         <div className="actions">
-          <Action icon="print" title="הדפסה או PDF" desc="מבט על, חזית של כל קיר עם מידות, ורשימת ארונות. בחלון ההדפסה בוחרים ״שמירה כ־PDF״." onClick={() => void printProject()} />
+          <Action icon="share" pri title="PDF לנגר" desc="קובץ אחד עם תמונה, גימורים, מחיר, מבט על, כל קיר עם מידות ורשימת ארונות. נשלח ישר בווטסאפ." onClick={() => void carpenterPdf()} />
+          <Action icon="print" title="הדפסה" desc="מבט על, חזית של כל קיר עם מידות, ורשימת ארונות. בחלון ההדפסה בוחרים ״שמירה כ־PDF״." onClick={() => void printProject()} />
           <Action icon="list" title="רשימת ארונות" desc={`${rows.reduce((s, r) => s + r.qty, 0)} פריטים: קיר, סוג, רוחב, גובה וכמות`} onClick={() => setShowCut((v) => !v)} />
         </div>
         {showCut && (

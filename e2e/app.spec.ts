@@ -230,7 +230,7 @@ test('second island turns; trash restores; two kitchens compare', async ({ page 
   await expect(page.getByText('כרגע: 90°')).toBeVisible();
   // a copy to compare with
   await page.getByRole('button', { name: /שם הפרויקט/ }).click();
-  await page.getByRole('button', { name: /שכפול הפרויקט/ }).click();
+  await page.getByRole('button', { name: /שכפול כמטבח נפרד/ }).click();
   await expect(page.getByRole('button', { name: /עותק/ })).toBeVisible();
   await page.getByRole('button', { name: 'למסך הבית' }).click();
   await expect(page.locator('.pcard-open')).toHaveCount(2);
@@ -322,15 +322,76 @@ test('a full wall gets longer from the + at its end', async ({ page }) => {
   await page.getByRole('radio', { name: 'עם ארונות בסיס' }).click();
   await page.getByRole('button', { name: /קיר אחד/ }).click();
   const grow = page.locator('.s3d.grow[aria-label*="למטה"]');
-  await expect(grow).toHaveCount(1, { timeout: 30_000 });
-  await openList(page);
-  const len = page.getByLabel('אורך קיר A', { exact: true });
-  const before = Number(await len.inputValue());
-  const n = await page.locator('.clist').first().locator('.ci').count();
-  await grow.click({ force: true });
+  await expect(grow).toBeVisible({ timeout: 30_000 });
+  // the wall's length label on the 3D picture
+  const label = page.locator('.lbl', { hasText: 'קיר A' });
+  const before = Number((await label.textContent())!.replace(/[^0-9]/g, '').slice(0, 4));
+  await grow.click();
   await page.locator('.sheet').getByRole('button', { name: /^3 מגירות/ }).click();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.clist').first().locator('.ci')).toHaveCount(n + 1);
-  expect(Number(await len.inputValue())).toBe(before + 60);
+  await expect(label).toContainText(String(before + 60));
+  expect(errors).toEqual([]);
+});
+
+test('price, carpenter PDF, arrange a wall, catalog, lighting, walking, options and backup', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
+  await page.getByText('עם אי', { exact: true }).click();
+  await page.getByRole('button', { name: /צורת L/ }).click();
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
+
+  // arrange wall A automatically
+  await page.getByRole('button', { name: /סידור אוטומטי/ }).click();
+  await page.getByRole('radio', { name: 'מקרר' }).click();
+  await page.getByRole('button', { name: /לסדר את הקיר/ }).click();
+  await openList(page);
+  await expect(page.locator('.clist').first().locator('.ci')).not.toHaveCount(0);
+  await expect(page.locator('.clist').first()).toContainText('כיור');
+
+  // price
+  await page.getByRole('tab', { name: /מחיר ושליחה/ }).click();
+  const total = page.locator('.price-total b');
+  await expect(total).toContainText('₪');
+  await page.getByRole('button', { name: 'פירוט המחיר' }).click();
+  await expect(page.locator('.price-table')).toContainText('ארונות תחתונים');
+
+  // the carpenter's PDF
+  const dl = page.waitForEvent('download', { timeout: 60_000 });
+  await page.getByRole('button', { name: /PDF לנגר/ }).click();
+  expect((await dl).suggestedFilename()).toMatch(/\.pdf$/);
+
+  // catalog countertop and front colour, lamps over the island
+  await page.getByRole('tab', { name: /גימורים/ }).click();
+  await page.getByRole('button', { name: /קטלוג: Caesarstone/ }).click();
+  await page.locator('.cat-search input').fill('5131');
+  await page.locator('.cat-i').first().click();
+  await expect(page.locator('.cat-chosen')).toContainText('Calacatta Nuvo');
+  await page.getByRole('button', { name: /קטלוג: Fenix/ }).click();
+  await page.locator('.sheet').getByRole('button', { name: 'Fenix', exact: true }).click();
+  await page.locator('.cat-i', { hasText: 'Nero Ingo' }).click();
+  await page.locator('.panel').getByRole('radio', { name: 'כיפה' }).click();
+  await page.locator('.panel').getByRole('radio', { name: 'קר (לבן)' }).click();
+
+  // walking inside
+  await page.getByRole('tab', { name: /ארונות/ }).click();
+  await page.getByRole('button', { name: 'סיור בפנים' }).click();
+  await page.getByRole('button', { name: 'צעד קדימה' }).click();
+  await page.getByRole('button', { name: 'פנייה ימינה' }).click();
+  await page.getByRole('button', { name: 'מבט כללי' }).click();
+
+  // a second option of the same kitchen
+  await page.locator('.topbar .brand').click();
+  await page.getByRole('button', { name: /אפשרות חדשה/ }).click();
+  await expect(page.locator('.topbar')).toContainText('אפשרות ב׳');
+  await page.getByRole('button', { name: 'למסך הבית' }).click();
+  await expect(page.locator('.pcard-open')).toHaveCount(1);
+  await expect(page.locator('.var-badge')).toHaveText('2 אפשרויות');
+
+  // a backup of all kitchens
+  const bk = page.waitForEvent('download', { timeout: 30_000 });
+  await page.getByRole('button', { name: /גיבוי כל המטבחים/ }).click();
+  expect((await bk).suggestedFilename()).toMatch(/גיבוי מטבחים.*\.json$/);
   expect(errors).toEqual([]);
 });

@@ -1,3 +1,4 @@
+import { CatalogSheet } from './CatalogSheet';
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -281,6 +282,7 @@ function MoveToWall({ sel }: { sel: Selection }) {
 function CabinetStyle({ sel }: { sel: Selection }) {
   const project = useApp((s) => s.project);
   const [open, setOpen] = useState(false);
+  const [cat, setCat] = useState(false);
   const cab = findCab(project, sel);
   if (!cab) return null;
   const def = CATALOG[cab.type];
@@ -299,6 +301,8 @@ function CabinetStyle({ sel }: { sel: Selection }) {
             <span className="lab">צבע</span>
             <button type="button" className={'chipbtn' + (!cab.color ? ' on' : '')} onClick={() => set({ color: undefined })}>כמו המטבח</button>
             <Swatches label="צבע הארון" items={FRONT_COLORS} value={cab.color ?? ''} custom onChange={(hex) => set({ color: hex }, 'col' + cab.id)} />
+            <button type="button" className="chipbtn" onClick={() => setCat(true)}><Icon name="palette" size={16} /> קטלוג</button>
+            {cat && <CatalogSheet kind="front" current={cab.color} onPick={(i) => set({ color: i.hex })} onClose={() => setCat(false)} />}
           </div>
           {!def.empty && (
             <div className="cs-row">

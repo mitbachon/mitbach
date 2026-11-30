@@ -1,9 +1,11 @@
 import { CATALOG } from './catalog';
 import { SHAPE_NAMES } from './defaults';
 import { computeLayout, fitText, fmt, WALL_NAMES, type Layout, type WallLayout } from './layout';
-import type { Project } from './types';
+import type { Finish, Project } from './types';
 
-const COUNTER_NAMES = { quartz: 'קוורץ לבן עם עורקים', marble: 'שיש', black: 'שחור', wood: 'עץ', photo: 'מתמונה שלך' } as const;
+const COUNTER_NAMES = { quartz: 'קוורץ לבן עם עורקים', marble: 'שיש', black: 'שחור', wood: 'עץ', photo: 'מתמונה שלך', brand: 'מהקטלוג' } as const;
+/** the countertop's name, with the catalog product when one was chosen */
+export const counterName = (f: Finish) => (f.counter === 'brand' && f.stone ? f.stone.name : COUNTER_NAMES[f.counter]);
 const SPLASH_NAMES = { counter: 'כמו המשטח', square: 'קרמיקה מרובעת לבנה', sand: 'קרמיקה מרובעת בז׳', subway: 'אריחי מטרו (שורות)', zellige: 'אריחי זליז׳', paint: 'צבע קיר', photo: 'מתמונה שלך' } as const;
 const FLOOR_NAMES = { tile: 'אריחי פורצלן בהירים', oak: 'פרקט אלון', concrete: 'בטון מוחלק', photo: 'מתמונה שלך' } as const;
 const HANDLE_NAMES = { bar: 'ידית מוט', profile: 'ידית פרופיל', none: 'בלי ידיות (פתיחה בלחיצה)' } as const;
@@ -33,7 +35,7 @@ export function describeProject(p: Project, layout: Layout = computeLayout(p)): 
     for (const o of w.wall.openings) lines.push(`  ${o.kind === 'window' ? 'חלון' : 'דלת'}: ${fmt(o.offset)} ס״מ מתחילת הקיר, רוחב ${fmt(o.width)}, ${o.kind === 'window' ? `גובה אדן ${fmt(o.sill)}, ` : ''}גובה ${fmt(o.height)}`);
   }
   lines.push('');
-  lines.push(`גימורים: חזיתות ${f.frontName} (${f.front}) ב${f.gloss ? 'גימור מבריק' : 'גימור מט'}, ${HANDLE_NAMES[f.handle]}${f.handle !== 'none' ? ` בצבע ${f.handleColor}` : ''}, משטח ${COUNTER_NAMES[f.counter]}, חיפוי ${SPLASH_NAMES[f.splash]}, רצפה ${FLOOR_NAMES[f.floor]}, קירות ${f.wallColor}.`);
+  lines.push(`גימורים: חזיתות ${f.frontName} (${f.front}) ב${f.gloss ? 'גימור מבריק' : 'גימור מט'}, ${HANDLE_NAMES[f.handle]}${f.handle !== 'none' ? ` בצבע ${f.handleColor}` : ''}, משטח ${counterName(f)}, חיפוי ${SPLASH_NAMES[f.splash]}, רצפה ${FLOOR_NAMES[f.floor]}, קירות ${f.wallColor}.`);
   if (layout.warnings.length) {
     lines.push('');
     lines.push('לתשומת לב:');

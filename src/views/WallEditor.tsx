@@ -2,6 +2,7 @@
  * The main editor: one wall at a time, drawn flat (light and fast on any phone).
  * "+" buttons sit in every free space; tap a cabinet to edit it, drag it sideways to move it.
  */
+import { ArrangeSheet } from '../ui/ArrangeSheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATALOG } from '../model/catalog';
 import { fmt, WALL_NAMES, type WallLayout } from '../model/layout';
@@ -48,6 +49,7 @@ export default function WallEditor() {
   const wallId = useApp((s) => s.elevWall);
   const sel = useApp((s) => s.sel);
   const selOp = useApp((s) => s.selOp);
+  const [arrange, setArrange] = useState(false);
   const layout = useLayout();
   const w = layout.walls.find((x) => x.id === wallId) ?? layout.walls[0];
   const narrow = useNarrow();
@@ -169,6 +171,7 @@ export default function WallEditor() {
       </div>
       <div className="we-tools">
         <span className="we-fit">
+          <button type="button" className="chipbtn" onClick={() => setArrange(true)}><Icon name="sparkle" size={16} /> סידור אוטומטי</button>
           {w.base.units.length > 0 && <ArrangeButton wall={w.id} r={w.base} short label="למטה" />}
           {!w.island && w.upper.units.length > 0 && <ArrangeButton wall={w.id} r={w.upper} short label="למעלה" />}
         </span>
@@ -199,6 +202,7 @@ export default function WallEditor() {
           : 'לוחצים על + כדי להוסיף. לוחצים על ארון כדי לשנות אותו, וגוררים אותו הצידה כדי להזיז.'}
         {' '}{WALL_NAMES[w.id]} · {fmt(w.wall.length)} ס״מ
       </p>
+      {arrange && <ArrangeSheet wall={w.id} onClose={() => setArrange(false)} />}
     </div>
   );
 }

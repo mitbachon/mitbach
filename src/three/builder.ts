@@ -31,6 +31,8 @@ export interface LedRun { center: THREE.Vector3; length: number; rotY: number; w
  * lights makes three.js recompile every shader, which froze phones for seconds on each edit.
  */
 export const LED_POOL = 3;
+/** lamps over the island(s): always this many point lights */
+export const PENDANT_POOL = 3;
 export const SPOT_POOL = 6;
 
 export interface BuildResult {
@@ -40,6 +42,8 @@ export interface BuildResult {
   picks: PickInfo[];
   leds: LedRun[];
   downlights: THREE.Vector3[];
+  /** where the hanging lamps' bulbs are */
+  pendants: THREE.Vector3[];
   labels: { pos: THREE.Vector3; text: string }[];
   dimLines: THREE.BufferGeometry;
   bounds: THREE.Box3;
@@ -815,6 +819,57 @@ function buildCorners(c: Ctx, wl: WallLayout, upperTone: string | null) {
   }
 }
 
+/** lamps hanging over each island; returns the bulb positions for the lights */
+function pendantLamps(c: Ctx, layout: Layout, p: Project): THREE.Vector3[] {
+  const style = p.finish.light.pendants;
+  const out: THREE.Vector3[] = [];
+  if (style === 'none') return out;
+  const d = p.dims, ceil = p.room.ceiling;
+  const low = d.counterTop + 75; // bottom of the shades
+  for (const wl of layout.walls) {
+    if (!wl.island) continue;
+    c.setFrame(wl.frame);
+    const L = wl.wall.length;
+    const dd = d.baseDepth / 2 - islandCfg(p, wl.id).overhang / 2;
+    const place = (g: THREE.BufferGeometry, u: number, h: number, k: MatKey) => {
+      g.rotateY(c.rot);
+      const at = c.w(u, dd, h);
+      g.translate(at.x, at.y, at.z);
+      c.push(k, g);
+    };
+    if (style === 'linear') {
+      const len = Math.max(60, L * 0.6);
+      const g = new THREE.BoxGeometry(len * CM, 0.05, 0.09);
+      place(g, L / 2, low + 2.5, 'shade');
+      const strip = new THREE.BoxGeometry((len - 4) * CM, 0.006, 0.05);
+      place(strip, L / 2, low - 0.4, 'bulb');
+      for (const u of [L / 2 - len / 2 + 10, L / 2 + len / 2 - 10]) c.cyl([u, dd, low + 5], [u, dd, ceil], 0.15, 'iron', 4);
+      for (const k of [-0.3, 0, 0.3]) out.push(c.w(L / 2 + len * k, dd, low - 3));
+      continue;
+    }
+    const n = L >= 200 ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      const u = (L * (i + 0.5)) / n;
+      if (style === 'globe') {
+        place(new THREE.SphereGeometry(0.13, 24, 16), u, low + 13, 'bulb');
+        c.cyl([u, dd, low + 26], [u, dd, ceil], 0.15, 'iron', 4);
+      } else if (style === 'dome') {
+        const g = new THREE.SphereGeometry(0.2, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+        place(g, u, low, 'shade');
+        place(new THREE.SphereGeometry(0.045, 16, 10), u, low + 4, 'bulb');
+        c.cyl([u, dd, low + 20], [u, dd, ceil], 0.15, 'iron', 4);
+      } else {
+        const g = new THREE.CylinderGeometry(0.04, 0.15, 0.24, 28, 1, true);
+        place(g, u, low + 12, 'shade');
+        place(new THREE.SphereGeometry(0.04, 16, 10), u, low + 4, 'bulb');
+        c.cyl([u, dd, low + 24], [u, dd, ceil], 0.15, 'iron', 4);
+      }
+      out.push(c.w(u, dd, low - 2));
+    }
+  }
+  return out.slice(0, PENDANT_POOL);
+}
+
 export function buildKitchen(p: Project): BuildResult {
   const layout = computeLayout(p);
   const d = p.dims;
@@ -904,6 +959,7 @@ export function buildKitchen(p: Project): BuildResult {
   leds.push(...merged.slice(0, LED_POOL));
 
   if (p.finish.props) decor(c, layout, p);
+  const pendants = pendantLamps(c, layout, p);
 
   // floor, ceiling and downlights
   const bb = layout.bounds;
@@ -978,7 +1034,7 @@ export function buildKitchen(p: Project): BuildResult {
   focus.max.y = d.upperTop * CM;
   return {
     focus,
-    geos, wallGeos, picks, leds, downlights, labels,
+    geos, wallGeos, picks, leds, downlights, pendants, labels,
     dimLines: new THREE.BufferGeometry().setFromPoints(dimPts),
     bounds, layout, wallViews,
   };

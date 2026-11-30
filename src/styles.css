@@ -663,3 +663,48 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
 /* the popover's body scrolls, not the popover itself */
 .pop-s { overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; }
 .pop-h { flex: none; }
+
+/* keeping kitchens safe */
+.safety { display: flex; gap: 10px; align-items: flex-start; background: #eef4ee; border: 1px solid #cfe0cf; border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; }
+.safety.warn { background: #fff6e6; border-color: #f0d9ad; }
+.safety > .ic { flex: none; margin-top: 2px; }
+.safety b { display: block; margin-bottom: 2px; }
+.safety p { margin: 0 0 8px; font-size: 14px; line-height: 1.45; }
+
+/* price estimate */
+.price-total { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 4px; }
+.price-total b { font-size: 30px; letter-spacing: -.5px; }
+.price-table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 14px; }
+.price-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.price-table td:last-child { text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.price-table tr.sum td { font-weight: 700; border-bottom: 0; }
+.price-fields { display: grid; gap: 4px 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); margin-bottom: 8px; }
+.rail-b.price b { font-size: 13px; font-weight: 800; }
+
+.arr-rules { margin: 10px 0 6px; padding-inline-start: 18px; line-height: 1.5; }
+.warn-t { color: #9a5b10; }
+
+/* colour catalog */
+.cat-open { margin-top: 8px; }
+.cat-search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; background: var(--surface, #fff); margin-bottom: 8px; }
+.cat-search input { flex: 1; border: 0; background: none; font: inherit; min-height: 44px; outline: none; color: inherit; }
+.cat-brands { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.cat-i { display: flex; flex-direction: column; text-align: start; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface, #fff); color: inherit; font: inherit; cursor: pointer; }
+.cat-i.on { outline: 3px solid #d9a45b; outline-offset: -2px; }
+.cat-sw { display: block; height: 70px; border-bottom: 1px solid rgba(0,0,0,.08); }
+.cat-t { padding: 6px 9px 8px; display: grid; gap: 1px; }
+.cat-t b { font-size: 14px; }
+.cat-t span { font-size: 12px; color: var(--mute, #6b7278); direction: ltr; text-align: end; }
+.cat-chosen { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.cat-chosen .cat-sw { width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--line); }
+
+/* options of one kitchen */
+.var-badge { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #7a4a17; background: #fbecd6; border-radius: 999px; padding: 2px 8px; }
+.var-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+
+.seg-q { margin: 10px 0 4px; }
+.seg-q > .lab { display: block; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+.seg-q .seg { flex-wrap: wrap; }
+.cat-brands .chip, .var-chips .chip { background: #f1f0ed; box-shadow: none; border: 1px solid var(--line); min-height: 40px; }
+.cat-brands .chip[aria-pressed="true"], .var-chips .chip[aria-pressed="true"] { background: var(--storm); color: #fff; border-color: transparent; }

@@ -1,7 +1,7 @@
 /** Validate and repair any project-like value (imports, share links, old saves). */
 import { CATALOG, isCabType, WIDTH_MAX, WIDTH_MIN } from './catalog';
 import { DEFAULT_DIMS, DEFAULT_FINISH, uid } from './defaults';
-import type { FrameColor, OpeningStyle } from './types';
+import type { FrameColor, OpeningStyle, StoneSpec } from './types';
 import type { Cabinet, Dims, Finish, Island, IslandShape, StoolStyle, Opening, PhotoTexture, Project, Shape, TextureSlot, Wall, WallId } from './types';
 
 type Any = Record<string, unknown>;
@@ -96,6 +96,15 @@ function island(v: unknown, defGap: number): Island {
   };
 }
 
+function stoneOf(v: unknown): { stone?: StoneSpec } {
+  const o = obj(v);
+  if (typeof o.id !== 'string') return {};
+  return { stone: {
+    id: str(o.id, 'stone', 60), name: str(o.name, 'משטח', 60), hex: hex(o.hex, '#EEEEEE'), vein: hex(o.vein, '#AAAAAA'),
+    pattern: oneOf(o.pattern, ['solid', 'speckle', 'veined', 'bold', 'concrete', 'wood'] as const, 'solid'),
+  } };
+}
+
 export function normalizeProject(input: unknown): Project {
   const o = obj(input);
   const room = obj(o.room);
@@ -123,7 +132,7 @@ export function normalizeProject(input: unknown): Project {
     gloss: fin.gloss === true,
     handle: oneOf(fin.handle, ['bar', 'profile', 'none'] as const, F.handle),
     handleColor: hex(fin.handleColor, F.handleColor),
-    counter: oneOf(fin.counter, ['quartz', 'marble', 'black', 'wood', 'photo'] as const, F.counter),
+    counter: oneOf(fin.counter, ['quartz', 'marble', 'black', 'wood', 'photo', 'brand'] as const, F.counter),
     splash: oneOf(fin.splash, ['counter', 'square', 'sand', 'subway', 'zellige', 'paint', 'photo'] as const, F.splash),
     floor: oneOf(fin.floor, ['tile', 'oak', 'concrete', 'photo'] as const, F.floor),
     wallColor: hex(fin.wallColor, F.wallColor),
@@ -131,6 +140,13 @@ export function normalizeProject(input: unknown): Project {
     islandFront: typeof fin.islandFront === 'string' && /^#[0-9a-fA-F]{6}$/.test(fin.islandFront) ? fin.islandFront : null,
     photo: photos(fin.photo),
     props: fin.props === true,
+    ...stoneOf(fin.stone),
+    light: {
+      led: obj(fin.light).led !== false,
+      temp: oneOf(obj(fin.light).temp, ['warm', 'neutral', 'cool'] as const, 'warm'),
+      pendants: oneOf(obj(fin.light).pendants, ['none', 'globe', 'dome', 'cone', 'linear'] as const, 'none'),
+      pendantColor: oneOf(obj(fin.light).pendantColor, ['black', 'white', 'brass'] as const, 'black'),
+    },
   };
   return {
     v: 1,
@@ -153,5 +169,6 @@ export function normalizeProject(input: unknown): Project {
     },
     dims: nd,
     finish: nf,
+    ...(typeof o.group === 'string' && o.group ? { group: str(o.group, '', 40), variant: str(o.variant, 'א׳', 20) } : {}),
   };
 }

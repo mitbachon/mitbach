@@ -1,4 +1,7 @@
-import { useRef } from 'react';
+import { CatalogSheet } from './CatalogSheet';
+import { itemLabel, type CatalogItem, type CatalogKind } from '../model/brands';
+import { stonePreview } from '../lib/stone';
+import { useRef, useState } from 'react';
 import { DEFAULT_DIMS, FRONT_COLORS, HANDLE_COLORS, SHAPE_NAMES, WALL_COLORS } from '../model/defaults';
 import { COUNTER_NAMES, FLOOR_NAMES, SPLASH_NAMES } from '../model/describe';
 import { fmt, WALL_EXTENSION, WALL_NAMES } from '../model/layout';
@@ -186,12 +189,14 @@ export function DimsPanel() {
   );
 }
 
+const COUNTER_TILES = { quartz: COUNTER_NAMES.quartz, marble: COUNTER_NAMES.marble, black: COUNTER_NAMES.black, wood: COUNTER_NAMES.wood, photo: COUNTER_NAMES.photo } as Record<Finish['counter'], string>;
 const COUNTER_SW: Record<Finish['counter'], string> = {
   quartz: 'linear-gradient(135deg,#fbfbfa 40%,#d9d9d9 42%,#fbfbfa 45%)',
   marble: 'linear-gradient(120deg,#f1ebe3 30%,#bfb6aa 33%,#f1ebe3 37%,#f1ebe3 70%,#cfc6ba 72%,#f1ebe3 75%)',
   black: 'linear-gradient(135deg,#1d1d1f 40%,#6b6b6d 42%,#1d1d1f 45%)',
   wood: 'repeating-linear-gradient(90deg,#b98a5a 0 6px,#a77748 6px 8px,#c09566 8px 13px)',
   photo: '',
+  brand: '',
 };
 const SPLASH_SW: Record<Finish['splash'], string> = {
   counter: '', square: 'repeating-linear-gradient(0deg,#f3f2ef 0 11px,#d6d3cd 11px 12px),repeating-linear-gradient(90deg,#f3f2ef 0 11px,#d6d3cd 11px 12px)', sand: 'linear-gradient(90deg,transparent 0 21px,#cfc6b8 21px 22px) 0 0/22px 22px,linear-gradient(0deg,#e2d6c4 0 21px,#cfc6b8 21px 22px) 0 0/22px 22px', subway: 'repeating-linear-gradient(0deg,#f3f2ef 0 9px,#d6d3cd 9px 10px)', zellige: 'repeating-linear-gradient(90deg,#3f6e5b 0 10px,#4f7f6a 10px 19px,#e6e2d6 19px 20px)', paint: '', photo: '',
@@ -262,19 +267,24 @@ export function FinishPanel() {
   const hasIsland = useApp((s) => s.project.room.island.enabled && s.project.room.shape !== 'parallel');
   const simple = useApp((s) => s.simple);
   const set = (patch: Partial<Finish>, key?: string) => update((p) => { Object.assign(p.finish, patch); }, key);
+  const [cat, setCat] = useState<{ kind: CatalogKind; current?: string; apply: (i: CatalogItem) => void } | null>(null);
   return (
     <div className="panel-body">
+      {cat && <CatalogSheet kind={cat.kind} current={cat.current} onPick={cat.apply} onClose={() => setCat(null)} />}
       <section className="card">
         <h3>חזיתות <span className="mute">· {f.frontName}</span> <Help text="הצבע של דלתות הארונות והמגירות. מט או מבריק." /></h3>
         <Swatches label="צבע החזיתות" items={FRONT_COLORS} value={f.front} custom onChange={(hex, name) => set({ front: hex, frontName: name }, 'front')} />
+        <button type="button" className="btn cat-open" onClick={() => setCat({ kind: 'front', apply: (i) => set({ front: i.hex, frontName: itemLabel(i), ...(i.finish ? { gloss: i.finish === 'gloss' } : {}) }) })}><Icon name="palette" size={20} /> קטלוג: Fenix, Egger, RAL ועץ</button>
         <Segmented label="גימור" value={f.gloss ? 'gloss' : 'matte'} onChange={(v) => set({ gloss: v === 'gloss' })}
           options={[{ value: 'matte', label: 'מט' }, { value: 'gloss', label: 'מבריק' }]} />
         {!simple && <>
         <h4>מטבח בשני גוונים</h4>
         <label className="switch"><input type="checkbox" checked={f.upperFront !== null} onChange={(e) => set({ upperFront: e.target.checked ? '#F2F1EE' : null })} /><span>צבע אחר לארונות העליונים</span></label>
         {f.upperFront !== null && <Swatches label="צבע העליונים" items={FRONT_COLORS} value={f.upperFront} custom onChange={(hex) => set({ upperFront: hex }, 'ufront')} />}
+        {f.upperFront !== null && <button type="button" className="linkish" onClick={() => setCat({ kind: 'front', apply: (i) => set({ upperFront: i.hex }) })}>לעליונים מהקטלוג</button>}
         {hasIsland && <label className="switch"><input type="checkbox" checked={f.islandFront !== null} onChange={(e) => set({ islandFront: e.target.checked ? '#2F3B4C' : null })} /><span>צבע אחר לאי</span></label>}
         {hasIsland && f.islandFront !== null && <Swatches label="צבע האי" items={FRONT_COLORS} value={f.islandFront} custom onChange={(hex) => set({ islandFront: hex }, 'ifront')} />}
+        {hasIsland && f.islandFront !== null && <button type="button" className="linkish" onClick={() => setCat({ kind: 'front', apply: (i) => set({ islandFront: i.hex }) })}>לאי מהקטלוג</button>}
         </>}
         <p className="mute small">אפשר גם לצבוע ארון בודד: לוחצים עליו ← ״עיצוב הארון הזה״.</p>
       </section>
@@ -283,10 +293,15 @@ export function FinishPanel() {
         <Segmented label="סוג ידית" value={f.handle} onChange={(v) => set({ handle: v })}
           options={[{ value: 'bar', label: 'מוט' }, { value: 'profile', label: 'פרופיל' }, { value: 'none', label: 'בלי (לחיצה)' }]} />
         {f.handle !== 'none' && <Swatches label="צבע הידיות" items={HANDLE_COLORS} value={f.handleColor} custom onChange={(hex) => set({ handleColor: hex }, 'hcol')} />}
+        {f.handle !== 'none' && <button type="button" className="linkish" onClick={() => setCat({ kind: 'handle', apply: (i) => set({ handleColor: i.hex }) })}>עוד צבעי ידיות</button>}
       </section>
       <section className="card">
         <h3>משטח <Help text="החומר של משטח העבודה. אפשר גם לצלם אבן אמיתית." /></h3>
-        <SurfaceTiles slot="counter" label="משטח" names={COUNTER_NAMES} swatch={(k) => COUNTER_SW[k]} value={f.counter} onPick={(k) => set({ counter: k })} />
+        <SurfaceTiles slot="counter" label="משטח" names={COUNTER_TILES} swatch={(k) => COUNTER_SW[k]} value={f.counter === 'brand' ? ('none' as Finish['counter']) : f.counter} onPick={(k) => set({ counter: k })} />
+        {f.counter === 'brand' && f.stone && (
+          <div className="cat-chosen"><span className="cat-sw" style={{ backgroundImage: `url(${stonePreview(f.stone.hex, f.stone.vein, f.stone.pattern)})` }} /><b>{f.stone.name}</b></div>
+        )}
+        <button type="button" className="btn cat-open" onClick={() => setCat({ kind: 'counter', current: f.stone?.id, apply: (i) => set({ counter: 'brand', stone: { id: i.id, name: itemLabel(i), hex: i.hex, vein: i.vein ?? i.hex, pattern: i.pattern ?? 'solid' } }) })}><Icon name="palette" size={20} /> קטלוג: Caesarstone, Dekton, שיש ועץ</button>
       </section>
       <section className="card">
         <h3>חיפוי קיר <Help text="מה שעל הקיר בין המשטח לארונות העליונים." /></h3>
@@ -300,6 +315,24 @@ export function FinishPanel() {
       <section className="card">
         <h3>צבע הקירות</h3>
         <Swatches label="צבע הקירות" items={WALL_COLORS} value={f.wallColor} custom onChange={(hex) => set({ wallColor: hex }, 'wcol')} />
+        <button type="button" className="linkish" onClick={() => setCat({ kind: 'wall', apply: (i) => set({ wallColor: i.hex }) })}>עוד צבעי קיר</button>
+      </section>
+      <section className="card">
+        <h3>תאורה <Help text="פס לד מתחת לארונות העליונים, צבע האור, ומנורות תלויות מעל האי. רואים הכי טוב במצב ערב (כפתור הירח)." /></h3>
+        <label className="switch"><input type="checkbox" checked={f.light.led} onChange={(e) => set({ light: { ...f.light, led: e.target.checked } })} /><span>פס לד מתחת לארונות העליונים</span></label>
+        <Segmented showLabel label="צבע האור" value={f.light.temp} onChange={(v) => set({ light: { ...f.light, temp: v } })}
+          options={[{ value: 'warm', label: 'חם (צהבהב)' }, { value: 'neutral', label: 'ניטרלי' }, { value: 'cool', label: 'קר (לבן)' }]} />
+        {hasIsland ? (
+          <>
+            <Segmented showLabel label="מנורות מעל האי" value={f.light.pendants} onChange={(v) => set({ light: { ...f.light, pendants: v } })}
+              options={[{ value: 'none', label: 'בלי' }, { value: 'globe', label: 'כדור' }, { value: 'dome', label: 'כיפה' }, { value: 'cone', label: 'קונוס' }, { value: 'linear', label: 'גוף ארוך' }]} />
+            {f.light.pendants !== 'none' && f.light.pendants !== 'globe' && (
+              <Segmented showLabel label="צבע המנורות" value={f.light.pendantColor} onChange={(v) => set({ light: { ...f.light, pendantColor: v } })}
+                options={[{ value: 'black', label: 'שחור' }, { value: 'white', label: 'לבן' }, { value: 'brass', label: 'פליז' }]} />
+            )}
+          </>
+        ) : <p className="mute small">מנורות תלויות אפשר להוסיף כשיש אי.</p>}
+        <button type="button" className="btn" onClick={() => setUi({ view: '3d', night: true })}><Icon name="moon" size={20} /> לראות בערב</button>
       </section>
       {!simple && <section className="card">
         <h3>אווירה</h3>
