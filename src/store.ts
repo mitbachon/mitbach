@@ -418,6 +418,35 @@ export function selectOpening(s: OpeningSel | null) {
   setS(s ? { selOp: s, sel: null, editWall: s.wall } : { selOp: null });
 }
 
+/** cabinets standing in front of a window or door (ids per row) */
+export function blockingCabinets(p: Project, s: OpeningSel | null): { base: string[]; upper: string[] } {
+  const o = findOpening(p, s);
+  const w = o && s ? computeLayout(p).walls.find((x) => x.id === s.wall) : undefined;
+  if (!o || !w) return { base: [], upper: [] };
+  const top = o.kind === 'door' ? o.height : o.sill + o.height;
+  const hits = (u: { u0: number; u1: number; h0: number; h1: number; def: { empty?: boolean } }) =>
+    !u.def.empty && Math.min(u.u1, o.offset + o.width) - Math.max(u.u0, o.offset) > 1 && Math.min(u.h1, top) - Math.max(u.h0, o.sill) > 1;
+  return { base: w.base.units.filter(hits).map((u) => u.cab.id), upper: w.upper.units.filter(hits).map((u) => u.cab.id) };
+}
+
+/** take away the cabinets in front of a window; the others stay where they are */
+export function clearOpening(s: OpeningSel) {
+  const ids = blockingCabinets(S().project, s);
+  if (!ids.base.length && !ids.upper.length) return;
+  update((p) => {
+    for (const row of ['base', 'upper'] as const) {
+      const list = p.walls[s.wall][row];
+      for (let i = 0; i < list.length; i++) {
+        if (!ids[row].includes(list[i].id)) continue;
+        const [c] = list.splice(i, 1);
+        if (list[i]) list[i].gap = (list[i].gap ?? 0) + (c.gap ?? 0) + c.w;
+        i--;
+      }
+    }
+  });
+  toast('המקום מול החלון פונה', true);
+}
+
 export function findOpening(p: Project, s: OpeningSel | null): Opening | undefined {
   return s ? p.walls[s.wall]?.openings.find((o) => o.id === s.id) : undefined;
 }

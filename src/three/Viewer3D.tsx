@@ -490,12 +490,25 @@ function CameraRig({ res }: { res: BuildResult }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selId]);
 
-  // shift the picture up by half the editor's height so the focus stays visible
+  // the editor covers the bottom of the view: shift the picture up just enough that the selected
+  // cabinet or window sits in the middle of the part that is still visible (also while it moves)
   const offset = useRef(0);
+  const pv = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
     const pc = camera as THREE.PerspectiveCamera;
     const st = useApp.getState();
-    const want = st.sel && !st.pathTrace && !st.dragging ? viewer.bottomInset / 2 : 0;
+    const id = st.sel?.id ?? st.selOp?.id;
+    let want = 0;
+    if (id && !st.pathTrace && !st.dragging && viewer.bottomInset > 0) {
+      const info = res.picks.find((x) => x.id === id);
+      if (info) {
+        pv.copy(info.center).project(pc);
+        // screen y without our shift (the shift moves the picture up by `offset`)
+        const y0 = ((1 - pv.y) / 2) * size.height + offset.current;
+        const visible = size.height - viewer.bottomInset;
+        want = Math.min(Math.max(y0 - visible / 2, 0), viewer.bottomInset);
+      } else want = viewer.bottomInset / 2;
+    }
     if (Math.abs(want - offset.current) > 0.5) {
       offset.current = reduceMotion ? want : offset.current + (want - offset.current) * 0.45;
       if (Math.abs(want - offset.current) < 3) offset.current = want;

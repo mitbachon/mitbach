@@ -297,6 +297,9 @@ test('3D main screen: + on the wall adds a cabinet and a window', async ({ page 
   await page.locator('.sheet').getByRole('button', { name: /^חלון/ }).click();
   const win = page.getByRole('dialog', { name: 'עריכת חלון' });
   await expect(win).toBeVisible();
+  // phones: style and sizes are one tap away
+  const more = win.getByRole('button', { name: /סגנון, צבע ומידות/ });
+  if (await more.isVisible()) await more.click();
   await win.getByRole('radio', { name: /כנף אחת/ }).click();
   await win.getByRole('button', { name: 'ימינה' }).click();
   await win.getByRole('button', { name: /הסרה/ }).click();

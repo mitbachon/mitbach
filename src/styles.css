@@ -708,3 +708,13 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
 .seg-q .seg { flex-wrap: wrap; }
 .cat-brands .chip, .var-chips .chip { background: #f1f0ed; box-shadow: none; border: 1px solid var(--line); min-height: 40px; }
 .cat-brands .chip[aria-pressed="true"], .var-chips .chip[aria-pressed="true"] { background: var(--storm); color: #fff; border-color: transparent; }
+
+/* window / door editor: arrows in one row */
+.op-arrows { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.op-arrows .nf-b { width: 48px; height: 48px; }
+.op-step { margin-inline-start: 2px; }
+.op-del { margin-inline-start: auto; }
+.op-more { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 2px; }
+.op-fields { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+.op-warn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fff4e2; border: 1px solid #f0d9ad; color: #7a4a17; border-radius: 12px; padding: 8px 10px; margin: 4px 0; font-size: 14px; }
+.op-warn .btn { margin-inline-start: auto; }
