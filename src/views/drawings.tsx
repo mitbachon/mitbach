@@ -6,6 +6,8 @@ import type { Project } from '../model/types';
 import { UnitShape, Y } from './draw';
 
 const nice = (v: number) => fmt(v);
+/** where the vertical bars of a window are, as fractions of its width */
+const mullions = (style?: string) => (style === 'single' || style === 'picture' ? [] : style === 'triple' ? [1 / 3, 2 / 3] : [0.5]);
 /** light tint of a front colour for the line drawings */
 const tint = (hex: string | null | undefined) => (hex ? `color-mix(in srgb, ${hex} 30%, #fff)` : undefined);
 
@@ -64,7 +66,7 @@ export function elevationBox(p: Project, w: WallLayout, fs: number) {
   return { left, right, x0, x1, top, bottom };
 }
 
-export function WallElevation({ p, w, fs = 9, selectedId, onPick, draggingId }: { p: Project; w: WallLayout; fs?: number; selectedId?: string; onPick?: (row: 'base' | 'upper', id: string) => void; draggingId?: string }) {
+export function WallElevation({ p, w, fs = 9, selectedId, onPick, onPickOpening, draggingId }: { p: Project; w: WallLayout; fs?: number; selectedId?: string; onPick?: (row: 'base' | 'upper', id: string) => void; onPickOpening?: (id: string) => void; draggingId?: string }) {
   const d = p.dims;
   const L = w.wall.length;
   const ceil = p.room.ceiling;
@@ -83,9 +85,13 @@ export function WallElevation({ p, w, fs = 9, selectedId, onPick, draggingId }: 
       {!w.island && <line className="ceil" x1={left} x2={right} y1={Y(ceil)} y2={Y(ceil)} />}
       <line className="floor" x1={left - 10} x2={right + 10} y1={0} y2={0} />
       {!w.island && w.wall.openings.map((o) => (
-        <g key={o.id} className={'opening ' + o.kind}>
+        <g key={o.id} className={'opening ' + o.kind + (onPickOpening ? ' pickable' : '') + (o.id === selectedId ? ' sel' : '')} data-op={o.id}
+          onClick={onPickOpening ? () => onPickOpening(o.id) : undefined}>
           <rect x={o.offset} y={Y(o.sill + o.height)} width={o.width} height={o.height} />
-          {o.kind === 'window' && <><line x1={o.offset + o.width / 2} x2={o.offset + o.width / 2} y1={Y(o.sill)} y2={Y(o.sill + o.height)} /><text className="tag" x={o.offset + o.width / 2} y={Y(o.sill + o.height / 2)} fontSize={fs * 0.8}>חלון</text></>}
+          {o.kind === 'window' && <>
+            {mullions(o.style).map((f) => <line key={f} x1={o.offset + o.width * f} x2={o.offset + o.width * f} y1={Y(o.sill)} y2={Y(o.sill + o.height)} />)}
+            {o.style === 'transom' && <line x1={o.offset} x2={o.offset + o.width} y1={Y(o.sill + o.height * 0.72)} y2={Y(o.sill + o.height * 0.72)} />}
+            <text className="tag" x={o.offset + o.width / 2} y={Y(o.sill + o.height / 2)} fontSize={fs * 0.8}>חלון</text></>}
           {o.kind === 'door' && <text className="tag" x={o.offset + o.width / 2} y={Y(o.height / 2)} fontSize={fs * 0.8}>דלת</text>}
         </g>
       ))}

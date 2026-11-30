@@ -252,7 +252,7 @@ export function CabinetPopover() {
           <button type="button" className="icon-btn" disabled={i <= 0} aria-label="הזזה שמאלה" title="הזזה שמאלה" onClick={() => moveCabinet(sel.wall, sel.row, i, i - 1)}><Icon name="arrowL" /></button>
           <button type="button" className="icon-btn" disabled={i >= list.length - 1} aria-label="הזזה ימינה" title="הזזה ימינה" onClick={() => moveCabinet(sel.wall, sel.row, i, i + 1)}><Icon name="arrowR" /></button>
           <button type="button" className="icon-btn" aria-label="שכפול" title="שכפול" onClick={() => duplicateCabinet(sel)}><Icon name="copy" /></button>
-          <button type="button" className="icon-btn danger" aria-label="מחיקה" title="מחיקה" onClick={() => deleteCabinet(sel)}><Icon name="trash" /></button>
+          <button type="button" className="btn sm danger" aria-label="מחיקה" title="מחיקה" onClick={() => deleteCabinet(sel)}><Icon name="trash" size={18} /> הסרה</button>
         </div>
       </div>
       <MoveToWall sel={sel} />

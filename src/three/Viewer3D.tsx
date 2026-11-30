@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { select, useApp, type CamView } from '../store';
+import { select, selectOpening, useApp, type CamView } from '../store';
 import type { Selection } from '../model/types';
 import { buildKitchen, LED_POOL, SHADOW_CASTERS, SPOT_POOL, type BuildResult } from './builder';
 import { Materials, type MatKey } from './materials';
@@ -102,8 +102,10 @@ function SpotTargets() {
 
 function Highlight({ res }: { res: BuildResult }) {
   const sel = useApp((s) => s.sel);
+  const selOp = useApp((s) => s.selOp);
   const pt = useApp((s) => s.pathTrace);
-  const info = sel && res.picks.find((p) => p.id === sel.id);
+  const id = sel?.id ?? selOp?.id;
+  const info = id && res.picks.find((p) => p.id === id);
   const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const edges = useMemo(() => new THREE.EdgesGeometry(geo), [geo]);
   if (!info || pt) return null;
@@ -177,7 +179,7 @@ function Picker({ res }: { res: BuildResult }) {
       m.position.copy(p.center);
       m.rotation.y = p.rotY;
       m.scale.copy(p.size);
-      m.userData = { wall: p.wall, row: p.row, id: p.id };
+      m.userData = { wall: p.wall, row: p.row, id: p.id, opening: !!p.opening };
       g.add(m);
     }
     g.updateMatrixWorld(true);
@@ -205,8 +207,11 @@ function Picker({ res }: { res: BuildResult }) {
       const r = el.getBoundingClientRect();
       v.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(v, camera);
-      const hit = ray.intersectObjects(group.children, false)[0];
-      select(hit ? { ...(hit.object.userData as Selection) } : null);
+      const hits = ray.intersectObjects(group.children, false);
+      // cabinets win over the window behind them
+      const hit = hits.find((h) => !h.object.userData.opening) ?? hits[0];
+      if (hit?.object.userData.opening) selectOpening({ wall: hit.object.userData.wall, id: hit.object.userData.id });
+      else { select(hit ? { wall: hit.object.userData.wall, row: hit.object.userData.row, id: hit.object.userData.id } as Selection : null); if (!hit) selectOpening(null); }
     };
     // A cancelled touch (iOS gestures, notifications) must not leave a "finger" behind:
     // OrbitControls would then read the next single finger as a pinch (zoom instead of rotate).

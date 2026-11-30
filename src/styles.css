@@ -622,3 +622,14 @@ textarea, input[type="text"], input:not([type]) { font-size: 16px; } /* no auto-
   .stage.editing .wall-ed .view2d-bar, .stage.editing .wall-ed .we-tools, .stage.editing .wall-ed .view2d-note { display: none; }
   .stage.editing .pop { max-height: 52%; }
 }
+
+/* ------------------------------------------------------------ windows & doors editor */
+.op-styles { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; }
+.op-styles .tg { flex: none; width: 78px; padding: 4px 2px; font-size: 12px; gap: 2px; }
+.op-move { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }
+.op-fields { display: grid; gap: 6px; }
+.pop-a2 { display: flex; justify-content: flex-start; margin-top: 8px; }
+.dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.chipbtn { display: inline-flex; align-items: center; gap: 4px; }
+.drw .opening.pickable { cursor: pointer; }
+.drw .opening.sel rect { stroke: var(--amber-d); stroke-width: 3; }

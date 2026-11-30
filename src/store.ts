@@ -5,7 +5,7 @@ import { normalizeProject } from './model/normalize';
 import { insertIntoSlot, type Slot } from './model/placement';
 import { autoFitWidths, computeLayout } from './model/layout';
 import { readShareHash } from './model/share';
-import type { Cabinet, CabType, Opening, Project, Row, Selection, Shape, TextureSlot, WallId } from './model/types';
+import type { Cabinet, CabType, Opening, OpeningSel, Project, Row, Selection, Shape, TextureSlot, WallId } from './model/types';
 
 export type Photos = Partial<Record<TextureSlot, string>>;
 import { saveHealth, storage, type Backup, type ProjectMeta, type TrashItem } from './lib/storage';
@@ -59,6 +59,8 @@ interface State {
   tour: boolean;
   /** height (px) of the cabinet editor covering the bottom of the view */
   popH: number;
+  /** selected window / door */
+  selOp: OpeningSel | null;
 }
 
 const rememberScreen = (screen: 'home' | 'editor') => storage.setPref('screen', screen);
@@ -97,6 +99,7 @@ export const useApp = create<State>(() => ({
   simple: storage.pref('simple', false),
   tour: !storage.pref('tourDone', false),
   popH: 0,
+  selOp: null,
 }));
 
 const S = () => useApp.getState();
@@ -163,9 +166,9 @@ export function select(sel: Selection | null) {
   if (sel && S().sel?.id !== sel.id) { try { navigator.vibrate?.(8); } catch { /* not supported */ } }
   // phones: while editing a cabinet, give the 3D view the room (the panel comes back on close)
   const phone = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 899px)').matches;
-  if (phone && sel && !S().sel && S().panelSize !== 'peek') { panelBeforeEdit = S().panelSize; setS({ panelSize: 'peek' }); }
+  if (phone && sel && !S().sel && !S().selOp && S().panelSize !== 'peek') { panelBeforeEdit = S().panelSize; setS({ panelSize: 'peek' }); }
   if (!sel && panelBeforeEdit) { setS({ panelSize: panelBeforeEdit }); panelBeforeEdit = null; }
-  setS(sel ? { sel, editWall: sel.wall } : { sel: null });
+  setS(sel ? { sel, selOp: null, editWall: sel.wall } : { sel: null });
 }
 
 export function setUi(patch: Partial<Pick<State, 'view' | 'elevWall' | 'panel' | 'editWall' | 'night' | 'showDims' | 'showSketch' | 'pathTrace' | 'aiImport' | 'ptQuality' | 'exposure' | 'panelSize'>>) {
@@ -351,12 +354,43 @@ export function setIsland(on: boolean, id: 'I' | 'J' = 'I') {
 }
 
 export function addOpening(wall: WallId, kind: Opening['kind']) {
+  const id = uid();
   update((p) => {
     const w = p.walls[wall];
     w.openings.push(kind === 'door'
-      ? { id: uid(), kind, offset: Math.max(0, w.length / 2 - 45), width: 90, sill: 0, height: 210 }
-      : { id: uid(), kind, offset: Math.max(0, w.length / 2 - 50), width: 100, sill: 100, height: 120 });
+      ? { id, kind, offset: Math.max(0, w.length / 2 - 45), width: 90, sill: 0, height: 210, style: 'plain', color: 'white' }
+      : { id, kind, offset: Math.max(0, w.length / 2 - 50), width: 100, sill: 100, height: 120, style: 'double', color: 'black' });
   });
+  selectOpening({ wall, id });
+}
+
+// ------------------------------------------------------------------ windows & doors
+
+export function selectOpening(s: OpeningSel | null) {
+  setS(s ? { selOp: s, sel: null, editWall: s.wall } : { selOp: null });
+}
+
+export function findOpening(p: Project, s: OpeningSel | null): Opening | undefined {
+  return s ? p.walls[s.wall]?.openings.find((o) => o.id === s.id) : undefined;
+}
+
+export function updateOpening(s: OpeningSel, patch: Partial<Omit<Opening, 'id' | 'kind'>>, key?: string) {
+  update((p) => {
+    const o = findOpening(p, s);
+    if (!o) return;
+    Object.assign(o, patch);
+    const L = p.walls[s.wall].length;
+    o.width = Math.max(20, Math.min(600, o.width));
+    o.offset = Math.max(-100, Math.min(L + 100 - o.width, o.offset));
+    if (o.kind === 'window') o.sill = Math.max(0, Math.min(p.room.ceiling - o.height - 2, o.sill));
+    o.height = Math.max(20, Math.min(p.room.ceiling - o.sill - 2, o.height));
+  }, key);
+}
+
+export function deleteOpening(s: OpeningSel) {
+  update((p) => { p.walls[s.wall].openings = p.walls[s.wall].openings.filter((o) => o.id !== s.id); });
+  setS({ selOp: null });
+  toast('הוסר', true);
 }
 
 // ------------------------------------------------------------------ projects

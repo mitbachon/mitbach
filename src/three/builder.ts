@@ -17,6 +17,8 @@ export interface PickInfo {
   wall: WallId;
   row: Row;
   id: string;
+  /** a window or door, not a cabinet */
+  opening?: boolean;
   center: THREE.Vector3;
   size: THREE.Vector3;
   rotY: number;
@@ -530,14 +532,47 @@ function buildWall(c: Ctx, wl: WallLayout, ceiling: number) {
   } else c.wallSlab(s, -WALL_T, WALL_T, 'wall');
 
   for (const o of wl.wall.openings) {
-    if (o.kind !== 'window') continue;
+    const fk: MatKey = o.color === 'white' ? 'frameWhite' : o.color === 'wood' ? 'frameWood' : 'frame';
     const x0 = o.offset, x1 = o.offset + o.width, y0 = o.sill, y1 = o.sill + o.height;
-    const fw = 5, d0 = -8, d1 = -3;
-    c.box(x0, x1, d0, d1, y0, y0 + fw, 'frame');
-    c.box(x0, x1, d0, d1, y1 - fw, y1, 'frame');
-    c.box(x0, x0 + fw, d0, d1, y0, y1, 'frame');
-    c.box(x1 - fw, x1, d0, d1, y0, y1, 'frame');
-    if (o.width > 90) c.box((x0 + x1) / 2 - 3, (x0 + x1) / 2 + 3, d0, d1, y0, y1, 'frame');
+    if (o.kind === 'door') {
+      const top = Math.min(ceiling - 2, o.height);
+      if (o.style === 'opening') continue; // an open passage: casing only
+      const dk: MatKey = o.color === 'black' ? 'frame' : o.color === 'wood' ? 'frameWood' : 'doorLeaf';
+      const t = 4, dIn = -WALL_T + 2;
+      if (o.style === 'glass') {
+        const fw = 9;
+        c.box(x0, x1, dIn, dIn + t, 0, fw, dk);
+        c.box(x0, x1, dIn, dIn + t, top - fw, top, dk);
+        c.box(x0, x0 + fw, dIn, dIn + t, 0, top, dk);
+        c.box(x1 - fw, x1, dIn, dIn + t, 0, top, dk);
+        c.box(x0 + fw, x1 - fw, dIn + 1.5, dIn + 2.2, fw, top - fw, 'windowGlass');
+      } else {
+        c.box(x0 + 0.3, x1 - 0.3, dIn, dIn + t, 0.5, top - 0.3, dk);
+      }
+      // handle on the side away from the hinge
+      c.cyl([x1 - 9, dIn + t, 102], [x1 - 9, dIn + t + 6, 102], 1.1, 'steel', 10);
+      c.cyl([x1 - 9, dIn + t + 6, 102], [x1 - 22, dIn + t + 6, 102], 1, 'steel', 10);
+      continue;
+    }
+    const fw = o.style === 'picture' ? 3 : 5, d0 = -8, d1 = -3;
+    c.box(x0, x1, d0, d1, y0, y0 + fw, fk);
+    c.box(x0, x1, d0, d1, y1 - fw, y1, fk);
+    c.box(x0, x0 + fw, d0, d1, y0, y1, fk);
+    c.box(x1 - fw, x1, d0, d1, y0, y1, fk);
+    const bar = (u: number) => c.box(u - 2.5, u + 2.5, d0, d1, y0, y1, fk);
+    switch (o.style ?? 'double') {
+      case 'double': bar((x0 + x1) / 2); break;
+      case 'triple': bar(x0 + (x1 - x0) / 3); bar(x0 + (2 * (x1 - x0)) / 3); break;
+      case 'sliding': {
+        // two sashes overlapping in the middle, one in front of the other
+        const m = (x0 + x1) / 2;
+        c.box(m - 8, m - 3, d0 - 2, d1 - 2, y0, y1, fk);
+        c.box(m + 3, m + 8, d0, d1, y0, y1, fk);
+        break;
+      }
+      case 'transom': c.box(x0, x1, d0, d1, y1 - (y1 - y0) * 0.28 - 2.5, y1 - (y1 - y0) * 0.28 + 2.5, fk); bar((x0 + x1) / 2); break;
+      default: break; // single, picture
+    }
     c.box(x0 + fw, x1 - fw, -5.8, -5.2, y0 + fw, y1 - fw, 'windowGlass');
     c.box(x0 - 3, x1 + 3, -WALL_T + 4, 4, y0 - 2.5, y0, 'sill');
   }
@@ -704,24 +739,48 @@ function decor(c: Ctx, layout: Layout, p: Project) {
   }
 }
 
+type Rect = { u0: number; u1: number; h0: number; h1: number };
+
+/** a rectangle minus a set of holes, as a few rectangles (rows cut around each hole) */
+function cutRects(rects: Rect[], holes: Rect[]): Rect[] {
+  let out = rects;
+  for (const h of holes) {
+    out = out.flatMap((r) => {
+      if (h.u1 <= r.u0 || h.u0 >= r.u1 || h.h1 <= r.h0 || h.h0 >= r.h1) return [r];
+      const parts: Rect[] = [];
+      if (h.h0 > r.h0) parts.push({ ...r, h1: h.h0 });
+      if (h.h1 < r.h1) parts.push({ ...r, h0: h.h1 });
+      const m0 = Math.max(r.h0, h.h0), m1 = Math.min(r.h1, h.h1);
+      if (h.u0 > r.u0) parts.push({ u0: r.u0, u1: h.u0, h0: m0, h1: m1 });
+      if (h.u1 < r.u1) parts.push({ u0: h.u1, u1: r.u1, h0: m0, h1: m1 });
+      return parts.filter((x) => x.u1 - x.u0 > 0.3 && x.h1 - x.h0 > 0.3);
+    });
+  }
+  return out;
+}
+
 function buildSplash(c: Ctx, wl: WallLayout) {
   if (wl.island) return;
   const d = c.d, L = wl.wall.length;
   const ranges: { u0: number; u1: number }[] = [];
+  const rects: Rect[] = [];
   for (const seg of wl.counter) {
     let u0 = Math.max(seg.u0, -END_PANEL), u1 = Math.min(seg.u1, L + END_PANEL);
     if (wl.startCorner && u0 <= d.baseDepth + 2 + 0.01) u0 = 1.2;
     if (wl.endCorner && u1 >= L - 0.01) u1 = L;
     ranges.push({ u0, u1 });
-    c.box(u0, u1, 0, 1.2, d.counterTop, d.upperBottom, 'splash');
+    rects.push({ u0, u1, h0: d.counterTop, h1: d.upperBottom });
   }
   for (const pu of wl.upper.units) {
     if (pu.h0 <= d.upperBottom + 0.5) continue;
     for (const r of ranges) {
       const a = Math.max(r.u0, pu.u0), b = Math.min(r.u1, pu.u1);
-      if (b - a > 0.5) c.box(a, b, 0, 1.2, d.upperBottom, pu.h0, 'splash');
+      if (b - a > 0.5) rects.push({ u0: a, u1: b, h0: d.upperBottom, h1: pu.h0 });
     }
   }
+  // the backsplash goes around windows and doors (with a small margin for the frame)
+  const holes = wl.wall.openings.map((o) => ({ u0: o.offset - 1, u1: o.offset + o.width + 1, h0: o.kind === 'door' ? 0 : o.sill - 3, h1: o.sill + o.height + 1 }));
+  for (const r of cutRects(rects, holes)) c.box(r.u0, r.u1, 0, 1.2, r.h0, r.h1, 'splash');
 }
 
 function buildCorners(c: Ctx, wl: WallLayout, upperTone: string | null) {
@@ -810,6 +869,10 @@ export function buildKitchen(p: Project): BuildResult {
       c.front(fl.u0 - G, fl.u1 + G, d.upperBottom, d.upperTop, d.upperDepth);
     }
     unitStyle(null, baseTone);
+    for (const o of wl.island ? [] : wl.wall.openings) {
+      const top = o.kind === 'door' ? Math.min(p.room.ceiling - 2, o.height) : o.sill + o.height;
+      picks.push({ wall: wl.id, row: 'base', id: o.id, opening: true, center: c.w(o.offset + o.width / 2, -4, (o.sill + top) / 2), size: new THREE.Vector3(o.width * CM, (top - o.sill) * CM, 0.12), rotY: c.rot });
+    }
     buildCorners(c, wl, upperTone);
     buildCounter(c, wl, sinks, islandCfg(p, wl.id));
     unitStyle(null, null);
@@ -921,4 +984,4 @@ export function buildKitchen(p: Project): BuildResult {
   };
 }
 
-export const SHADOW_CASTERS: MatKey[] = ['front', 'carcass', 'counter', 'steel', 'fridge', 'handle', 'shelf', 'blackGlass', 'plinth', 'iron', 'steelDark', 'stoolSeat', 'board', 'ceramic', 'leaf', 'sinkBlack', 'sinkWhite', 'tapBlack', 'tapGold'];
+export const SHADOW_CASTERS: MatKey[] = ['doorLeaf', 'frameWhite', 'frameWood', 'front', 'carcass', 'counter', 'steel', 'fridge', 'handle', 'shelf', 'blackGlass', 'plinth', 'iron', 'steelDark', 'stoolSeat', 'board', 'ceramic', 'leaf', 'sinkBlack', 'sinkWhite', 'tapBlack', 'tapGold'];

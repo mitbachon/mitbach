@@ -1,6 +1,7 @@
 /** Validate and repair any project-like value (imports, share links, old saves). */
 import { CATALOG, isCabType, WIDTH_MAX, WIDTH_MIN } from './catalog';
 import { DEFAULT_DIMS, DEFAULT_FINISH, uid } from './defaults';
+import type { FrameColor, OpeningStyle } from './types';
 import type { Cabinet, Dims, Finish, Island, IslandShape, StoolStyle, Opening, PhotoTexture, Project, Shape, TextureSlot, Wall, WallId } from './types';
 
 type Any = Record<string, unknown>;
@@ -48,6 +49,10 @@ function openings(v: unknown): Opening[] {
       width: num(o.width, kind === 'door' ? 90 : 100, 20, 600),
       sill: kind === 'door' ? 0 : num(o.sill, 100, 0, 300),
       height: num(o.height, kind === 'door' ? 210 : 120, 20, 400),
+      style: kind === 'door'
+        ? oneOf<OpeningStyle>(o.style, ['plain', 'glass', 'opening'], 'plain')
+        : oneOf<OpeningStyle>(o.style, ['double', 'single', 'triple', 'picture', 'sliding', 'transom'], 'double'),
+      color: oneOf<FrameColor>(o.color, ['black', 'white', 'wood'], kind === 'door' ? 'white' : 'black'),
     };
   });
 }

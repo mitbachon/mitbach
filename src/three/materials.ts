@@ -5,6 +5,7 @@ export type BaseKey =
   | 'front' | 'carcass' | 'plinth' | 'counter' | 'splash' | 'floor' | 'wall' | 'ceiling' | 'skirting'
   | 'handle' | 'steel' | 'steelDark' | 'blackGlass' | 'iron' | 'filter' | 'panel' | 'led' | 'downlight'
   | 'glass' | 'windowGlass' | 'frame' | 'shelf' | 'sill' | 'fridge'
+  | 'frameWhite' | 'frameWood' | 'doorLeaf'
   | 'sinkBlack' | 'sinkWhite' | 'tapBlack' | 'tapGold' | 'ring'
   | 'stoolSeat' | 'board' | 'ceramic' | 'leaf' | 'fruitA' | 'fruitB' | 'bottle';
 /** base materials, or a per-cabinet colour variant like `front#A1B2C3` */
@@ -172,6 +173,9 @@ export class Materials {
       shelf: std({ color: '#58626A', roughness: 0.55 }),
       sill: std({ color: '#f2f1ee', roughness: 0.3 }),
       fridge: std({ color: '#c8c9cb', roughness: 0.32, metalness: 0.9, envMapIntensity: 1.2 }),
+      frameWhite: std({ color: '#f2f1ee', roughness: 0.4 }),
+      frameWood: std({ color: '#ffffff', roughness: 0.6 }),
+      doorLeaf: std({ color: '#efede8', roughness: 0.5 }),
       sinkBlack: std({ color: '#1c1c1d', roughness: 0.6, metalness: 0 }),
       sinkWhite: std({ color: '#efeeea', roughness: 0.45, metalness: 0 }),
       tapBlack: std({ color: '#1a1a1b', roughness: 0.45, metalness: 0.4 }),
@@ -220,6 +224,7 @@ export class Materials {
     this.tex.subway = canvasTex(sub, subM);
     const [zel, zelM] = tileTexture('zellige');
     this.tex.zellige = canvasTex(zel, zelM);
+    this.m.frameWood.map = this.tex.oak;
     const [sq, sqM] = tileTexture('square');
     this.tex.square = canvasTex(sq, sqM);
     const [sa, saM] = tileTexture('sand');

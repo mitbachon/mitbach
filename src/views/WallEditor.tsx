@@ -7,7 +7,7 @@ import { BASE_TYPES, CATALOG, TALL_TYPES, UPPER_TYPES, type CabDef } from '../mo
 import { fmt, WALL_NAMES, type WallLayout } from '../model/layout';
 import { freeSlots, placeCabinet, type Slot } from '../model/placement';
 import type { CabType, Project, Row, Selection, WallId } from '../model/types';
-import { addInSlot, addOpening, applyPlacement, select, setUi, toast, useApp } from '../store';
+import { addInSlot, addOpening, applyPlacement, select, selectOpening, setUi, toast, updateOpening, useApp } from '../store';
 import { ArrangeButton, useLayout, WallTabs } from '../ui/CabinetEditor';
 import { Sheet } from '../ui/controls';
 import { Icon } from '../ui/icons';
@@ -87,7 +87,7 @@ export default function WallEditor() {
   const p = useApp((s) => s.project);
   const wallId = useApp((s) => s.elevWall);
   const sel = useApp((s) => s.sel);
-  const simple = useApp((s) => s.simple);
+  const selOp = useApp((s) => s.selOp);
   const layout = useLayout();
   const w = layout.walls.find((x) => x.id === wallId) ?? layout.walls[0];
   const narrow = useNarrow();
@@ -98,7 +98,7 @@ export default function WallEditor() {
   const [dragId, setDragId] = useState<string | undefined>();
   const wrap = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLDivElement>(null);
-  const popH = useApp((s) => (s.sel ? s.popH : 0));
+  const popH = useApp((s) => (s.sel || s.selOp ? s.popH : 0));
   // the whole wall always fits: as wide as possible within the free width and height
   const box = elevationBox(p, w, fs);
   const ratio = (box.x1 - box.x0) / (box.top + box.bottom);
@@ -117,18 +117,29 @@ export default function WallEditor() {
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    let start: { x: number; y: number; id: string; row: Row; grab: number; base: Project; pid: number } | null = null;
+    let start: { x: number; y: number; id: string; row: Row; grab: number; base: Project; pid: number; op?: { offset: number; sill: number; window: boolean } } | null = null;
     let moved = false;
     let lastX = NaN;
-    const toCm = (clientX: number) => {
+    const toCm = (clientX: number, clientY = 0) => {
       const svg = el.querySelector('svg');
       const m = svg?.getScreenCTM();
       if (!svg || !m) return NaN;
       const pt = svg.createSVGPoint();
-      pt.x = clientX; pt.y = 0;
-      return pt.matrixTransform(m.inverse()).x;
+      pt.x = clientX; pt.y = clientY;
+      const r = pt.matrixTransform(m.inverse());
+      return clientY ? -r.y : r.x;
     };
     const down = (e: PointerEvent) => {
+      const og = (e.target as Element).closest('[data-op]');
+      if (og) {
+        const id = og.getAttribute('data-op')!;
+        const o = useApp.getState().project.walls[w.id].openings.find((x) => x.id === id);
+        if (!o) return;
+        start = { x: e.clientX, y: e.clientY, id, row: 'base', grab: toCm(e.clientX) - o.offset, base: useApp.getState().project, pid: e.pointerId, op: { offset: o.offset, sill: o.sill, window: o.kind === 'window' } };
+        moved = false;
+        lastX = NaN;
+        return;
+      }
       const g = (e.target as Element).closest('[data-cab]');
       if (!g) return;
       const id = g.getAttribute('data-cab')!, row = g.getAttribute('data-row') as Row;
@@ -149,6 +160,16 @@ export default function WallEditor() {
         try { navigator.vibrate?.(10); } catch { /* not supported */ }
       }
       e.preventDefault();
+      if (start.op) {
+        // windows move sideways and up/down, doors only sideways (5 cm steps)
+        const dx = toCm(e.clientX) - toCm(start.x);
+        const dy = start.op.window ? toCm(0, e.clientY) - toCm(0, start.y) : 0;
+        const offset = Math.round((start.op.offset + dx) / 5) * 5, sill = Math.round((start.op.sill + dy) / 5) * 5;
+        if (offset + sill * 1000 === lastX) return;
+        lastX = offset + sill * 1000;
+        updateOpening({ wall: w.id, id: start.id }, { offset, sill }, 'opdrag' + start.id);
+        return;
+      }
       const x = Math.round(toCm(e.clientX) - start.grab);
       if (!Number.isFinite(x) || x === lastX) return;
       lastX = x;
@@ -161,8 +182,8 @@ export default function WallEditor() {
       start = null;
       if (moved) {
         setDragId(undefined);
-        if (useApp.getState().project !== s.base) toast('הארון הוזז', true);
-      }
+        if (useApp.getState().project !== s.base) toast(s.op ? 'הוזז' : 'הארון הוזז', true);
+      } else if (s.op) selectOpening({ wall: w.id, id: s.id });
     };
     const cancel = () => { if (start && moved) setDragId(undefined); start = null; };
     el.addEventListener('pointerdown', down);
@@ -192,16 +213,16 @@ export default function WallEditor() {
           {w.base.units.length > 0 && <ArrangeButton wall={w.id} r={w.base} short label="למטה" />}
           {!w.island && w.upper.units.length > 0 && <ArrangeButton wall={w.id} r={w.upper} short label="למעלה" />}
         </span>
-        {!w.island && !simple && (
+        {!w.island && (
           <span className="we-add-o">
-            <button type="button" className="chipbtn" onClick={() => addOpening(w.id, 'window')}><Icon name="window" size={16} /> חלון</button>
-            <button type="button" className="chipbtn" onClick={() => addOpening(w.id, 'door')}><Icon name="door" size={16} /> דלת</button>
+            <button type="button" className="chipbtn" onClick={() => addOpening(w.id, 'window')}><Icon name="window" size={16} /> + חלון</button>
+            <button type="button" className="chipbtn" onClick={() => addOpening(w.id, 'door')}><Icon name="door" size={16} /> + דלת</button>
           </span>
         )}
       </div>
       <div className="we-area" ref={area}>
       <div className="we-draw" ref={wrap} style={drawW ? { width: drawW } : undefined}>
-        <WallElevation p={p} w={w} fs={fs} selectedId={sel?.id} onPick={onPick} draggingId={dragId} />
+        <WallElevation p={p} w={w} fs={fs} selectedId={sel?.id ?? selOp?.id} onPick={onPick} onPickOpening={() => {}} draggingId={dragId} />
         <div className="we-slots" aria-label="מקומות פנויים">
           {!dragId && slots.map((s) => (
             <button key={s.key} type="button" className={'slot-plus' + (s.wide ? ' wide' : '')} style={{ left: `${s.left}%`, top: `${s.top}%` }}

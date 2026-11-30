@@ -47,7 +47,18 @@ export interface Opening {
   /** height of the bottom edge above the floor (0 for doors) */
   sill: number;
   height: number;
+  /** windows: double, single, triple, picture, sliding, transom · doors: plain, glass, opening */
+  style?: OpeningStyle;
+  /** frame / door colour */
+  color?: FrameColor;
 }
+
+export type WindowStyle = 'double' | 'single' | 'triple' | 'picture' | 'sliding' | 'transom';
+export type DoorStyle = 'plain' | 'glass' | 'opening';
+export type OpeningStyle = WindowStyle | DoorStyle;
+export type FrameColor = 'black' | 'white' | 'wood';
+
+export interface OpeningSel { wall: WallId; id: string }
 
 export interface Wall {
   id: WallId;

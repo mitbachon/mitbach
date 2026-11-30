@@ -7,6 +7,7 @@ import { ExportPanel, PrintRoot } from './ui/ExportPanel';
 import { AiImportSheet } from './ui/AiImport';
 import { Welcome } from './ui/Welcome';
 import { Tour } from './ui/Help';
+import { OpeningPopover } from './ui/OpeningEditor';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { Icon, type IconName } from './ui/icons';
 import { DimsPanel, FinishPanel, RoomPanel } from './ui/Panels';
@@ -90,6 +91,7 @@ function Stage() {
   const sketch = useApp((s) => s.sketch);
   const showSketch = useApp((s) => s.showSketch);
   const sel = useApp((s) => s.sel);
+  const selOp = useApp((s) => s.selOp);
   const cam = useApp((s) => s.cam.name);
   const pt = useApp((s) => s.pathTrace);
   const ready = useApp((s) => s.ready);
@@ -101,7 +103,7 @@ function Stage() {
     downloadDataUrl(url, `${useApp.getState().project.name}.png`);
   };
   return (
-    <section className={sel ? 'stage editing' : 'stage'} aria-label="תצוגה" data-tour="stage" onPointerDown={() => hint && setTimeout(() => setHint(false), 2500)}>
+    <section className={sel || selOp ? 'stage editing' : 'stage'} aria-label="תצוגה" data-tour="stage" onPointerDown={() => hint && setTimeout(() => setHint(false), 2500)}>
       {view === '3d' && (
         <div className="stage-3d">
           {ready ? <ErrorBoundary label="התצוגה"><Suspense fallback={<div className="loading">טוען את התלת־ממד…</div>}><Viewer3D /></Suspense></ErrorBoundary> : <div className="loading">טוען…</div>}
@@ -167,6 +169,7 @@ function Stage() {
         </>
       )}
       {!pt && sel && <CabinetPopover />}
+      {!pt && !sel && <OpeningPopover />}
       {pt && <RenderBar />}
       {!pt && <SketchCard />}
     </section>
