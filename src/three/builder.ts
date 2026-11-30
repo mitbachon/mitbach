@@ -546,8 +546,8 @@ function buildWall(c: Ctx, wl: WallLayout, ceiling: number) {
   const occupied: { u0: number; u1: number }[] = [...doors];
   const bu = wl.base.units;
   if (bu.length) occupied.push({ u0: bu[0].u0 - END_PANEL, u1: bu[bu.length - 1].u1 + END_PANEL });
-  if (wl.startCorner) occupied.push({ u0: a, u1: c.d.baseDepth + 5 });
-  if (wl.endCorner) occupied.push({ u0: L - c.d.baseDepth - 5, u1: b });
+  if (wl.cornerBase.start) occupied.push({ u0: a, u1: c.d.baseDepth + 5 });
+  if (wl.cornerBase.end) occupied.push({ u0: L - c.d.baseDepth - 5, u1: b });
   for (const sg of subtractSpans(a, L + wl.extEnd, occupied)) c.box(sg.u0, sg.u1, 0, 1.2, 0, 7, 'skirting');
 }
 
@@ -642,8 +642,8 @@ function decor(c: Ctx, layout: Layout, p: Project) {
     if (wl.island) continue;
     const busy = wl.base.units.filter((u) => u.def.sink || u.def.hob).map((u) => [u.u0 - 5, u.u1 + 5]);
     for (const seg of wl.counter) {
-      let a = Math.max(seg.u0, wl.startCorner ? d.baseDepth + 8 : 4);
-      const end = Math.min(seg.u1, wl.endCorner ? wl.wall.length - d.baseDepth - 8 : wl.wall.length - 4);
+      let a = Math.max(seg.u0, wl.cornerBase.start ? d.baseDepth + 8 : 4);
+      const end = Math.min(seg.u1, wl.cornerBase.end ? wl.wall.length - d.baseDepth - 8 : wl.wall.length - 4);
       for (const [b0, b1] of [...busy.sort((x, y) => x[0] - y[0]), [end, end]]) {
         if (b0 - a > 35) spans.push({ wl, a, b: Math.min(b0, end) });
         a = Math.max(a, b1);
@@ -731,27 +731,27 @@ function buildCorners(c: Ctx, wl: WallLayout, upperTone: string | null) {
   const z0 = d.plinth + 0.35, z1 = top - 0.35;
   const bd = d.baseDepth, ud = d.upperDepth;
   // corner pieces only where there are cabinets to meet
-  const hasBase = wl.base.units.length > 0, hasUpper = wl.upper.units.some((u) => !u.def.empty);
+  
   if (wl.endCorner) {
-    if (hasBase) {
+    if (wl.cornerBase.end) {
       c.box(L - bd, L, 0, bd - FT, d.plinth, top, 'carcass');
       c.box(wl.base.end, L, 0, bd - 5, 0, d.plinth, 'plinth');
       c.front(wl.base.end - G, L - bd + G, z0, z1, bd);
     }
     c.tint = upperTone;
-    if (hasUpper) {
+    if (wl.cornerUpper.end) {
       c.box(L - ud, L, 0, ud - FT, d.upperBottom, d.upperTop, 'carcass');
       c.front(wl.upper.end - G, L - ud + G, d.upperBottom, d.upperTop, ud);
     }
     c.tint = baseTint;
   }
   if (wl.startCorner) {
-    if (hasBase) {
+    if (wl.cornerBase.start) {
       c.box(bd - 5, wl.base.start, 0, bd - 5, 0, d.plinth, 'plinth');
       c.front(bd - G, wl.base.start + G, z0, z1, bd);
     }
     c.tint = upperTone;
-    if (!wl.island && hasUpper) c.front(ud - G, wl.upper.start + G, d.upperBottom, d.upperTop, ud);
+    if (!wl.island && wl.cornerUpper.start) c.front(ud - G, wl.upper.start + G, d.upperBottom, d.upperTop, ud);
     c.tint = baseTint;
   }
 }

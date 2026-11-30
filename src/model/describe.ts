@@ -73,14 +73,8 @@ export function cutList(p: Project, layout: Layout = computeLayout(p)): CutRow[]
     }
     for (const f of w.base.fillers) add({ wall: wn, row: 'תחתון', type: 'מילוי', w: +fmt(f.u1 - f.u0), h: +fmt(d.counterTop - d.counterThick - d.plinth), depth: 2 });
     for (const f of w.upper.fillers) add({ wall: wn, row: 'עליון', type: 'מילוי', w: +fmt(f.u1 - f.u0), h: +fmt(d.upperTop - d.upperBottom), depth: 2 });
-    if (w.startCorner) {
-      add({ wall: wn, row: 'תחתון', type: 'מילוי פינה', w: 3, h: +fmt(d.counterTop - d.counterThick - d.plinth), depth: 2 });
-      if (!w.island) add({ wall: wn, row: 'עליון', type: 'מילוי פינה', w: 3, h: +fmt(d.upperTop - d.upperBottom), depth: 2 });
-    }
-    if (w.endCorner) {
-      add({ wall: wn, row: 'תחתון', type: 'מילוי פינה', w: 3, h: +fmt(d.counterTop - d.counterThick - d.plinth), depth: 2 });
-      add({ wall: wn, row: 'עליון', type: 'מילוי פינה', w: 3, h: +fmt(d.upperTop - d.upperBottom), depth: 2 });
-    }
+    for (const on of [w.cornerBase.start, w.cornerBase.end]) if (on) add({ wall: wn, row: 'תחתון', type: 'מילוי פינה', w: 3, h: +fmt(d.counterTop - d.counterThick - d.plinth), depth: 2 });
+    for (const on of [w.cornerUpper.start, w.cornerUpper.end]) if (on && !w.island) add({ wall: wn, row: 'עליון', type: 'מילוי פינה', w: 3, h: +fmt(d.upperTop - d.upperBottom), depth: 2 });
     for (const _e of w.endPanels) add({ wall: wn, row: 'תחתון', type: 'פנל סיום', w: 1.8, h: +fmt(d.counterTop - d.counterThick), depth: d.baseDepth });
   }
   return rows;

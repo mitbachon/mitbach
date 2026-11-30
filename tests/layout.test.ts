@@ -281,3 +281,27 @@ describe('islands: two of them, moved and turned', () => {
     expect(c).toEqual([centre(f0)[0] + 50, centre(f0)[1] + 20]);
   });
 });
+
+describe('corner pieces only where both walls have cabinets', () => {
+  it('a lone wall runs to the corner: no grey corner box, no reserved space', async () => {
+    const { emptyProject, cab } = await import('../src/model/defaults');
+    const p = emptyProject('L');
+    p.walls.A.base = [cab('doors2', 60)];
+    p.walls.A.upper = [cab('up_doors2', 80)];
+    const A = computeLayout(p).walls[0];
+    expect(A.cornerBase.end).toBe(false);
+    expect(A.cornerUpper.end).toBe(false);
+    expect(A.base.end).toBe(p.walls.A.length);
+  });
+
+  it('the corner appears once the other wall gets a cabinet in that row', async () => {
+    const { emptyProject, cab } = await import('../src/model/defaults');
+    const p = emptyProject('L');
+    p.walls.A.base = [cab('doors2', 60)];
+    p.walls.B.base = [cab('drawers3', 60)];
+    const L = computeLayout(p);
+    expect(L.walls[0].cornerBase.end).toBe(true);
+    expect(L.walls[1].cornerBase.start).toBe(true);
+    expect(L.walls[0].cornerUpper.end).toBe(false); // no uppers on B: none in the corner up there
+  });
+});

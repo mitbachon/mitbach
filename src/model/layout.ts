@@ -68,6 +68,9 @@ export interface WallLayout {
   island: boolean;
   startCorner: boolean;
   endCorner: boolean;
+  /** a corner is only reserved (and a corner piece built) where the neighbouring wall has cabinets in that row too */
+  cornerBase: { start: boolean; end: boolean };
+  cornerUpper: { start: boolean; end: boolean };
   /** walls are drawn past open ends */
   extStart: number;
   extEnd: number;
@@ -151,15 +154,27 @@ function status(free: number, hasUnits: boolean, fillers: Filler[]): FitStatus {
   return 'free';
 }
 
+/** the wall that meets this one at its start / end corner */
+function neighbour(p: Project, id: WallId, side: 'start' | 'end'): WallId | null {
+  const sh = p.room.shape;
+  if (side === 'end') return id === 'A' && (sh === 'L' || sh === 'U') ? 'B' : id === 'C' && sh === 'U' ? 'A' : null;
+  return id === 'B' && (sh === 'L' || sh === 'U') ? 'A' : id === 'A' && sh === 'U' ? 'C' : null;
+}
+const rowHas = (p: Project, id: WallId | null, row: Row) => !!id && p.walls[id][row].some((c) => !CATALOG[c.type].empty);
+
 export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: boolean, endCorner: boolean, island: boolean): WallLayout {
+  const nS = startCorner ? neighbour(p, id, 'start') : null, nE = endCorner ? neighbour(p, id, 'end') : null;
+  const ownBase = p.walls[id].base.length > 0, ownUpper = p.walls[id].upper.some((c) => !CATALOG[c.type].empty);
+  const cornerBase = { start: startCorner && rowHas(p, nS, 'base') && ownBase, end: endCorner && rowHas(p, nE, 'base') && ownBase };
+  const cornerUpper = { start: startCorner && rowHas(p, nS, 'upper') && ownUpper, end: endCorner && rowHas(p, nE, 'upper') && ownUpper };
   const wall = p.walls[id];
   const d = p.dims;
   const L = wall.length;
   const warnings: string[] = [];
 
   // ---------------------------------------------------------------- base row
-  const bStart = startCorner ? d.baseDepth + CORNER_FILLER : 0;
-  const bEnd = endCorner ? L - d.baseDepth - CORNER_FILLER : L;
+  const bStart = cornerBase.start ? d.baseDepth + CORNER_FILLER : 0;
+  const bEnd = cornerBase.end ? L - d.baseDepth - CORNER_FILLER : L;
   let u = bStart;
   const baseUnits: PlacedUnit[] = wall.base.map((cab, index) => {
     const def = CATALOG[cab.type];
@@ -175,8 +190,8 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   const baseFree = r1(baseAvail - baseUsed);
   const baseFillers: Filler[] = [];
   const lastEnd = baseUnits.length ? baseUnits[baseUnits.length - 1].u1 : bStart;
-  if (baseFree > 0.05 && baseFree <= MAX_AUTO_FILLER && endCorner) baseFillers.push({ u0: lastEnd, u1: bEnd });
-  else if (baseFree > 0.05 && baseFree <= MAX_AUTO_FILLER && startCorner && !endCorner && baseUnits.length && !baseGaps) {
+  if (baseFree > 0.05 && baseFree <= MAX_AUTO_FILLER && cornerBase.end) baseFillers.push({ u0: lastEnd, u1: bEnd });
+  else if (baseFree > 0.05 && baseFree <= MAX_AUTO_FILLER && cornerBase.start && !cornerBase.end && baseUnits.length && !baseGaps) {
     // close the corner side: shift the row towards the open end
     for (const pu of baseUnits) { pu.u0 += baseFree; pu.u1 += baseFree; }
     baseFillers.push({ u0: bStart, u1: bStart + baseFree });
@@ -188,8 +203,8 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   base.status = status(baseFree, baseUnits.length > 0, baseFillers);
 
   // ---------------------------------------------------------------- upper row
-  const uStart = startCorner ? d.upperDepth + CORNER_FILLER : 0;
-  const uEnd = endCorner ? L - d.upperDepth - CORNER_FILLER : L;
+  const uStart = cornerUpper.start ? d.upperDepth + CORNER_FILLER : 0;
+  const uEnd = cornerUpper.end ? L - d.upperDepth - CORNER_FILLER : L;
   const blocked = baseUnits.filter((b) => b.def.tall).map((b) => ({ u0: b.u0, u1: b.u1 }));
   const upperCabs = island ? [] : wall.upper;
   let uu = uStart;
@@ -221,7 +236,7 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
       ...upperUnits.map((x) => ({ u0: x.u0, u1: x.u1, kind: 'unit' })),
       ...blocked.map((b) => ({ u0: b.u0, u1: b.u1, kind: 'tall' })),
     ].sort((a, b) => a.u0 - b.u0);
-    const edges = [{ u0: uStart - 1, u1: uStart, kind: startCorner ? 'corner' : 'open' }, ...solids, { u0: uEnd, u1: uEnd + 1, kind: endCorner ? 'corner' : 'open' }];
+    const edges = [{ u0: uStart - 1, u1: uStart, kind: cornerUpper.start ? 'corner' : 'open' }, ...solids, { u0: uEnd, u1: uEnd + 1, kind: cornerUpper.end ? 'corner' : 'open' }];
     for (let i = 0; i < edges.length - 1; i++) {
       const a = edges[i], b = edges[i + 1];
       const g = b.u0 - a.u1;
@@ -246,7 +261,7 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   const flush = () => {
     if (!seg) return;
     let { u0, u1 } = seg;
-    if (startCorner && u0 <= bStart + MAX_AUTO_FILLER + 0.01) u0 = cd; // meet the neighbour's counter
+    if (cornerBase.start && u0 <= bStart + MAX_AUTO_FILLER + 0.01) u0 = cd; // meet the neighbour's counter
     if (endCorner && u1 >= bEnd - MAX_AUTO_FILLER - 0.01) u1 = L; // this wall owns the corner square
     if (!startCorner && Math.abs(u0) < 0.01) u0 = -END_PANEL;
     if (!endCorner && Math.abs(u1 - L) < 0.01) u1 = L + END_PANEL;
@@ -297,7 +312,7 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   const sinkCenters = baseUnits.filter((b) => b.def.sink).map((b) => r1((b.u0 + b.u1) / 2));
 
   return {
-    id, wall, frame, island, startCorner, endCorner,
+    id, wall, frame, island, startCorner, endCorner, cornerBase, cornerUpper,
     extStart: startCorner || island ? 0 : WALL_EXTENSION,
     extEnd: endCorner || island ? 0 : WALL_EXTENSION,
     base, upper, counter, endPanels, sinkCenters, warnings,

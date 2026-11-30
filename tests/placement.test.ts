@@ -77,6 +77,6 @@ describe('+ slots on a wall', () => {
     const p = sampleProject();
     p.walls.B.upper = [];
     const B = computeLayout(p).walls[1];
-    expect(freeSlots(B.upper)).toEqual([{ u0: 38, u1: 200 }]);
+    expect(freeSlots(B.upper)).toEqual([{ u0: 0, u1: 200 }]); // no uppers on B → no corner reserved up there
   });
 });

@@ -94,10 +94,10 @@ export function WallElevation({ p, w, fs = 9, selectedId, onPick, draggingId }: 
         <rect key={'sp' + i} className="splash" x={Math.max(c.u0, w.startCorner ? 0 : c.u0)} y={Y(d.upperBottom)} width={Math.min(c.u1, L) - Math.max(c.u0, 0)} height={d.upperBottom - ct} />
       ))}
       {/* corner zones */}
-      {w.endCorner && <rect className="cornerz" x={w.base.end} y={Y(ct - d.counterThick)} width={L - w.base.end} height={ct - d.counterThick} />}
-      {w.startCorner && <rect className="cornerz" x={0} y={Y(ct - d.counterThick)} width={w.base.start} height={ct - d.counterThick} />}
-      {!w.island && w.endCorner && <rect className="cornerz" x={w.upper.end} y={Y(d.upperTop)} width={L - w.upper.end} height={d.upperTop - d.upperBottom} />}
-      {!w.island && w.startCorner && <rect className="cornerz" x={0} y={Y(d.upperTop)} width={w.upper.start} height={d.upperTop - d.upperBottom} />}
+      {w.cornerBase.end && <rect className="cornerz" x={w.base.end} y={Y(ct - d.counterThick)} width={L - w.base.end} height={ct - d.counterThick} />}
+      {w.cornerBase.start && <rect className="cornerz" x={0} y={Y(ct - d.counterThick)} width={w.base.start} height={ct - d.counterThick} />}
+      {!w.island && w.cornerUpper.end && <rect className="cornerz" x={w.upper.end} y={Y(d.upperTop)} width={L - w.upper.end} height={d.upperTop - d.upperBottom} />}
+      {!w.island && w.cornerUpper.start && <rect className="cornerz" x={0} y={Y(d.upperTop)} width={w.upper.start} height={d.upperTop - d.upperBottom} />}
       {/* fillers and end panels */}
       {w.base.fillers.map((f, i) => <rect key={'bf' + i} className="filler" x={f.u0} y={Y(ct - d.counterThick)} width={f.u1 - f.u0} height={ct - d.counterThick - d.plinth} />)}
       {w.upper.fillers.map((f, i) => <rect key={'uf' + i} className="filler" x={f.u0} y={Y(d.upperTop)} width={f.u1 - f.u0} height={d.upperTop - d.upperBottom} />)}
