@@ -252,6 +252,15 @@ export function CabinetPopover() {
           <NumberField compact label="גובה" value={curH} min={def.group === 'tall' ? 120 : 15} max={def.group === 'tall' ? Math.max(project.room.ceiling, 240) : 150} step={1}
             onChange={(v) => updateCabinet(sel, { h: v === defH ? undefined : v }, 'h' + cab.id)} />
         )}
+        {/* base cabinets stand under the counter: their height is the counter's, the same for all of them */}
+        {def.group === 'base' && (
+          <NumberField compact label="גובה" hint=" (עד המשטח, לכל התחתונים)" value={project.dims.counterTop} min={70} max={110} step={1}
+            onChange={(v) => update((p) => { p.dims.counterTop = v; if (p.dims.upperBottom < v + 20) p.dims.upperBottom = v + 20; }, 'ctop')} />
+        )}
+        {/* depth (front to wall) is shared by the whole row */}
+        <NumberField compact label="עומק" hint={sel.row === 'upper' ? ' (לכל העליונים)' : ' (לכל התחתונים והגבוהים)'}
+          value={sel.row === 'upper' ? project.dims.upperDepth : project.dims.baseDepth} min={sel.row === 'upper' ? 20 : 30} max={sel.row === 'upper' ? 60 : 80} step={1}
+          onChange={(v) => update((p) => { if (sel.row === 'upper') p.dims.upperDepth = v; else p.dims.baseDepth = v; }, 'depth' + sel.row)} />
         <div className="pop-a">
           <button type="button" className="icon-btn" disabled={i <= 0} aria-label="הזזה שמאלה" title="הזזה שמאלה" onClick={() => moveCabinet(sel.wall, sel.row, i, i - 1)}><Icon name="arrowL" /></button>
           <button type="button" className="icon-btn" disabled={i >= list.length - 1} aria-label="הזזה ימינה" title="הזזה ימינה" onClick={() => moveCabinet(sel.wall, sel.row, i, i + 1)}><Icon name="arrowR" /></button>

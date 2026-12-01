@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './icons';
 
@@ -122,7 +123,8 @@ export function useBackClose(onClose: () => void, active = true, escape = true) 
 
 export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useBackClose(onClose);
-  return (
+  // always over the whole screen, wherever it was opened from
+  return createPortal(
     <div className="sheet-back" onClick={onClose}>
       <div className={wide ? 'sheet wide' : 'sheet'} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-h">
@@ -131,6 +133,7 @@ export function Sheet({ title, onClose, children, wide }: { title: string; onClo
         </div>
         <div className="sheet-b">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

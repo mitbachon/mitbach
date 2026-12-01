@@ -2,6 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 
 // skip the first-visit welcome screen in tests
 /** phones start with the editing panel folded: open the cabinet list */
+/** new kitchen: pick the shape, then confirm the wall lengths */
+async function pickShape(page: Page, name: RegExp) {
+  await page.getByRole('button', { name }).click();
+  await page.getByRole('button', { name: /יצירת המטבח/ }).click();
+}
+
 async function openList(page: Page) {
   await page.getByRole('tab', { name: /ארונות/ }).click();
 }
@@ -164,7 +170,7 @@ test('home screen: new kitchen starts empty, back to the cards', async ({ page }
   await expect(page.locator('.pcard-open')).toHaveCount(1);
 
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
-  await page.getByRole('button', { name: /צורת L/ }).click();
+  await pickShape(page, /צורת L/);
   await openList(page);
   await expect(page.locator('.clist .ci')).toHaveCount(0);
   await page.getByRole('button', { name: /הוספת ארון תחתון או גבוה/ }).click();
@@ -184,7 +190,7 @@ test('new kitchen with an island shows the island; chairs can be removed', async
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
   await page.getByRole('radio', { name: 'עם ארונות בסיס' }).click();
   await page.getByText('עם אי', { exact: true }).click();
-  await page.getByRole('button', { name: /צורת L/ }).click();
+  await pickShape(page, /צורת L/);
   await openList(page);
   const islandTab = page.locator('.panel').getByRole('tab', { name: /אי/ });
   await expect(islandTab).toBeVisible();
@@ -257,7 +263,7 @@ test('wall editor: + adds a cabinet into the free space, drag moves it', async (
   await page.goto('/?demo');
   await page.getByRole('button', { name: 'למסך הבית' }).click();
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
-  await page.getByRole('button', { name: /צורת L/ }).click();
+  await pickShape(page, /צורת L/);
   await page.getByRole('tab', { name: /שרטוט/ }).click();
   const plus = page.locator('.slot-plus');
   await expect(plus).toHaveCount(2); // empty wall: one space below, one above
@@ -283,7 +289,7 @@ test('3D main screen: + on the wall adds a cabinet and a window', async ({ page 
   await page.goto('/?demo');
   await page.getByRole('button', { name: 'למסך הבית' }).click();
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
-  await page.getByRole('button', { name: /צורת L/ }).click();
+  await pickShape(page, /צורת L/);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
   // + buttons sit on the empty walls of the 3D picture
   const below = page.locator('.s3d[aria-label*="למטה"]:visible').first();
@@ -323,7 +329,7 @@ test('a full wall gets longer from the + at its end', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
   await page.getByRole('radio', { name: 'עם ארונות בסיס' }).click();
-  await page.getByRole('button', { name: /קיר אחד/ }).click();
+  await pickShape(page, /קיר אחד/);
   const grow = page.locator('.s3d.grow[aria-label*="למטה"]');
   await expect(grow).toBeVisible({ timeout: 30_000 });
   // the wall's length label on the 3D picture
@@ -342,7 +348,7 @@ test('price, carpenter PDF, arrange a wall, catalog, lighting, walking, options 
   await page.goto('/');
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
   await page.getByText('עם אי', { exact: true }).click();
-  await page.getByRole('button', { name: /צורת L/ }).click();
+  await pickShape(page, /צורת L/);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
 
   // arrange wall A automatically
@@ -407,7 +413,7 @@ test('tap the island for its options; the view mode shows only the kitchen', asy
   await page.goto('/');
   await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
   await page.getByText('עם אי', { exact: true }).click();
-  await page.getByRole('button', { name: /צורת L/ }).click();
+  await pickShape(page, /צורת L/);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
   // an island cabinet → its editor offers the island's options
   await openList(page);
@@ -429,5 +435,38 @@ test('tap the island for its options; the view mode shows only the kitchen', asy
   await expect(page.getByRole('button', { name: 'צילום תמונה' })).toBeVisible();
   await page.getByRole('button', { name: 'יציאה מהתצוגה' }).click();
   await expect(page.locator('.topbar')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+
+test('new kitchen asks the wall lengths; add a wall later; quick materials; cabinet depth', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
+  await page.getByRole('button', { name: /קיר אחד/ }).click();
+  await page.getByLabel('אורך הקיר', { exact: true }).fill('420');
+  await page.getByLabel('אורך הקיר', { exact: true }).press('Enter');
+  await page.getByRole('button', { name: /יצירת המטבח/ }).click();
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.lbl', { hasText: 'קיר A' })).toContainText('420');
+  // a cabinet on wall A, then a second wall at the corner: the work stays
+  await page.locator('.s3d[aria-label*="למטה"]').first().click();
+  await page.locator('.sheet').getByRole('button', { name: /^כיור/ }).click();
+  await expect(page.getByRole('dialog', { name: 'עריכת ארון' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'עריכת ארון' }).getByLabel(/^עומק/)).toHaveValue('60');
+  await page.keyboard.press('Escape');
+  await page.locator('.side3d').getByRole('button', { name: 'הוספה' }).click();
+  await page.getByRole('menuitem', { name: /קיר בפינה/ }).click();
+  await page.locator('.sheet').getByLabel('אורך הקיר החדש', { exact: true }).fill('250');
+  await page.locator('.sheet').getByRole('button', { name: /להוסיף/ }).click();
+  await expect(page.locator('.lbl', { hasText: 'קיר B' })).toContainText('250');
+  await openList(page);
+  await page.locator('.panel').getByRole('tab', { name: /קיר A/ }).first().click();
+  await expect(page.locator('.clist').first()).toContainText('כיור');
+  // floor, backsplash and countertop from the side toolbar
+  await page.locator('.side3d').getByRole('button', { name: 'חומרים' }).click();
+  await page.getByRole('button', { name: 'פרקט אדרה (הרינגבון)' }).click();
+  await page.getByRole('button', { name: 'משושים לבנים' }).click();
+  await expect(page.getByRole('button', { name: 'פרקט אדרה (הרינגבון)' })).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);
 });

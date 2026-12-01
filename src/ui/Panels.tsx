@@ -1,4 +1,5 @@
 import { CatalogSheet } from './CatalogSheet';
+import { surfacePreview } from '../three/surfaces';
 import { itemLabel, type CatalogItem, type CatalogKind } from '../model/brands';
 import { stonePreview } from '../lib/stone';
 import { useRef, useState } from 'react';
@@ -17,7 +18,7 @@ import { AiImportButtons } from './AiImport';
 export function ShapeIcon({ shape, island }: { shape: Shape; island?: boolean }) {
   const paths: Record<Shape, string> = {
     one: 'M6 8h36v8H6z',
-    L: 'M6 8h36v8H34v26h8V8',
+    L: 'M6 8h36v34h-8V16H6z',
     U: 'M6 8h36v34h-8V16H14v26H6z',
     parallel: 'M6 8h36v8H6zM6 34h36v8H6z',
   };
@@ -199,9 +200,11 @@ const COUNTER_SW: Record<Finish['counter'], string> = {
   brand: '',
 };
 const SPLASH_SW: Record<Finish['splash'], string> = {
+  hex: '', herringw: '', green: '', terrazzoS: '', marble: 'linear-gradient(120deg,#f1ebe3 30%,#bfb6aa 33%,#f1ebe3 37%,#f1ebe3 70%,#cfc6ba 72%,#f1ebe3 75%)',
   counter: '', square: 'repeating-linear-gradient(0deg,#f3f2ef 0 11px,#d6d3cd 11px 12px),repeating-linear-gradient(90deg,#f3f2ef 0 11px,#d6d3cd 11px 12px)', sand: 'linear-gradient(90deg,transparent 0 21px,#cfc6b8 21px 22px) 0 0/22px 22px,linear-gradient(0deg,#e2d6c4 0 21px,#cfc6b8 21px 22px) 0 0/22px 22px', subway: 'repeating-linear-gradient(0deg,#f3f2ef 0 9px,#d6d3cd 9px 10px)', zellige: 'repeating-linear-gradient(90deg,#3f6e5b 0 10px,#4f7f6a 10px 19px,#e6e2d6 19px 20px)', paint: '', photo: '',
 };
 const FLOOR_SW: Record<Finish['floor'], string> = {
+  herring: '', walnut: '', greytile: '', terrazzo: '', checker: '',
   tile: 'linear-gradient(90deg,#e9e7e3 48%,#cfccc6 49% 51%,#e9e7e3 52%)', oak: 'repeating-linear-gradient(0deg,#caa57a 0 8px,#b28b5f 8px 9px)', concrete: 'radial-gradient(circle at 30% 40%,#b8b6b1,#a3a19c)', photo: '',
 };
 
@@ -306,11 +309,11 @@ export function FinishPanel() {
       <section className="card">
         <h3>חיפוי קיר <Help text="מה שעל הקיר בין המשטח לארונות העליונים." /></h3>
         <SurfaceTiles slot="splash" label="חיפוי קיר" names={SPLASH_NAMES} value={f.splash} onPick={(k) => set({ splash: k })}
-          swatch={(k) => (k === 'counter' ? COUNTER_SW[f.counter] : k === 'paint' ? f.wallColor : SPLASH_SW[k])} />
+          swatch={(k) => (k === 'counter' ? COUNTER_SW[f.counter] : k === 'paint' ? f.wallColor : SPLASH_SW[k] || surfacePreview(k))} />
       </section>
       <section className="card">
         <h3>רצפה <Help text="אפשר לבחור, או לצלם אריח אמיתי ולקבל אותו בגודל האמיתי." /></h3>
-        <SurfaceTiles slot="floor" label="רצפה" names={FLOOR_NAMES} swatch={(k) => FLOOR_SW[k]} value={f.floor} onPick={(k) => set({ floor: k })} />
+        <SurfaceTiles slot="floor" label="רצפה" names={FLOOR_NAMES} swatch={(k) => FLOOR_SW[k] || surfacePreview(k)} value={f.floor} onPick={(k) => set({ floor: k })} />
       </section>
       <section className="card">
         <h3>צבע הקירות</h3>

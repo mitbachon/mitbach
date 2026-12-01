@@ -120,8 +120,8 @@ export type HandleStyle = 'bar' | 'profile' | 'none';
 export type CounterKind = 'quartz' | 'marble' | 'black' | 'wood' | 'photo' | 'brand';
 /** a countertop chosen from the catalog */
 export interface StoneSpec { id: string; name: string; hex: string; vein: string; pattern: 'solid' | 'speckle' | 'veined' | 'bold' | 'concrete' | 'wood' }
-export type SplashKind = 'counter' | 'square' | 'sand' | 'subway' | 'zellige' | 'paint' | 'photo';
-export type FloorKind = 'tile' | 'oak' | 'concrete' | 'photo';
+export type SplashKind = 'counter' | 'square' | 'sand' | 'subway' | 'zellige' | 'hex' | 'herringw' | 'green' | 'terrazzoS' | 'marble' | 'paint' | 'photo';
+export type FloorKind = 'tile' | 'oak' | 'herring' | 'walnut' | 'greytile' | 'terrazzo' | 'checker' | 'concrete' | 'photo';
 export type TextureSlot = 'floor' | 'splash' | 'counter';
 
 /** a photo of a real tile / stone used as a texture */

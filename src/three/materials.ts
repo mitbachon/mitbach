@@ -1,4 +1,5 @@
 import { stoneCanvas } from '../lib/stone';
+import { makeSurface } from './surfaces';
 import * as THREE from 'three';
 import type { Finish, PhotoTexture, TextureSlot } from '../model/types';
 
@@ -372,6 +373,10 @@ export class Materials {
       mat.needsUpdate = true;
     };
     setStone(counter, f.counter);
+    // the extra floors and backsplashes are drawn the first time they are chosen
+    for (const k of [f.floor, f.splash]) {
+      if (!this.tex[k]) { const made = makeSurface(k); if (made) this.tex[k] = canvasTex(made[0], made[1]); }
+    }
     const splash = m.splash as THREE.MeshPhysicalMaterial;
     if (f.splash === 'counter') setStone(splash, f.counter);
     else if (f.splash === 'paint') { splash.map = null; splash.color.set(f.wallColor); splash.roughness = 0.9; splash.clearcoat = 0; splash.needsUpdate = true; }
@@ -379,7 +384,7 @@ export class Materials {
     else { splash.map = this.tex[f.splash]; splash.color.set('#ffffff'); splash.roughness = 0.12; splash.clearcoat = 0.6; splash.needsUpdate = true; }
 
     m.floor.map = f.floor === 'photo' ? this.photoMap('floor') : this.tex[f.floor] ?? null;
-    m.floor.roughness = f.floor === 'oak' ? 0.55 : f.floor === 'concrete' ? 0.7 : f.floor === 'photo' ? 0.35 : 0.38;
+    m.floor.roughness = f.floor === 'oak' || f.floor === 'herring' || f.floor === 'walnut' ? 0.55 : f.floor === 'concrete' ? 0.7 : f.floor === 'photo' ? 0.35 : f.floor === 'terrazzo' || f.floor === 'checker' ? 0.28 : 0.38;
     m.floor.needsUpdate = true;
     m.wall.color.set(f.wallColor);
     // lighting

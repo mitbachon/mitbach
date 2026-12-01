@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { CATALOG } from './model/catalog';
+import { arrangeWall, type ArrangeOptions } from './model/arrange';
 import { normalizePrices, type PriceList } from './model/price';
 import { blankProject, cab, emptyProject, islandStarter, sampleProject, uid } from './model/defaults';
 import { normalizeProject } from './model/normalize';
@@ -395,6 +396,36 @@ export function setShape(shape: Shape) {
   camTo('hero');
 }
 
+/** add a wall to a kitchen already in progress: at the corner (one → L → U) or opposite (one → galley) */
+export function addWall(kind: 'corner' | 'parallel', length: number, galley?: number) {
+  const shape = S().project.room.shape;
+  const next: Shape = kind === 'parallel' ? 'parallel' : shape === 'one' ? 'L' : 'U';
+  const wid: WallId = shape === 'L' && next === 'U' ? 'C' : 'B';
+  update((p) => {
+    p.room.shape = next;
+    const w = p.walls[wid];
+    w.length = length;
+    w.base = []; w.upper = []; w.openings = [];
+    if (galley) p.room.galley = galley;
+    if (next === 'parallel') { p.room.island.enabled = false; p.room.island2.enabled = false; }
+  });
+  select(null);
+  setS({ editWall: wid, elevWall: wid });
+  camTo(`wall:${wid}`);
+  toast('הקיר נוסף. עכשיו מוסיפים בו ארונות ב־+, והעבודה על הקירות האחרים נשארה כמו שהייתה', true);
+}
+
+/** add an island of a given length, filled with cabinets */
+export function addIsland(length: number) {
+  const id: 'I' | 'J' = S().project.room.island.enabled ? 'J' : 'I';
+  setIsland(true, id);
+  update((p) => {
+    p.walls[id].length = length;
+    p.walls[id].base = arrangeWall(p, id, { sink: 'none', hob: 'none', dishwasher: false, tall: 'none', uppers: false }).walls[id].base;
+  });
+  camTo('hero');
+}
+
 export function setIsland(on: boolean, id: 'I' | 'J' = 'I') {
   update((p) => {
     const isl = id === 'J' ? p.room.island2 : p.room.island;
@@ -556,9 +587,30 @@ export async function openProject(id: string) {
 }
 
 /** a new project from scratch: walls only */
-export async function newProject(shape: Shape, island = false, starter: 'empty' | 'basic' = 'empty') {
+export interface RoomSizes { A: number; B?: number; C?: number; galley?: number; island?: number; ceiling?: number }
+
+export async function newProject(shape: Shape, island = false, starter: 'empty' | 'basic' = 'empty', sizes?: RoomSizes) {
   await flushSave();
-  const p = starter === 'basic' ? { ...blankProject(shape, island), name: 'מטבח חדש' } : emptyProject(shape, island);
+  let p: Project = starter === 'basic' ? { ...blankProject(shape, island), name: 'מטבח חדש' } : emptyProject(shape, island);
+  if (sizes) {
+    p.walls.A.length = sizes.A;
+    if (sizes.B) p.walls.B.length = sizes.B;
+    if (sizes.C) p.walls.C.length = sizes.C;
+    if (sizes.galley) p.room.galley = sizes.galley;
+    if (sizes.ceiling) p.room.ceiling = sizes.ceiling;
+    if (sizes.island) p.walls.I.length = sizes.island;
+  }
+  // starter cabinets follow the real wall lengths, arranged the way a kitchen designer would
+  if (starter === 'basic') {
+    const all: ArrangeOptions = { sink: 'none', hob: 'none', dishwasher: false, tall: 'none', uppers: true };
+    const plan: Partial<Record<WallId, Partial<ArrangeOptions>>> =
+      shape === 'one' ? { A: { sink: 'center', hob: 'oven', dishwasher: true, tall: 'fridge' } }
+      : shape === 'L' ? { A: { sink: 'center', dishwasher: true }, B: { hob: 'oven', tall: 'fridge' } }
+      : shape === 'U' ? { A: { sink: 'center', dishwasher: true }, B: { hob: 'oven' }, C: { tall: 'fridge' } }
+      : { A: { sink: 'center', dishwasher: true }, B: { hob: 'oven', tall: 'fridge' } };
+    for (const [wid, o] of Object.entries(plan) as [WallId, Partial<ArrangeOptions>][]) p = arrangeWall(p, wid, { ...all, ...o });
+    if (island && shape !== 'parallel') p = arrangeWall(p, 'I', { ...all, uppers: false });
+  }
   await load(p, null);
   setS({ panel: 'cabinets' });
   toast(starter === 'basic' ? 'פרויקט חדש עם ארונות בסיס. משנים כל מה שרוצים.' : 'מטבח חדש: לוחצים על + בקיר כדי להוסיף ארון');

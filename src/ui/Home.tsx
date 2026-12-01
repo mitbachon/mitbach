@@ -6,8 +6,8 @@ import { PlanDrawing } from '../views/drawings';
 import { SHAPE_NAMES } from '../model/defaults';
 import { normalizeProject } from '../model/normalize';
 import type { Shape } from '../model/types';
-import { deleteForever, deleteProject, groupOf, duplicateStored, newProject, openProject, renameStored, restoreFromTrash, setUi, useApp } from '../store';
-import { Segmented, Sheet } from './controls';
+import { type RoomSizes, deleteForever, deleteProject, groupOf, duplicateStored, newProject, openProject, renameStored, restoreFromTrash, setUi, useApp } from '../store';
+import { NumberField, Segmented, Sheet } from './controls';
 import { Icon } from './icons';
 import { ShapeIcon } from './Panels';
 import { CompareSheet } from './Compare';
@@ -15,19 +15,52 @@ import { backupNow, restoreFile, SafetyBanners } from './Safety';
 
 const dateFmt = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+const WALL_HINT: Record<Shape, string> = {
+  one: 'הקיר שעליו המטבח.',
+  L: 'קיר A הוא הקיר הראשי, וקיר B יוצא ממנו בפינה.',
+  U: 'קיר A באמצע, וקירות B ו־C יוצאים משני הצדדים.',
+  parallel: 'שני קירות זה מול זה.',
+};
+
 function NewProjectSheet({ onClose }: { onClose: () => void }) {
   const [island, setIsland] = useState(false);
   const [starter, setStarter] = useState<'empty' | 'basic'>('empty');
+  const [shape, setShape] = useState<Shape | null>(null);
+  const [sz, setSz] = useState<RoomSizes>({ A: 360, B: 240, C: 240, galley: 240, island: 180, ceiling: 260 });
+  const set = (patch: Partial<RoomSizes>) => setSz((x) => ({ ...x, ...patch }));
+  if (shape) {
+    const withIsland = island && shape !== 'parallel';
+    return (
+      <Sheet title="מה אורך הקירות?" onClose={onClose}>
+        <p className="mute small">מודדים כל קיר מפינה לפינה (או עד הסוף שלו), בס״מ. {WALL_HINT[shape]} אפשר לשנות אחר כך בלשונית ״חדר״.</p>
+        <div className="sizes">
+          <span className="sizes-ic"><ShapeIcon shape={shape} island={withIsland} /></span>
+          <div className="sizes-f">
+            <NumberField label={shape === 'one' ? 'אורך הקיר' : 'אורך קיר A'} value={sz.A} min={60} max={1200} onChange={(v) => set({ A: v })} />
+            {shape !== 'one' && <NumberField label="אורך קיר B" value={sz.B ?? 240} min={60} max={1200} onChange={(v) => set({ B: v })} />}
+            {shape === 'U' && <NumberField label="אורך קיר C" value={sz.C ?? 240} min={60} max={1200} onChange={(v) => set({ C: v })} />}
+            {shape === 'parallel' && <NumberField label="מרחק בין הקירות" value={sz.galley ?? 240} min={150} max={600} onChange={(v) => set({ galley: v })} />}
+            {withIsland && <NumberField label="אורך האי" value={sz.island ?? 180} min={60} max={500} onChange={(v) => set({ island: v })} />}
+            <NumberField label="גובה התקרה" value={sz.ceiling ?? 260} min={200} max={400} onChange={(v) => set({ ceiling: v })} />
+          </div>
+        </div>
+        <div className="btns">
+          <button type="button" className="btn pri big" onClick={() => { onClose(); void newProject(shape, withIsland, starter, sz); }}><Icon name="check" size={20} /> יצירת המטבח</button>
+          <button type="button" className="btn" onClick={() => setShape(null)}>חזרה</button>
+        </div>
+      </Sheet>
+    );
+  }
   return (
     <Sheet title="מטבח חדש" onClose={onClose}>
       <Segmented label="נקודת התחלה" value={starter} onChange={setStarter}
         options={[{ value: 'empty', label: 'קירות ריקים' }, { value: 'basic', label: 'עם ארונות בסיס' }]} />
-      <p className="mute small">{starter === 'empty' ? 'מתחילים מאפס ומוסיפים ארונות בעצמכם.' : 'מקבלים סידור התחלתי שמתאים לקירות (כיור, כיריים, מדיח ועוד), ומשנים הכול.'} את האורכים משנים בלשונית ״חדר״.</p>
+      <p className="mute small">{starter === 'empty' ? 'מתחילים מאפס ומוסיפים ארונות בעצמכם.' : 'מקבלים סידור התחלתי שמתאים לאורך הקירות (כיור, כיריים, מדיח ועוד), ומשנים הכול.'} בשלב הבא מכניסים את אורך הקירות.</p>
       <div className="newshapes">
-        {(['one', 'L', 'U', 'parallel'] as Shape[]).map((s) => (
-          <button key={s} type="button" className="shape big" onClick={() => { onClose(); void newProject(s, island && s !== 'parallel', starter); }}>
-            <ShapeIcon shape={s} island={island && s !== 'parallel'} />
-            <span>{SHAPE_NAMES[s]}</span>
+        {(['one', 'L', 'U', 'parallel'] as Shape[]).map((sh) => (
+          <button key={sh} type="button" className="shape big" onClick={() => { setShape(sh); if (sh === 'L') set({ A: 360, B: 240 }); if (sh === 'U') set({ A: 300, B: 240, C: 240 }); if (sh === 'parallel') set({ A: 300, B: 300 }); if (sh === 'one') set({ A: 360 }); }}>
+            <ShapeIcon shape={sh} island={island && sh !== 'parallel'} />
+            <span>{SHAPE_NAMES[sh]}</span>
           </button>
         ))}
       </div>

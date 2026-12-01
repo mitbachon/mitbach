@@ -4,9 +4,10 @@ import { usePrice } from './ui/PriceCard';
 import { ArrangeSheet } from './ui/ArrangeSheet';
 import { IslandPopover } from './ui/IslandPopover';
 import { PresentOverlay } from './ui/Present';
+import { AddMenu, MaterialsMenu } from './ui/SideMenus';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { WALL_NAMES } from './model/layout';
-import { addOpening, camTo, deleteCabinet, update, goHome, redo, select, setFreeCam, setUi, undo, useApp, type CamView, type Panel, type View } from './store';
+import { camTo, deleteCabinet, update, goHome, redo, select, setFreeCam, setUi, undo, useApp, type CamView, type Panel, type View } from './store';
 import { shareProject } from './lib/shareProject';
 import { CabinetPopover, CabinetsPanel, useLayout } from './ui/CabinetEditor';
 import { ExportPanel, PrintRoot } from './ui/ExportPanel';
@@ -106,10 +107,9 @@ function Stage() {
   const props = useApp((s) => s.project.finish.props);
   const price = usePrice();
   const [arrange, setArrange] = useState<WallId | null>(null);
-  const [menu, setMenu] = useState<'walls' | 'more' | null>(null);
+  const [menu, setMenu] = useState<'walls' | 'more' | 'add' | 'mat' | null>(null);
   useEffect(() => { if (sel || selOp || selIsland) setMenu(null); }, [sel, selOp, selIsland]);
   const camLabel = cam === 'hero' ? 'כללי' : cam === 'top' ? 'מלמעלה' : cam === 'walk' ? 'סיור' : WALL_NAMES[cam.slice(5) as WallId];
-  const simple = useApp((s) => s.simple);
   // the wall the camera faces (windows go there)
   const wallNow = (cam.startsWith('wall:') ? cam.slice(5) : 'A') as WallId;
   const pt = useApp((s) => s.pathTrace);
@@ -177,11 +177,18 @@ function Stage() {
             <button type="button" className="side-b" aria-label="סידור אוטומטי" onClick={() => setArrange(wallNow)}>
               <Icon name="sparkle" /><span>סידור</span>
             </button>
-            {!simple && (
-              <button type="button" className="side-b" aria-label="+ חלון" onClick={() => addOpening(wallNow, 'window')}>
-                <Icon name="window" /><span>חלון</span>
+            <div className="side-wrap">
+              <button type="button" className="side-b" aria-label="הוספה" aria-expanded={menu === 'add'} onClick={() => setMenu(menu === 'add' ? null : 'add')}>
+                <Icon name="plus" /><span>הוספה</span>
               </button>
-            )}
+              {menu === 'add' && <AddMenu wall={wallNow} onDone={() => setMenu(null)} />}
+            </div>
+            <div className="side-wrap mat">
+              <button type="button" className="side-b" aria-label="חומרים" aria-expanded={menu === 'mat'} onClick={() => setMenu(menu === 'mat' ? null : 'mat')}>
+                <Icon name="palette" /><span>חומרים</span>
+              </button>
+              {menu === 'mat' && <MaterialsMenu />}
+            </div>
             <button type="button" className="side-b" aria-label="תצוגה" onClick={() => { select(null); setMenu(null); useApp.setState({ present: true }); }}>
               <Icon name="expand" /><span>תצוגה</span>
             </button>
@@ -311,6 +318,8 @@ export default function App() {
   // a new tab starts at its top
   const panelScroll = useRef<HTMLDivElement>(null);
   const presentMode = useApp((s) => s.present && s.view === '3d' && s.screen === 'editor');
+  // sheets open on the page body: simple mode's bigger text must reach them too
+  useEffect(() => { document.body.classList.toggle('simple-mode', simple); }, [simple]);
   useEffect(() => { panelScroll.current?.scrollTo({ top: 0 }); }, [panel]);
 
   return (
