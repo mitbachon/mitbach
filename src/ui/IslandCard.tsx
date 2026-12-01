@@ -1,6 +1,7 @@
 import type { IslandShape, StoolStyle } from '../model/types';
 import { STOOL_COLORS } from '../model/defaults';
 import { update, useApp } from '../store';
+import { wallDims } from '../model/layout';
 import { useState } from 'react';
 import { NumberField, Segmented, Swatches } from './controls';
 import { Icon } from './icons';
@@ -20,6 +21,7 @@ export function IslandCard({ fixed, noMove }: { fixed?: 'I' | 'J'; noMove?: bool
   const id = fixed ?? (second ? which : 'I');
   const isl = useApp((s) => (id === 'J' ? s.project.room.island2 : s.project.room.island));
   const len = useApp((s) => s.project.walls[id].length);
+  const wd = wallDims(useApp((s) => s.project), id);
   const set = (patch: Partial<typeof isl>, key?: string) => update((d) => { Object.assign(id === 'J' ? d.room.island2 : d.room.island, patch); }, key + id);
   const move = (dx: number, dy: number) => set({ offset: Math.max(-600, Math.min(600, isl.offset + dx)), gap: Math.max(30, Math.min(800, isl.gap + dy)) }, 'move');
   const turn = (deg: number) => set({ angle: (((isl.angle + deg) % 360) + 360) % 360 }, 'turn');
@@ -64,6 +66,8 @@ export function IslandCard({ fixed, noMove }: { fixed?: 'I' | 'J'; noMove?: bool
       </div>
       <div className="grid2" style={{ marginTop: 10 }}>
         <NumberField label="אורך הארונות באי" value={len} min={60} max={500} onChange={(v) => update((d) => { d.walls[id].length = v; }, 'len' + id)} />
+        <NumberField label="גובה המשטח של האי" hint=" (בר: 105)" value={wd.counterTop} min={70} max={115} onChange={(v) => update((d) => { d.walls[id].counterTop = v; }, 'ctop' + id)} />
+        <NumberField label="עומק הארונות באי" value={wd.baseDepth} min={30} max={120} onChange={(v) => update((d) => { d.walls[id].baseDepth = v; }, 'bd' + id)} />
         <NumberField label="מעבר מקיר A" value={isl.gap} min={30} max={800} onChange={(v) => set({ gap: v }, 'gap')} />
         <NumberField label="בליטה לישיבה" value={isl.overhang} min={0} max={60} onChange={(v) => set({ overhang: v }, 'over')} />
         <NumberField label="משטח מעבר לארונות" hint=" (בכל צד)" value={isl.extend} min={0} max={120} onChange={(v) => set({ extend: v }, 'ext')} />

@@ -7,6 +7,8 @@ export const viewer = {
   ptReady: false,
   /** samples at which the render is considered finished */
   ptTarget: 0,
+  /** samples before the traced picture replaces the normal one */
+  ptShowAt: 32,
   /** this device cannot path trace: a high-quality raster image is shown instead */
   ptFallback: false,
   /** height (px) of the editor covering the bottom of the 3D view */

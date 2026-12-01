@@ -121,7 +121,7 @@ export function blankProject(shape: Shape, island = false): Project {
     id: uid(),
     name: `מטבח ${SHAPE_NAMES[shape]}`,
     updatedAt: Date.now(),
-    room: { shape, ceiling: 260, galley: 240, island: { ...DEFAULT_ISLAND, enabled: island }, island2: { ...DEFAULT_ISLAND, gap: 320 } },
+    room: { shape, ceiling: 260, galley: 300, island: { ...DEFAULT_ISLAND, enabled: island }, island2: { ...DEFAULT_ISLAND, gap: 320 } },
     walls: {
       A: wall('A', 300, [cab('drawers3', 60), cab('dishwasher', 60), cab('sink', 80), cab('doors2', 37)],
         [cab('up_doors2', 80), cab('up_short_open', 80), cab('up_doors2', 77)]),

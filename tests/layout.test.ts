@@ -305,3 +305,31 @@ describe('corner pieces only where both walls have cabinets', () => {
     expect(L.walls[0].cornerUpper.end).toBe(false); // no uppers on B: none in the corner up there
   });
 });
+
+describe('each wall and island has its own counter height and depth', () => {
+  it('a higher island leaves the walls as they are', async () => {
+    const { sampleProject } = await import('../src/model/defaults');
+    const { computeLayout, wallDims } = await import('../src/model/layout');
+    const p = sampleProject();
+    p.room.island.enabled = true;
+    p.walls.I.counterTop = 105;
+    p.walls.I.baseDepth = 70;
+    const l = computeLayout(p);
+    const isl = l.walls.find((w) => w.id === 'I')!;
+    const a = l.walls.find((w) => w.id === 'A')!;
+    expect(wallDims(p, 'I').counterTop).toBe(105);
+    expect(wallDims(p, 'A').counterTop).toBe(p.dims.counterTop);
+    expect(isl.base.units[0].h1).toBe(105 - p.dims.counterThick);
+    expect(a.base.units[0].h1).toBe(p.dims.counterTop - p.dims.counterThick);
+    expect(isl.counter[0].d1).toBeGreaterThan(70);
+  });
+  it('a deeper wall B moves the corner on wall A to its depth', async () => {
+    const { sampleProject } = await import('../src/model/defaults');
+    const { computeLayout } = await import('../src/model/layout');
+    const p = sampleProject();
+    const before = computeLayout(p).walls.find((w) => w.id === 'A')!.base.end;
+    p.walls.B.baseDepth = p.dims.baseDepth + 10;
+    const after = computeLayout(p).walls.find((w) => w.id === 'A')!.base.end;
+    expect(before - after).toBeCloseTo(10, 5);
+  });
+});

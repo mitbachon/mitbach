@@ -13,7 +13,7 @@ async function openList(page: Page) {
 }
 
 test.beforeEach(async ({ context }) => {
-  await context.addInitScript(() => { try { localStorage.setItem('kp:pref:welcomed', 'true'); localStorage.setItem('kp:pref:tourDone', 'true'); } catch { /* ignore */ } });
+  await context.addInitScript(() => { try { localStorage.setItem('kp:pref:welcomed', 'true'); localStorage.setItem('kp:pref:tourDone', 'true'); localStorage.setItem('kp:pref:panelOpen', 'true'); localStorage.setItem('kp:pref:toolsOpen', 'true'); } catch { /* ignore */ } });
 });
 
 /** Collect real errors; ignore GPU driver chatter from the software renderer used in CI. */
@@ -468,5 +468,28 @@ test('new kitchen asks the wall lengths; add a wall later; quick materials; cabi
   await page.getByRole('button', { name: 'פרקט אדרה (הרינגבון)' }).click();
   await page.getByRole('button', { name: 'משושים לבנים' }).click();
   await expect(page.getByRole('button', { name: 'פרקט אדרה (הרינגבון)' })).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
+
+test('the ☰ buttons open and close the side tools and (phones) the editing tabs', async ({ page, context }) => {
+  await context.addInitScript(() => { localStorage.setItem('kp:pref:panelOpen', 'false'); localStorage.setItem('kp:pref:toolsOpen', 'false'); });
+  const errors = watchErrors(page);
+  await page.goto('/?demo');
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  // tools closed: only ☰
+  await expect(page.locator('.side3d').getByRole('button', { name: 'הוספה' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'פתיחת הכלים' }).click();
+  await expect(page.locator('.side3d').getByRole('button', { name: 'הוספה' })).toBeVisible();
+  await page.getByRole('button', { name: 'סגירת הכלים' }).click();
+  await expect(page.locator('.side3d').getByRole('button', { name: 'הוספה' })).toHaveCount(0);
+  const fab = page.getByRole('button', { name: 'פתיחת תפריט העריכה' });
+  if (await fab.isVisible()) {
+    await expect(page.getByRole('tab', { name: /ארונות/ })).toBeHidden();
+    await fab.click();
+    await expect(page.getByRole('tab', { name: /ארונות/ })).toBeVisible();
+    await page.getByRole('button', { name: 'סגירת תפריט העריכה' }).click();
+    await expect(page.getByRole('tab', { name: /ארונות/ })).toBeHidden();
+  }
   expect(errors).toEqual([]);
 });

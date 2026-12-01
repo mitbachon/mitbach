@@ -26,7 +26,7 @@ function NewProjectSheet({ onClose }: { onClose: () => void }) {
   const [island, setIsland] = useState(false);
   const [starter, setStarter] = useState<'empty' | 'basic'>('empty');
   const [shape, setShape] = useState<Shape | null>(null);
-  const [sz, setSz] = useState<RoomSizes>({ A: 360, B: 240, C: 240, galley: 240, island: 180, ceiling: 260 });
+  const [sz, setSz] = useState<RoomSizes>({ A: 360, B: 240, C: 240, galley: 300, island: 180, ceiling: 260 });
   const set = (patch: Partial<RoomSizes>) => setSz((x) => ({ ...x, ...patch }));
   if (shape) {
     const withIsland = island && shape !== 'parallel';
@@ -39,7 +39,7 @@ function NewProjectSheet({ onClose }: { onClose: () => void }) {
             <NumberField label={shape === 'one' ? 'אורך הקיר' : 'אורך קיר A'} value={sz.A} min={60} max={1200} onChange={(v) => set({ A: v })} />
             {shape !== 'one' && <NumberField label="אורך קיר B" value={sz.B ?? 240} min={60} max={1200} onChange={(v) => set({ B: v })} />}
             {shape === 'U' && <NumberField label="אורך קיר C" value={sz.C ?? 240} min={60} max={1200} onChange={(v) => set({ C: v })} />}
-            {shape === 'parallel' && <NumberField label="מרחק בין הקירות" value={sz.galley ?? 240} min={150} max={600} onChange={(v) => set({ galley: v })} />}
+            {shape === 'parallel' && <NumberField label="מרחק בין הקירות" value={sz.galley ?? 300} min={150} max={600} onChange={(v) => set({ galley: v })} />}
             {withIsland && <NumberField label="אורך האי" value={sz.island ?? 180} min={60} max={500} onChange={(v) => set({ island: v })} />}
             <NumberField label="גובה התקרה" value={sz.ceiling ?? 260} min={200} max={400} onChange={(v) => set({ ceiling: v })} />
           </div>

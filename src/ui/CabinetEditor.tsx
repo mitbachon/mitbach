@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_TYPES, CATALOG, TALL_TYPES, UPPER_TYPES, type CabDef } from '../model/catalog';
 import { computeLayout, fitText, fmt, unitHeights, WALL_NAMES, type RowLayout, type WallLayout } from '../model/layout';
+import { wallDims } from '../model/layout';
 import type { Cabinet, CabType, HandleStyle, Project, Row, Selection, WallId } from '../model/types';
 import { FRONT_COLORS, HANDLE_COLORS } from '../model/defaults';
 import { addCabinet, autoArrangeRow, autoFitRow, deleteCabinet, moveToWall, duplicateCabinet, findCab, moveCabinet, select, setUi, update, updateCabinet, useApp } from '../store';
@@ -231,6 +232,9 @@ export function CabinetPopover() {
   const wl = layout.walls.find((w) => w.id === sel.wall);
   const [h0, h1] = unitHeights(def, cab, project.dims);
   const hasH = def.group !== 'base' && !def.empty;
+  // this wall's (or island's) own measurements
+  const wd = wallDims(project, sel.wall);
+  const isl = sel.wall === 'I' || sel.wall === 'J';
   const defH = def.group === 'tall' ? project.dims.upperTop : def.shortUpper ? project.dims.shortHeight : project.dims.upperTop - project.dims.upperBottom;
   const curH = def.group === 'tall' ? h1 : h1 - h0;
   const row = wl ? (sel.row === 'base' ? wl.base : wl.upper) : null;
@@ -254,13 +258,19 @@ export function CabinetPopover() {
         )}
         {/* base cabinets stand under the counter: their height is the counter's, the same for all of them */}
         {def.group === 'base' && (
-          <NumberField compact label="גובה" hint=" (עד המשטח, לכל התחתונים)" value={project.dims.counterTop} min={70} max={110} step={1}
-            onChange={(v) => update((p) => { p.dims.counterTop = v; if (p.dims.upperBottom < v + 20) p.dims.upperBottom = v + 20; }, 'ctop')} />
+          <NumberField compact label="גובה" hint={isl ? ' (גובה המשטח של האי)' : ' (גובה המשטח בקיר הזה)'} value={wd.counterTop} min={70} max={115} step={1}
+            onChange={(v) => update((p) => { p.walls[sel.wall].counterTop = v; }, 'ctop' + sel.wall)} />
         )}
-        {/* depth (front to wall) is shared by the whole row */}
-        <NumberField compact label="עומק" hint={sel.row === 'upper' ? ' (לכל העליונים)' : ' (לכל התחתונים והגבוהים)'}
-          value={sel.row === 'upper' ? project.dims.upperDepth : project.dims.baseDepth} min={sel.row === 'upper' ? 20 : 30} max={sel.row === 'upper' ? 60 : 80} step={1}
-          onChange={(v) => update((p) => { if (sel.row === 'upper') p.dims.upperDepth = v; else p.dims.baseDepth = v; }, 'depth' + sel.row)} />
+        {/* depth (front to wall): the same for the whole row of this wall (or island) */}
+        <NumberField compact label="עומק" hint={sel.row === 'upper' ? ' (לכל העליונים)' : isl ? ' (של האי)' : ' (של הקיר הזה)'}
+          value={sel.row === 'upper' ? project.dims.upperDepth : wd.baseDepth} min={sel.row === 'upper' ? 20 : 30} max={sel.row === 'upper' ? 60 : 120} step={1}
+          onChange={(v) => update((p) => { if (sel.row === 'upper') p.dims.upperDepth = v; else p.walls[sel.wall].baseDepth = v; }, 'depth' + sel.row + sel.wall)} />
+        {sel.row === 'base' && (project.walls[sel.wall].counterTop !== undefined || project.walls[sel.wall].baseDepth !== undefined) && (
+          <button type="button" className="linkish small-l" onClick={() => update((p) => {
+            const w = p.walls[sel.wall];
+            for (const id of ['A', 'B', 'C', 'I', 'J'] as const) { if (w.counterTop !== undefined) p.walls[id].counterTop = w.counterTop; if (w.baseDepth !== undefined) p.walls[id].baseDepth = w.baseDepth; }
+          })}>להחיל את הגובה והעומק על כל הקירות</button>
+        )}
         <div className="pop-a">
           <button type="button" className="icon-btn" disabled={i <= 0} aria-label="הזזה שמאלה" title="הזזה שמאלה" onClick={() => moveCabinet(sel.wall, sel.row, i, i - 1)}><Icon name="arrowL" /></button>
           <button type="button" className="icon-btn" disabled={i >= list.length - 1} aria-label="הזזה ימינה" title="הזזה ימינה" onClick={() => moveCabinet(sel.wall, sel.row, i, i + 1)}><Icon name="arrowR" /></button>

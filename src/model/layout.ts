@@ -118,11 +118,21 @@ export const islandCfg = (p: Project, id: WallId): Island => (id === 'J' ? p.roo
  * An island's frame: placed `gap` cm in front of wall A's cabinets, shifted sideways by `offset`
  * and turned by `angle` degrees around its own centre. Fronts face wall A at angle 0.
  */
+/** the measurements that apply to one wall or island: its own counter height and depth when set */
+export function wallDims(p: Project, id: WallId): Dims {
+  const w = p.walls[id];
+  if (w.counterTop === undefined && w.baseDepth === undefined) return p.dims;
+  const d = { ...p.dims, counterTop: w.counterTop ?? p.dims.counterTop, baseDepth: w.baseDepth ?? p.dims.baseDepth };
+  if (d.upperBottom < d.counterTop + 20) d.upperBottom = d.counterTop + 20;
+  if (d.upperTop < d.upperBottom + 20) d.upperTop = d.upperBottom + 20;
+  return d;
+}
+
 export function islandFrame(p: Project, id: 'I' | 'J'): Frame {
   const isl = islandCfg(p, id);
-  const L = p.walls[id].length, bd = p.dims.baseDepth;
+  const L = p.walls[id].length, bd = wallDims(p, id).baseDepth;
   const cx = p.walls.A.length / 2 + isl.offset;
-  const cy = bd + isl.gap + bd / 2;
+  const cy = wallDims(p, 'A').baseDepth + isl.gap + bd / 2;
   const a = (isl.angle * Math.PI) / 180;
   const rot = (x: number, y: number): [number, number] => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
   const [dx, dy] = rot(-1, 0);
@@ -168,13 +178,15 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   const cornerBase = { start: startCorner && rowHas(p, nS, 'base') && ownBase, end: endCorner && rowHas(p, nE, 'base') && ownBase };
   const cornerUpper = { start: startCorner && rowHas(p, nS, 'upper') && ownUpper, end: endCorner && rowHas(p, nE, 'upper') && ownUpper };
   const wall = p.walls[id];
-  const d = p.dims;
+  const d = wallDims(p, id);
+  // a corner is as deep as the neighbouring wall's cabinets
+  const dS = nS ? wallDims(p, nS) : d, dE = nE ? wallDims(p, nE) : d;
   const L = wall.length;
   const warnings: string[] = [];
 
   // ---------------------------------------------------------------- base row
-  const bStart = cornerBase.start ? d.baseDepth + CORNER_FILLER : 0;
-  const bEnd = cornerBase.end ? L - d.baseDepth - CORNER_FILLER : L;
+  const bStart = cornerBase.start ? dS.baseDepth + CORNER_FILLER : 0;
+  const bEnd = cornerBase.end ? L - dE.baseDepth - CORNER_FILLER : L;
   let u = bStart;
   const baseUnits: PlacedUnit[] = wall.base.map((cab, index) => {
     const def = CATALOG[cab.type];
@@ -256,12 +268,13 @@ export function computeWall(p: Project, id: WallId, frame: Frame, startCorner: b
   // ---------------------------------------------------------------- countertop spans
   const counter: WallLayout['counter'] = [];
   const cd = d.baseDepth + COUNTER_OVERHANG;
+  const cdS = dS.baseDepth + COUNTER_OVERHANG;
   const d0 = island ? -islandCfg(p, id).overhang : 0;
   let seg: { u0: number; u1: number } | null = null;
   const flush = () => {
     if (!seg) return;
     let { u0, u1 } = seg;
-    if (cornerBase.start && u0 <= bStart + MAX_AUTO_FILLER + 0.01) u0 = cd; // meet the neighbour's counter
+    if (cornerBase.start && u0 <= bStart + MAX_AUTO_FILLER + 0.01) u0 = cdS; // meet the neighbour's counter
     if (endCorner && u1 >= bEnd - MAX_AUTO_FILLER - 0.01) u1 = L; // this wall owns the corner square
     if (!startCorner && Math.abs(u0) < 0.01) u0 = -END_PANEL;
     if (!endCorner && Math.abs(u1 - L) < 0.01) u1 = L + END_PANEL;
@@ -353,7 +366,8 @@ export function computeLayout(p: Project): Layout {
   const walls = activeWalls(p).map((w) => computeWall(p, w.id, w.frame, w.startCorner, w.endCorner, w.island));
   const xs: number[] = [], ys: number[] = [];
   for (const w of walls) {
-    for (const [u, dd] of [[-w.extStart, 0], [w.wall.length + w.extEnd, 0], [0, p.dims.baseDepth], [w.wall.length, p.dims.baseDepth], [0, -(w.island ? islandCfg(p, w.id).overhang : 0)]] as const) {
+    const bdw = wallDims(p, w.id).baseDepth;
+    for (const [u, dd] of [[-w.extStart, 0], [w.wall.length + w.extEnd, 0], [0, bdw], [w.wall.length, bdw], [0, -(w.island ? islandCfg(p, w.id).overhang : 0)]] as const) {
       const [x, y] = framePoint(w.frame, u, dd);
       xs.push(x); ys.push(y);
     }

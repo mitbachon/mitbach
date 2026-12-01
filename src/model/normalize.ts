@@ -65,6 +65,8 @@ function wall(id: WallId, v: unknown, defLen: number): Wall {
     openings: openings(o.openings),
     base: cabinets(o.base, 'base'),
     upper: id === 'I' || id === 'J' ? [] : cabinets(o.upper, 'upper'),
+    ...(o.counterTop !== undefined && o.counterTop !== null ? { counterTop: num(o.counterTop, 91, 70, 115) } : {}),
+    ...(o.baseDepth !== undefined && o.baseDepth !== null ? { baseDepth: num(o.baseDepth, 60, 30, 120) } : {}),
   };
 }
 

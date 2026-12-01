@@ -66,6 +66,9 @@ export interface Wall {
   openings: Opening[];
   base: Cabinet[];
   upper: Cabinet[];
+  /** this wall's (or island's) own counter height and cabinet depth; unset = the kitchen's */
+  counterTop?: number;
+  baseDepth?: number;
 }
 
 export interface Room {

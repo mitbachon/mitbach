@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { computeLayout, END_PANEL, framePoint, islandCfg, islandOutline, WALL_NAMES, type Frame, type Layout, type PlacedUnit, type WallLayout } from '../model/layout';
+import { wallDims } from '../model/layout';
 import type { Dims, HandleStyle, Project, Row, WallId } from '../model/types';
 import type { MatKey } from './materials';
 
@@ -675,7 +676,8 @@ function stools(c: Ctx, wl: WallLayout, island: Project['room']['island']) {
 
 /** a few props on the counter, like the reference renders: plant, fruit bowl, boards, bottles */
 function decor(c: Ctx, layout: Layout, p: Project) {
-  const d = p.dims, ct = d.counterTop;
+  const d = p.dims;
+  let ct = d.counterTop;
   const used: { wl: WallLayout; a: number; b: number }[] = [];
   // free counter spans (away from sinks, hobs and tall units)
   const spans: { wl: WallLayout; a: number; b: number }[] = [];
@@ -700,7 +702,7 @@ function decor(c: Ctx, layout: Layout, p: Project) {
     used.push(r);
     return r;
   };
-  const at = (r: { wl: WallLayout }) => c.setFrame(r.wl.frame);
+  const at = (r: { wl: WallLayout }) => { c.setFrame(r.wl.frame); ct = wallDims(p, r.wl.id).counterTop; };
   // cutting boards leaning on the splash
   const boards = take(34);
   if (boards) {
@@ -826,10 +828,11 @@ function pendantLamps(c: Ctx, layout: Layout, p: Project): THREE.Vector3[] {
   const style = p.finish.light.pendants;
   const out: THREE.Vector3[] = [];
   if (style === 'none') return out;
-  const d = p.dims, ceil = p.room.ceiling;
-  const low = d.counterTop + 75; // bottom of the shades
+  const ceil = p.room.ceiling;
   for (const wl of layout.walls) {
     if (!wl.island) continue;
+    const d = wallDims(p, wl.id);
+    const low = d.counterTop + 75; // bottom of the shades
     c.setFrame(wl.frame);
     const L = wl.wall.length;
     const dd = d.baseDepth / 2 - islandCfg(p, wl.id).overhang / 2;
@@ -874,16 +877,18 @@ function pendantLamps(c: Ctx, layout: Layout, p: Project): THREE.Vector3[] {
 
 export function buildKitchen(p: Project): BuildResult {
   const layout = computeLayout(p);
-  const d = p.dims;
-  const c = new Ctx(d, p.finish.handle);
+  const c = new Ctx(p.dims, p.finish.handle);
   const picks: PickInfo[] = [];
   const leds: LedRun[] = [];
   const labels: BuildResult['labels'] = [];
   const dimPts: THREE.Vector3[] = [];
   const wallViews: BuildResult['wallViews'] = [];
-  const top = d.counterTop - d.counterThick;
 
   for (const wl of layout.walls) {
+    // every wall and island has its own counter height and depth
+    const d = wallDims(p, wl.id);
+    c.d = d;
+    const top = d.counterTop - d.counterThick;
     c.setFrame(wl.frame);
     c.wallKey = wl.id;
     const L = wl.wall.length;
@@ -896,10 +901,11 @@ export function buildKitchen(p: Project): BuildResult {
       c.handle = cab?.handle ?? f.handle;
       c.handleTint = cab?.handleColor ?? null;
     };
+    // everything on a wall (the wall, its cabinets, counter, backsplash) is one group: when the camera
+    // stands behind that wall, all of it steps aside, so the opposite wall is never hidden
     if (!wl.island) {
       c.wallId = wl.id;
       buildWall(c, wl, p.room.ceiling);
-      c.wallId = null;
     }
 
     for (const pu of wl.base.units) {
@@ -952,8 +958,11 @@ export function buildKitchen(p: Project): BuildResult {
     labels.push({ pos: a.clone().lerp(b, 0.5), text: `${WALL_NAMES[wl.id]} · ${Math.round(L * 10) / 10} ס״מ` });
     const n = new THREE.Vector3(wl.frame.nx, 0, wl.frame.ny);
     wallViews.push({ id: wl.id, center: c.w(L / 2, 0, 0), normal: n, length: L * CM, island: wl.island });
+    c.wallId = null;
   }
 
+  c.d = p.dims;
+  const d = p.dims;
   // one LED light per wall, spanning all its strips (fixed light count, see LED_POOL)
   const merged: LedRun[] = [];
   for (const wl of layout.walls) {
@@ -996,7 +1005,8 @@ export function buildKitchen(p: Project): BuildResult {
   for (const wl of layout.walls) {
     c.setFrame(wl.frame);
     const L = wl.wall.length;
-    const dd = wl.island ? d.baseDepth / 2 - islandCfg(p, wl.id).overhang / 2 : d.baseDepth + 30;
+    const wd = wallDims(p, wl.id);
+    const dd = wl.island ? wd.baseDepth / 2 - islandCfg(p, wl.id).overhang / 2 : wd.baseDepth + 30;
     const n = Math.max(1, Math.round((L - 60) / 120));
     for (let i = 0; i < n; i++) {
       const u = n === 1 ? L / 2 : 50 + ((L - 100) * i) / (n - 1);
@@ -1035,7 +1045,8 @@ export function buildKitchen(p: Project): BuildResult {
   const focus = new THREE.Box3();
   for (const wl of layout.walls) {
     const L = wl.wall.length;
-    for (const [u, dd] of [[0, 0], [L, 0], [0, d.baseDepth], [L, d.baseDepth]]) {
+    const bdw = wallDims(p, wl.id).baseDepth;
+    for (const [u, dd] of [[0, 0], [L, 0], [0, bdw], [L, bdw]]) {
       const [x, y] = framePoint(wl.frame, u, dd);
       focus.expandByPoint(new THREE.Vector3(x * CM, 0, y * CM));
     }

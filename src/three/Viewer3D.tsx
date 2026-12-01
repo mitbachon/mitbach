@@ -6,7 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/cont
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { select, selectIsland, selectOpening, useApp, WALL_MAX, type CamView } from '../store';
-import { framePoint } from '../model/layout';
+import { framePoint, wallDims } from '../model/layout';
 import { freeSlots, type Slot } from '../model/placement';
 import type { Row, WallId } from '../model/types';
 import { Icon } from '../ui/icons';
@@ -204,13 +204,14 @@ interface SlotLink { els: Map<string, HTMLButtonElement>; set: (s: Slot3D[]) => 
 /** inside the canvas: works out the free spaces and moves the frames to follow the camera */
 function SlotTracker({ res, link }: { res: BuildResult; link: SlotLink }) {
   const { camera, size, invalidate } = useThree();
-  const dims = useApp((s) => s.project.dims);
+  const project = useApp((s) => s.project);
   useEffect(() => { link.kick = invalidate; }, [link, invalidate]);
   const slots = useMemo(() => {
     const out: Slot3D[] = [];
     for (const wl of res.layout.walls) {
       const rows: Row[] = wl.island ? ['base'] : ['base', 'upper'];
       const n = new THREE.Vector3(wl.frame.nx, 0, wl.frame.ny);
+      const dims = wallDims(project, wl.id);
       for (const row of rows) {
         const r = row === 'base' ? wl.base : wl.upper;
         const depth = row === 'base' ? dims.baseDepth : dims.upperDepth;
@@ -231,7 +232,7 @@ function SlotTracker({ res, link }: { res: BuildResult; link: SlotLink }) {
       }
     }
     return out;
-  }, [res, dims]);
+  }, [res, project]);
   const { set } = link;
   useEffect(() => { set(slots); }, [slots, set]);
   useEffect(() => () => set([]), [set]);

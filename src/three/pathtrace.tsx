@@ -83,16 +83,26 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
     // light edge-aware denoise that fades out as samples accumulate; also applies tone mapping
     const dn = new FullScreenQuad(new DenoiseMaterial({ premultipliedAlpha: gl.getContextAttributes()?.premultipliedAlpha }));
     const dm = dn.material as DenoiseMaterial & { map: THREE.Texture | null; opacity: number; sigma: number; threshold: number; kSigma: number };
+    // until the traced picture is clean, keep showing the sharp normal picture (no grain, no blur);
+    // then the realistic one takes over, and keeps getting cleaner
+    const showAt = isMobile ? 48 : 32;
     t.renderToCanvasCallback = (target, renderer, quad) => {
       const n = t.samples;
+      if (n < showAt) {
+        const ac = renderer.autoClear;
+        renderer.autoClear = true;
+        renderer.render(scene, camera);
+        renderer.autoClear = ac;
+        return;
+      }
       // once the picture is clean, show it as is: no smoothing, every detail sharp
       if (n >= 120) { quad.render(renderer); return; }
       dm.map = target.texture;
       dm.opacity = (quad.material as THREE.ShaderMaterial & { opacity: number }).opacity;
       dm.blending = (quad.material as THREE.Material).blending;
       dm.transparent = dm.opacity < 1;
-      dm.sigma = n < 8 ? 4 : n < 32 ? 2.6 : n < 64 ? 1.8 : 1.2;
-      dm.threshold = n < 16 ? 0.08 : n < 64 ? 0.04 : 0.02;
+      dm.sigma = n < 64 ? 1.6 : 1.1;
+      dm.threshold = n < 64 ? 0.035 : 0.02;
       dm.kSigma = 1;
       const ac = renderer.autoClear;
       renderer.autoClear = false;
@@ -107,6 +117,7 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
     sky.update();
     scene.environment = sky;
     const glow: [THREE.MeshStandardMaterial, number][] = [];
+    viewer.ptShowAt = showAt;
     scene.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
       if (m && m.userData?.rasterGlow && !glow.some(([x]) => x === m)) { glow.push([m, m.emissiveIntensity]); m.emissiveIntensity = 0; }
@@ -134,7 +145,7 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
       if (cancelled || !tr || viewer.ptFallback) return;
       if ((tr as unknown as { isCompiling: boolean }).isCompiling) { renderingSince = 0; return; }
       if (!renderingSince) renderingSince = performance.now();
-      if (viewer.samples < 1 && performance.now() - renderingSince > 40000) { tracer.current = null; undoFallback = fallback('too slow'); }
+      if (viewer.samples < 1 && performance.now() - renderingSince > 60000) { tracer.current = null; undoFallback = fallback('too slow'); }
     }, 1000);
     let undoFallback: (() => void) | null = null;
     return () => {

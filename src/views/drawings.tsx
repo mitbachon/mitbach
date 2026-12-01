@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { CATALOG } from '../model/catalog';
 import { fmt, islandCfg, islandOutline, WALL_NAMES, type Layout, type WallLayout } from '../model/layout';
+import { wallDims } from '../model/layout';
 import type { Project } from '../model/types';
 import { UnitShape, Y } from './draw';
 
@@ -55,7 +56,7 @@ function VDim({ hs, x, fs }: { hs: number[]; x: number; fs: number }) {
 
 /** The drawing's extent (cm): shared with overlays (+ buttons) placed on top of it. */
 export function elevationBox(p: Project, w: WallLayout, fs: number) {
-  const d = p.dims;
+  const d = wallDims(p, w.id);
   const L = w.wall.length;
   const ops = w.island ? [] : w.wall.openings;
   const left = Math.min(w.startCorner ? -8 : -Math.min(w.extStart, 50), ...ops.map((o) => o.offset - 15));
@@ -67,7 +68,7 @@ export function elevationBox(p: Project, w: WallLayout, fs: number) {
 }
 
 export function WallElevation({ p, w, fs = 9, selectedId, onPick, onPickOpening, draggingId }: { p: Project; w: WallLayout; fs?: number; selectedId?: string; onPick?: (row: 'base' | 'upper', id: string) => void; onPickOpening?: (id: string) => void; draggingId?: string }) {
-  const d = p.dims;
+  const d = wallDims(p, w.id);
   const L = w.wall.length;
   const ceil = p.room.ceiling;
   const { left, right, x0, x1, top, bottom } = elevationBox(p, w, fs);
@@ -180,15 +181,15 @@ export function PlanDrawing({ p, layout, fs = 10, selectedId, onPick }: { p: Pro
             {/* base & tall */}
             {w.base.units.map((u) => (
               <g key={u.cab.id} className={'pu' + (u.def.tall ? ' tall' : '') + (u.cab.id === selectedId ? ' sel' : '') + (onPick ? ' pickable' : '')} onClick={onPick ? () => onPick(w.id, 'base', u.cab.id) : undefined}>
-                <rect x={u.u0} y={0} width={u.u1 - u.u0} height={d.baseDepth} />
-                {u.def.tall && <path d={`M${u.u0},0 L${u.u1},${d.baseDepth} M${u.u1},0 L${u.u0},${d.baseDepth}`} />}
+                <rect x={u.u0} y={0} width={u.u1 - u.u0} height={wallDims(p, w.id).baseDepth} />
+                {u.def.tall && <path d={`M${u.u0},0 L${u.u1},${wallDims(p, w.id).baseDepth} M${u.u1},0 L${u.u0},${wallDims(p, w.id).baseDepth}`} />}
                 {u.def.sink && <><rect className="psink" x={(u.u0 + u.u1) / 2 - Math.max(15, Math.min(30, (u.u1 - u.u0 - 20) / 2))} y={10} width={2 * Math.max(15, Math.min(30, (u.u1 - u.u0 - 20) / 2))} height={40} rx={3} /><circle className="psink" cx={(u.u0 + u.u1) / 2} cy={30} r={2.5} /></>}
                 {u.def.hob && [[-14, -9, 4.5], [-14, 11, 5.5], [14, -9, 6], [14, 11, 4]].map(([bu, bd, r], k) => <circle key={k} className="phob" cx={(u.u0 + u.u1) / 2 + bu} cy={31 + bd} r={r} />)}
-                <text className="pnum" x={(u.u0 + u.u1) / 2} y={d.baseDepth - fs * 0.9} fontSize={fs * 0.9}
-                  transform={flip ? `rotate(180 ${(u.u0 + u.u1) / 2} ${d.baseDepth - fs * 0.9})` : undefined}>{u.index + 1}</text>
+                <text className="pnum" x={(u.u0 + u.u1) / 2} y={wallDims(p, w.id).baseDepth - fs * 0.9} fontSize={fs * 0.9}
+                  transform={flip ? `rotate(180 ${(u.u0 + u.u1) / 2} ${wallDims(p, w.id).baseDepth - fs * 0.9})` : undefined}>{u.index + 1}</text>
               </g>
             ))}
-            {w.base.fillers.map((x, i) => <rect key={'f' + i} className="pfill" x={x.u0} y={0} width={x.u1 - x.u0} height={d.baseDepth} />)}
+            {w.base.fillers.map((x, i) => <rect key={'f' + i} className="pfill" x={x.u0} y={0} width={x.u1 - x.u0} height={wallDims(p, w.id).baseDepth} />)}
             {/* uppers dashed */}
             {w.upper.units.filter((u) => !u.def.empty).map((u) => (
               <rect key={u.cab.id} className={'pup' + (u.cab.id === selectedId ? ' sel' : '')} x={u.u0 + 0.6} y={0.6} width={u.u1 - u.u0 - 1.2} height={d.upperDepth - 1.2} />

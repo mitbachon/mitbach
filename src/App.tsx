@@ -7,7 +7,7 @@ import { PresentOverlay } from './ui/Present';
 import { AddMenu, MaterialsMenu } from './ui/SideMenus';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { WALL_NAMES } from './model/layout';
-import { camTo, deleteCabinet, update, goHome, redo, select, setFreeCam, setUi, undo, useApp, type CamView, type Panel, type View } from './store';
+import { camTo, setToolsOpen, deleteCabinet, update, goHome, redo, select, setFreeCam, setUi, undo, useApp, type CamView, type Panel, type View } from './store';
 import { shareProject } from './lib/shareProject';
 import { CabinetPopover, CabinetsPanel, useLayout } from './ui/CabinetEditor';
 import { ExportPanel, PrintRoot } from './ui/ExportPanel';
@@ -102,6 +102,8 @@ function Stage() {
   const selOp = useApp((s) => s.selOp);
   const selIsland = useApp((s) => s.selIsland);
   const present = useApp((s) => s.present);
+  const toolsOpen = useApp((s) => s.toolsOpen);
+  const panelSize = useApp((s) => s.panelSize);
   const cam = useApp((s) => s.cam.name);
   const freeCam = useApp((s) => s.freeCam);
   const props = useApp((s) => s.project.finish.props);
@@ -157,6 +159,10 @@ function Stage() {
           </button>
           {/* the tools, in one tidy column at the side: the kitchen itself stays free for the + buttons */}
           <div className="side3d" role="toolbar" aria-label="כלים">
+            <button type="button" className="side-b side-toggle" aria-label={toolsOpen ? 'סגירת הכלים' : 'פתיחת הכלים'} aria-expanded={toolsOpen} onClick={() => { setMenu(null); setToolsOpen(!toolsOpen); }}>
+              <Icon name={toolsOpen ? 'close' : 'menu'} /><span>כלים</span>
+            </button>
+            {toolsOpen && <>
             <div className="side-wrap">
               <button type="button" className="side-b" data-tour="walls" aria-label="בחירת קיר" aria-expanded={menu === 'walls'} onClick={() => setMenu(menu === 'walls' ? null : 'walls')}>
                 <Icon name="wall" /><span>{camLabel}</span>
@@ -206,7 +212,13 @@ function Stage() {
                 </div>
               )}
             </div>
+            </>}
           </div>
+          {/* phones: the editing tabs open and close here */}
+          <button type="button" className={'menu-fab' + (panelSize !== 'closed' ? ' on' : '')} aria-label={panelSize === 'closed' ? 'פתיחת תפריט העריכה' : 'סגירת תפריט העריכה'} aria-expanded={panelSize !== 'closed'}
+            onClick={() => setUi({ panelSize: panelSize === 'closed' ? 'peek' : 'closed' })}>
+            <Icon name={panelSize === 'closed' ? 'menu' : 'close'} /><span>עריכה</span>
+          </button>
           {/* walking inside / free rotation: a small pad at the bottom */}
           {!sel && cam === 'walk' && (
             <div className="pad3d" role="group" aria-label="הליכה במטבח">
@@ -242,6 +254,7 @@ function PanelGrabber() {
   const size = useApp((s) => s.panelSize);
   const start = useRef<number | null>(null);
   const order = ['peek', 'half', 'full'] as const;
+  if (size === 'closed') return null;
   const step = (dir: 1 | -1) => setUi({ panelSize: order[Math.max(0, Math.min(2, order.indexOf(size) + dir))] });
   return (
     <button type="button" className="grab" aria-label={size === 'full' ? 'הקטנת הלוח' : 'הגדלת הלוח'}

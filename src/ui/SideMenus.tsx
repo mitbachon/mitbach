@@ -9,12 +9,24 @@ import { surfacePreview } from '../three/surfaces';
 import { NumberField, Sheet } from './controls';
 import { Icon } from './icons';
 
-type AddKind = 'corner' | 'parallel' | 'island';
+type AddKind = 'corner' | 'parallel' | 'island' | 'connect';
 
 function AddSizeSheet({ kind, onClose }: { kind: AddKind; onClose: () => void }) {
   const shape = useApp((s) => s.project.room.shape);
   const [len, setLen] = useState(kind === 'island' ? 180 : 240);
-  const [galley, setGalley] = useState(240);
+  const [galley, setGalley] = useState(300);
+  const room = useApp((s) => s.project.room);
+  if (kind === 'connect') {
+    return (
+      <Sheet title="קיר מחבר (צורת U)" onClose={onClose}>
+        <p className="mute small">קיר חדש מחבר את שני הקירות שממול, והמטבח הופך לצורת U. אורכו הוא המרחק בין הקירות ({room.galley} ס״מ). הארונות שכבר יש נשארים.</p>
+        <div className="btns">
+          <button type="button" className="btn pri big" onClick={() => { addWall('connect', room.galley); onClose(); }}><Icon name="plus" size={20} /> להוסיף</button>
+          <button type="button" className="btn" onClick={onClose}>ביטול</button>
+        </div>
+      </Sheet>
+    );
+  }
   const title = kind === 'island' ? 'אי חדש' : kind === 'parallel' ? 'קיר מקביל' : shape === 'one' ? 'קיר בפינה (מטבח בצורת L)' : 'קיר שלישי (מטבח בצורת U)';
   const go = () => {
     if (kind === 'island') addIsland(len); else addWall(kind, len, kind === 'parallel' ? galley : undefined);
@@ -44,6 +56,7 @@ export function AddMenu({ wall, onDone }: { wall: WallId; onDone: () => void }) 
         <button type="button" role="menuitem" onClick={() => setSheet('corner')}><Icon name="wall" size={18} /> {room.shape === 'one' ? 'קיר בפינה' : 'קיר שלישי'}</button>
       )}
       {room.shape === 'one' && <button type="button" role="menuitem" onClick={() => setSheet('parallel')}><Icon name="wall" size={18} /> קיר מקביל (ממול)</button>}
+      {room.shape === 'parallel' && <button type="button" role="menuitem" onClick={() => setSheet('connect')}><Icon name="wall" size={18} /> קיר מחבר (צורת U)</button>}
       {room.shape !== 'parallel' && !room.island2.enabled && (
         <button type="button" role="menuitem" onClick={() => setSheet('island')}><Icon name="cabinets" size={18} /> {room.island.enabled ? 'אי שני' : 'אי'}</button>
       )}

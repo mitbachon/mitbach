@@ -47,7 +47,10 @@ interface State {
   ptQuality: 'fast' | 'high';
   exposure: number;
   /** phones: how much of the screen the editing panel takes */
-  panelSize: 'peek' | 'half' | 'full';
+  /** phones: 'closed' = the editing tabs are hidden behind the ☰ button */
+  panelSize: 'closed' | 'peek' | 'half' | 'full';
+  /** the side toolbar is open (☰) */
+  toolsOpen: boolean;
   /** home screen (project cards) or the editor */
   screen: 'home' | 'editor';
   /** project thumbnails for the home screen */
@@ -120,6 +123,7 @@ export const useApp = create<State>(() => ({
   present: false,
   addTarget: null,
   freeCam: storage.pref('freeCam', false),
+  toolsOpen: storage.pref('toolsOpen', false),
   prices: normalizePrices(storage.pref('prices', null)),
 }));
 
@@ -187,7 +191,7 @@ export function select(sel: Selection | null) {
   if (sel && S().sel?.id !== sel.id) { try { navigator.vibrate?.(8); } catch { /* not supported */ } }
   // phones: while editing a cabinet, give the 3D view the room (the panel comes back on close)
   const phone = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 899px)').matches;
-  if (phone && sel && !S().sel && !S().selOp && S().panelSize !== 'peek') { panelBeforeEdit = S().panelSize; setS({ panelSize: 'peek' }); }
+  if (phone && sel && !S().sel && !S().selOp && (S().panelSize === 'half' || S().panelSize === 'full')) { panelBeforeEdit = S().panelSize; setS({ panelSize: 'peek' }); }
   if (!sel && panelBeforeEdit) { setS({ panelSize: panelBeforeEdit }); panelBeforeEdit = null; }
   setS(sel ? { sel, selOp: null, selIsland: null, editWall: sel.wall } : { sel: null });
 }
@@ -195,7 +199,7 @@ export function select(sel: Selection | null) {
 /** open the island's editor (tap on the island top, or "island options" on one of its cabinets) */
 export function selectIsland(id: IslandId | null) {
   const phone = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 899px)').matches;
-  if (phone && id && S().panelSize !== 'peek') setS({ panelSize: 'peek' });
+  if (phone && id && (S().panelSize === 'half' || S().panelSize === 'full')) setS({ panelSize: 'peek' });
   setS(id ? { selIsland: id, sel: null, selOp: null } : { selIsland: null });
 }
 
@@ -204,6 +208,7 @@ export function setUi(patch: Partial<Pick<State, 'view' | 'elevWall' | 'panel' |
   if (patch.ptQuality) storage.setPref('ptq', patch.ptQuality);
   if (patch.exposure !== undefined) storage.setPref('exposure', patch.exposure);
   if (patch.showDims !== undefined) storage.setPref('dims', patch.showDims);
+  if (patch.panelSize !== undefined) storage.setPref('panelOpen', patch.panelSize !== 'closed');
 }
 
 export function setSimple(on: boolean) {
@@ -216,6 +221,11 @@ export function setPrices(patch: Partial<PriceList>) {
   const prices = normalizePrices({ ...S().prices, ...patch });
   storage.setPref('prices', prices);
   setS({ prices });
+}
+
+export function setToolsOpen(on: boolean) {
+  storage.setPref('toolsOpen', on);
+  setS({ toolsOpen: on });
 }
 
 export function setFreeCam(on: boolean) {
@@ -397,9 +407,25 @@ export function setShape(shape: Shape) {
 }
 
 /** add a wall to a kitchen already in progress: at the corner (one → L → U) or opposite (one → galley) */
-export function addWall(kind: 'corner' | 'parallel', length: number, galley?: number) {
+export function addWall(kind: 'corner' | 'parallel' | 'connect', length: number, galley?: number) {
   const shape = S().project.room.shape;
+  if (kind === 'connect') {
+    // two facing walls + a wall joining them = a U kitchen: the new wall is in the middle
+    update((p) => {
+      const a = p.walls.A, b = p.walls.B;
+      p.walls.B = { ...structuredClone(a), id: 'B' };
+      p.walls.C = { ...structuredClone(b), id: 'C' };
+      p.walls.A = { id: 'A', length: p.room.galley, openings: [], base: [], upper: [] };
+      p.room.shape = 'U';
+    });
+    select(null);
+    setS({ editWall: 'A', elevWall: 'A' });
+    camTo('hero');
+    toast('נוסף קיר מחבר: עכשיו זה מטבח בצורת U. הקירות שכבר עשית נשארו', true);
+    return;
+  }
   const next: Shape = kind === 'parallel' ? 'parallel' : shape === 'one' ? 'L' : 'U';
+  if (kind === 'parallel' && !galley) galley = 300;
   const wid: WallId = shape === 'L' && next === 'U' ? 'C' : 'B';
   update((p) => {
     p.room.shape = next;
@@ -572,7 +598,8 @@ function scheduleSave() {
 async function load(p: Project, sketch: string | null | undefined, photos: Photos = {}) {
   lastBackupAt = 0;
   scheduleThumb();
-  if (typeof matchMedia !== 'undefined' && matchMedia('(max-width: 899px)').matches) setS({ panelSize: 'peek' });
+  // phones: the editing tabs start closed (☰ opens them), unless the user left them open
+  if (typeof matchMedia !== 'undefined' && matchMedia('(max-width: 899px)').matches) setS({ panelSize: storage.pref('panelOpen', false) ? 'peek' : 'closed' });
   setS({ project: p, past: [], future: [], sel: null, sketch: sketch ?? null, photos, editWall: 'A', elevWall: 'A', showSketch: false, pathTrace: false, cam: { name: 'wall:A', n: S().cam.n + 1 }, screen: 'editor' });
   lastSaved = null;
   storage.setCurrentId(p.id);

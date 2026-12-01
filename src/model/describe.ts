@@ -1,6 +1,6 @@
 import { CATALOG } from './catalog';
 import { SHAPE_NAMES } from './defaults';
-import { computeLayout, fitText, fmt, WALL_NAMES, type Layout, type WallLayout } from './layout';
+import { computeLayout, fitText, fmt, wallDims, WALL_NAMES, type Layout, type WallLayout } from './layout';
 import type { Finish, Project } from './types';
 
 const COUNTER_NAMES = { quartz: 'קוורץ לבן עם עורקים', marble: 'שיש', black: 'שחור', wood: 'עץ', photo: 'מתמונה שלך', brand: 'מהקטלוג' } as const;
@@ -28,6 +28,7 @@ export function describeProject(p: Project, layout: Layout = computeLayout(p)): 
   for (const w of layout.walls) {
     lines.push('');
     lines.push(`${WALL_NAMES[w.id]} – אורך ${fmt(w.wall.length)} ס״מ (${wallOrder(w)}):`);
+    if (w.wall.counterTop !== undefined || w.wall.baseDepth !== undefined) lines.push(`  מידות משלו: משטח בגובה ${fmt(wallDims(p, w.id).counterTop)}, עומק ${fmt(wallDims(p, w.id).baseDepth)}`);
     const row = (units: WallLayout['base']['units']) => units.map((u, i) => `${u.cab.gap ? `[רווח ${fmt(u.cab.gap)}] ` : ''}${i + 1}. ${u.def.name} ${fmt(u.cab.w)}${u.cab.h ? ` (גובה ${fmt(u.cab.h)})` : ''}`).join(' | ') || '—';
     lines.push(`  תחתון: ${row(w.base.units)}  [${fitText(w.base).text}]`);
     if (!w.island) lines.push(`  עליון: ${row(w.upper.units)}  [${fitText(w.upper).text}]`);
@@ -56,7 +57,6 @@ export interface CutRow {
 
 /** Cabinet list for the carpenter: identical cabinets on the same wall are grouped. */
 export function cutList(p: Project, layout: Layout = computeLayout(p)): CutRow[] {
-  const d = p.dims;
   const rows: CutRow[] = [];
   const add = (r: Omit<CutRow, 'qty'>) => {
     const same = rows.find((x) => x.wall === r.wall && x.row === r.row && x.type === r.type && x.w === r.w && x.h === r.h && x.depth === r.depth);
@@ -64,6 +64,7 @@ export function cutList(p: Project, layout: Layout = computeLayout(p)): CutRow[]
     else rows.push({ ...r, qty: 1 });
   };
   for (const w of layout.walls) {
+    const d = wallDims(p, w.id);
     const wn = WALL_NAMES[w.id];
     for (const u of w.base.units) {
       const tall = !!u.def.tall;

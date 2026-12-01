@@ -1,5 +1,5 @@
 /** A rough price for the kitchen, from an editable price list (₪). */
-import type { Layout } from './layout';
+import { wallDims, type Layout } from './layout';
 import type { CabType, Project } from './types';
 
 export interface PriceList {
@@ -56,7 +56,6 @@ export interface PriceLine { label: string; detail: string; sum: number }
 
 export function estimate(p: Project, layout: Layout, list: PriceList): { lines: PriceLine[]; total: number } {
   let base = 0, upper = 0, tall = 0, counter = 0, splash = 0, handles = 0, sinks = 0, hobs = 0, ovens = 0, dish = 0, hoods = 0;
-  const d = p.dims;
   for (const w of layout.walls) {
     for (const u of w.base.units) {
       const def = u.def;
@@ -77,7 +76,7 @@ export function estimate(p: Project, layout: Layout, list: PriceList): { lines: 
     }
     const len = w.counter.reduce((s, c) => s + (c.u1 - c.u0), 0);
     counter += len;
-    if (!w.island && p.finish.splash !== 'paint') splash += (len / 100) * ((d.upperBottom - d.counterTop) / 100);
+    if (!w.island && p.finish.splash !== 'paint') { const wd = wallDims(p, w.id); splash += (len / 100) * ((wd.upperBottom - wd.counterTop) / 100); }
   }
   const m = (cm: number) => cm / 100;
   const fmtM = (cm: number) => `${(cm / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 })} מטר`;
