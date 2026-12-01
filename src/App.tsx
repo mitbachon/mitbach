@@ -2,9 +2,11 @@ import type { WallId } from './model/types';
 import { shekel } from './model/price';
 import { usePrice } from './ui/PriceCard';
 import { ArrangeSheet } from './ui/ArrangeSheet';
+import { IslandPopover } from './ui/IslandPopover';
+import { PresentOverlay } from './ui/Present';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { WALL_NAMES } from './model/layout';
-import { addOpening, camTo, deleteCabinet, update, goHome, redo, select, setFreeCam, setUi, undo, useApp, type Panel, type View } from './store';
+import { addOpening, camTo, deleteCabinet, update, goHome, redo, select, setFreeCam, setUi, undo, useApp, type CamView, type Panel, type View } from './store';
 import { shareProject } from './lib/shareProject';
 import { CabinetPopover, CabinetsPanel, useLayout } from './ui/CabinetEditor';
 import { ExportPanel, PrintRoot } from './ui/ExportPanel';
@@ -19,7 +21,6 @@ import { DimsPanel, FinishPanel, RoomPanel } from './ui/Panels';
 import { RenameSheet, SettingsSheet } from './ui/Projects';
 import { Home } from './ui/Home';
 import { RenderBar } from './ui/RenderBar';
-import { downloadDataUrl } from './lib/files';
 import { viewer } from './three/viewerApi';
 
 const Viewer3D = lazy(() => import('./three/Viewer3D'));
@@ -98,11 +99,16 @@ function Stage() {
   const showSketch = useApp((s) => s.showSketch);
   const sel = useApp((s) => s.sel);
   const selOp = useApp((s) => s.selOp);
+  const selIsland = useApp((s) => s.selIsland);
+  const present = useApp((s) => s.present);
   const cam = useApp((s) => s.cam.name);
   const freeCam = useApp((s) => s.freeCam);
   const props = useApp((s) => s.project.finish.props);
   const price = usePrice();
   const [arrange, setArrange] = useState<WallId | null>(null);
+  const [menu, setMenu] = useState<'walls' | 'more' | null>(null);
+  useEffect(() => { if (sel || selOp || selIsland) setMenu(null); }, [sel, selOp, selIsland]);
+  const camLabel = cam === 'hero' ? 'כללי' : cam === 'top' ? 'מלמעלה' : cam === 'walk' ? 'סיור' : WALL_NAMES[cam.slice(5) as WallId];
   const simple = useApp((s) => s.simple);
   // the wall the camera faces (windows go there)
   const wallNow = (cam.startsWith('wall:') ? cam.slice(5) : 'A') as WallId;
@@ -113,12 +119,8 @@ function Stage() {
   useEffect(() => { if (sel) setHint(false); }, [sel]);
   useEffect(() => { const t = setTimeout(() => setHint(false), 5000); return () => clearTimeout(t); }, []);
   useEffect(() => { if (cam !== 'walk') return; setHint(true); const t = setTimeout(() => setHint(false), 5000); return () => clearTimeout(t); }, [cam]);
-  const snapshot = async () => {
-    const url = await viewer.capture();
-    downloadDataUrl(url, `${useApp.getState().project.name}.png`);
-  };
   return (
-    <section className={sel || selOp ? 'stage editing' : 'stage'} aria-label="תצוגה" data-tour="stage" onPointerDown={() => hint && setTimeout(() => setHint(false), 2500)}>
+    <section className={sel || selOp || selIsland ? 'stage editing' : 'stage'} aria-label="תצוגה" data-tour="stage" onPointerDown={() => hint && setTimeout(() => setHint(false), 2500)}>
       {view === '3d' && (
         <div className="stage-3d">
           {ready ? <ErrorBoundary label="התצוגה"><Suspense fallback={<div className="loading">טוען את התלת־ממד…</div>}><Viewer3D /></Suspense></ErrorBoundary> : <div className="loading">טוען…</div>}
@@ -145,80 +147,83 @@ function Stage() {
       {view === '3d' && !pt && (
         <>
           {hint && !sel && <div className="hint">{cam === 'walk' ? 'גוררים באצבע כדי להסתכל מסביב · קדימה ואחורה בכפתורים' : freeCam ? 'גוררים באצבע כדי להסתובב · צובטים לזום' : 'לוחצים על + כדי להוסיף · על ארון כדי לשנות'}</div>}
-          <div className="rail" role="toolbar" aria-label="כלי תצוגה">
-            {price.total > 0 && (
-              <button type="button" className="rail-b price" onClick={() => setUi({ panel: 'export', panelSize: 'half' })} title="מחיר משוער" aria-label={`מחיר משוער ${shekel(price.total)}`}>
-                <b>{price.total >= 1000 ? `₪${Math.round(price.total / 1000)}K` : shekel(price.total)}</b><span>מחיר</span>
-              </button>
-            )}
-            <button type="button" className="rail-b" aria-pressed={night} onClick={() => setUi({ night: !night })} title={night ? 'מצב יום' : 'מצב ערב'}>
-              <Icon name={night ? 'sun' : 'moon'} /><span>{night ? 'יום' : 'ערב'}</span>
+          {price.total > 0 && (
+            <button type="button" className="price-pill" onClick={() => setUi({ panel: 'export', panelSize: 'half' })} aria-label={`מחיר משוער ${shekel(price.total)}`}>
+              <span>מחיר</span><b>{shekel(price.total)}</b>
             </button>
-            <button type="button" className="rail-b" aria-pressed={props} onClick={() => update((d) => { d.finish.props = !d.finish.props; })} title={props ? 'להסיר עציץ, קערה וקרשים' : 'להוסיף עציץ, קערה וקרשים על המשטח'} aria-label="אביזרים על המשטח">
-              <Icon name="plant" /><span>אביזרים</span>
-            </button>
-            <button type="button" className="rail-b" aria-pressed={showDims} onClick={() => setUi({ showDims: !showDims })} title="מידות">
-              <Icon name="ruler" /><span>מידות</span>
-            </button>
-            {sketch && (
-              <button type="button" className="rail-b rail-sketch" aria-pressed={showSketch} onClick={() => setUi({ showSketch: !showSketch })} title="שרטוט היד">
-                <Icon name="sketch" /><span>שרטוט</span>
-              </button>
-            )}
-            <button type="button" className="rail-b" onClick={() => void snapshot()} title="שמירת תמונה">
-              <Icon name="camera" /><span>תמונה</span>
-            </button>
-          </div>
+          )}
           <button type="button" className="render-cta" data-tour="render" onClick={() => { select(null); setUi({ pathTrace: true }); }}>
             <Icon name="sparkle" size={20} /><span className="cta-l">הדמיה ריאליסטית</span><span className="cta-s">הדמיה</span>
           </button>
-          {!sel && (
-            <div className="nav3d">
-              <div className="chips" role="group" aria-label="זוויות מבט" data-tour="walls">
-                <button type="button" className="chip" aria-pressed={cam === 'hero'} onClick={() => camTo('hero')}>מבט כללי</button>
-                {layout.walls.map((w) => (
-                  <button key={w.id} type="button" className="chip" aria-pressed={cam === `wall:${w.id}`} onClick={() => camTo(`wall:${w.id}`)}>{WALL_NAMES[w.id]}</button>
-                ))}
-                <button type="button" className="chip" aria-pressed={cam === 'top'} onClick={() => camTo('top')}>מלמעלה</button>
-                <button type="button" className="chip" aria-pressed={cam === 'walk'} onClick={() => camTo('walk')}>סיור בפנים</button>
-              </div>
-              {cam === 'walk' ? (
-              <div className="pad3d" role="group" aria-label="הליכה במטבח">
-                <button type="button" className="rail-b" aria-label="פנייה שמאלה" onClick={() => viewer.turn?.(1)}><Icon name="undo" /></button>
-                <button type="button" className="pad-t" aria-label="צעד אחורה" onClick={() => viewer.walk?.(-0.5)}><Icon name="arrowDown" size={20} /><span>אחורה</span></button>
-                <button type="button" className="pad-t" aria-label="צעד קדימה" onClick={() => viewer.walk?.(0.5)}><Icon name="arrowUp" size={20} /><span>קדימה</span></button>
-                <button type="button" className="rail-b" aria-label="פנייה ימינה" onClick={() => viewer.turn?.(-1)}><Icon name="redo" /></button>
-              </div>
-              ) : (
-              <div className="pad3d" role="group" aria-label="שליטה במצלמה">
-                {freeCam && <>
-                  <button type="button" className="rail-b" aria-label="סיבוב שמאלה" onClick={() => viewer.orbit?.(-1)}><Icon name="undo" /></button>
-                  <button type="button" className="rail-b" aria-label="התרחקות" onClick={() => viewer.zoom?.(1.2)}><Icon name="minus" /></button>
-                  <button type="button" className="rail-b" aria-label="התקרבות" onClick={() => viewer.zoom?.(1 / 1.2)}><Icon name="plus" /></button>
-                  <button type="button" className="rail-b" aria-label="סיבוב ימינה" onClick={() => viewer.orbit?.(1)}><Icon name="redo" /></button>
-                </>}
-                <button type="button" className="pad-t" data-tour="free" aria-pressed={freeCam} onClick={() => setFreeCam(!freeCam)}>
-                  <Icon name={freeCam ? 'lock' : 'lockOpen'} size={20} /><span>{freeCam ? 'לנעול' : 'לסובב'}</span>
-                </button>
-                {!freeCam && (
-                  <button type="button" className="pad-t" onClick={() => setArrange(wallNow)}>
-                    <Icon name="sparkle" size={20} /><span>סידור אוטומטי</span>
-                  </button>
-                )}
-                {!freeCam && !simple && wallNow && (
-                  <button type="button" className="pad-t" onClick={() => addOpening(wallNow, 'window')}>
-                    <Icon name="window" size={20} /><span>+ חלון</span>
-                  </button>
-                )}
-              </div>
+          {/* the tools, in one tidy column at the side: the kitchen itself stays free for the + buttons */}
+          <div className="side3d" role="toolbar" aria-label="כלים">
+            <div className="side-wrap">
+              <button type="button" className="side-b" data-tour="walls" aria-label="בחירת קיר" aria-expanded={menu === 'walls'} onClick={() => setMenu(menu === 'walls' ? null : 'walls')}>
+                <Icon name="wall" /><span>{camLabel}</span>
+              </button>
+              {menu === 'walls' && (
+                <div className="side-menu" role="menu">
+                  {([['hero', 'מבט כללי'], ...layout.walls.map((w) => [`wall:${w.id}`, WALL_NAMES[w.id]]), ['top', 'מלמעלה'], ['walk', 'סיור בפנים']] as [CamView, string][]).map(([k, l]) => (
+                    <button key={k} type="button" role="menuitemradio" aria-checked={cam === k} onClick={() => { camTo(k); setMenu(null); }}>{l}</button>
+                  ))}
+                </div>
               )}
+            </div>
+            {cam !== 'walk' && (
+              <button type="button" className="side-b" data-tour="free" aria-pressed={freeCam} aria-label={freeCam ? 'לנעול' : 'לסובב'} onClick={() => setFreeCam(!freeCam)}>
+                <Icon name={freeCam ? 'lockOpen' : 'lock'} /><span>{freeCam ? 'חופשי' : 'נעול'}</span>
+              </button>
+            )}
+            <button type="button" className="side-b" aria-label="סידור אוטומטי" onClick={() => setArrange(wallNow)}>
+              <Icon name="sparkle" /><span>סידור</span>
+            </button>
+            {!simple && (
+              <button type="button" className="side-b" aria-label="+ חלון" onClick={() => addOpening(wallNow, 'window')}>
+                <Icon name="window" /><span>חלון</span>
+              </button>
+            )}
+            <button type="button" className="side-b" aria-label="תצוגה" onClick={() => { select(null); setMenu(null); useApp.setState({ present: true }); }}>
+              <Icon name="expand" /><span>תצוגה</span>
+            </button>
+            <div className="side-wrap">
+              <button type="button" className="side-b" aria-label="עוד" aria-expanded={menu === 'more'} onClick={() => setMenu(menu === 'more' ? null : 'more')}>
+                <Icon name="more" /><span>עוד</span>
+              </button>
+              {menu === 'more' && (
+                <div className="side-menu" role="menu">
+                  <button type="button" role="menuitemcheckbox" aria-checked={night} onClick={() => setUi({ night: !night })}><Icon name={night ? 'sun' : 'moon'} size={18} /> {night ? 'מצב יום' : 'מצב ערב'}</button>
+                  <button type="button" role="menuitemcheckbox" aria-checked={props} aria-label="אביזרים על המשטח" onClick={() => update((d) => { d.finish.props = !d.finish.props; })}><Icon name="plant" size={18} /> אביזרים על המשטח</button>
+                  <button type="button" role="menuitemcheckbox" aria-checked={showDims} onClick={() => setUi({ showDims: !showDims })}><Icon name="ruler" size={18} /> מידות</button>
+                  {sketch && <button type="button" role="menuitemcheckbox" aria-checked={showSketch} onClick={() => setUi({ showSketch: !showSketch })}><Icon name="sketch" size={18} /> שרטוט היד</button>}
+                  <button type="button" role="menuitem" onClick={() => { setMenu(null); setUi({ panel: 'export', panelSize: 'half' }); }}><Icon name="export" size={18} /> מחיר ו־PDF לנגר</button>
+                </div>
+              )}
+            </div>
+          </div>
+          {/* walking inside / free rotation: a small pad at the bottom */}
+          {!sel && cam === 'walk' && (
+            <div className="pad3d" role="group" aria-label="הליכה במטבח">
+              <button type="button" className="rail-b" aria-label="פנייה שמאלה" onClick={() => viewer.turn?.(1)}><Icon name="undo" /></button>
+              <button type="button" className="pad-t" aria-label="צעד אחורה" onClick={() => viewer.walk?.(-0.5)}><Icon name="arrowDown" size={20} /><span>אחורה</span></button>
+              <button type="button" className="pad-t" aria-label="צעד קדימה" onClick={() => viewer.walk?.(0.5)}><Icon name="arrowUp" size={20} /><span>קדימה</span></button>
+              <button type="button" className="rail-b" aria-label="פנייה ימינה" onClick={() => viewer.turn?.(-1)}><Icon name="redo" /></button>
+            </div>
+          )}
+          {!sel && cam !== 'walk' && freeCam && (
+            <div className="pad3d" role="group" aria-label="שליטה במצלמה">
+              <button type="button" className="rail-b" aria-label="סיבוב שמאלה" onClick={() => viewer.orbit?.(-1)}><Icon name="undo" /></button>
+              <button type="button" className="rail-b" aria-label="התרחקות" onClick={() => viewer.zoom?.(1.2)}><Icon name="minus" /></button>
+              <button type="button" className="rail-b" aria-label="התקרבות" onClick={() => viewer.zoom?.(1 / 1.2)}><Icon name="plus" /></button>
+              <button type="button" className="rail-b" aria-label="סיבוב ימינה" onClick={() => viewer.orbit?.(1)}><Icon name="redo" /></button>
             </div>
           )}
         </>
       )}
       {!pt && sel && <CabinetPopover />}
       {!pt && !sel && <OpeningPopover />}
+      {!pt && !sel && !selOp && <IslandPopover />}
       {pt && <RenderBar />}
+      {present && view === '3d' && <PresentOverlay />}
       {arrange && <ArrangeSheet wall={arrange} onClose={() => setArrange(null)} />}
       {!pt && <SketchCard />}
     </section>
@@ -305,10 +310,11 @@ export default function App() {
 
   // a new tab starts at its top
   const panelScroll = useRef<HTMLDivElement>(null);
+  const presentMode = useApp((s) => s.present && s.view === '3d' && s.screen === 'editor');
   useEffect(() => { panelScroll.current?.scrollTo({ top: 0 }); }, [panel]);
 
   return (
-    <div className={`app panel-${panelSize}${pt ? ' pt' : ''}${simple ? ' simple' : ''}`}>
+    <div className={`app panel-${panelSize}${pt ? ' pt' : ''}${simple ? ' simple' : ''}${presentMode ? ' present' : ''}`}>
       <Header onProjects={() => setProjects(true)} />
       {screen === 'home' ? <Home /> : <main className="main">
         <Stage />

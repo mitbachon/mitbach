@@ -19,6 +19,8 @@ export interface PickInfo {
   id: string;
   /** a window or door, not a cabinet */
   opening?: boolean;
+  /** the top of an island (opens the island's editor) */
+  island?: boolean;
   center: THREE.Vector3;
   size: THREE.Vector3;
   rotY: number;
@@ -933,6 +935,13 @@ export function buildKitchen(p: Project): BuildResult {
     unitStyle(null, null);
     buildSplash(c, wl);
     stools(c, wl, islandCfg(p, wl.id));
+    if (wl.island) {
+      // the island's top: tapping it opens the island's own editor
+      const ic = islandCfg(p, wl.id);
+      picks.push({ wall: wl.id, row: 'base', id: 'island:' + wl.id, island: true,
+        center: c.w(L / 2, (d.baseDepth - ic.overhang) / 2, d.counterTop - d.counterThick / 2),
+        size: new THREE.Vector3((L + 2 * ic.extend + 2) * CM, (d.counterThick + 1.5) * CM, (d.baseDepth + ic.overhang + 2) * CM), rotY: c.rot });
+    }
 
     // dimension line along the top of the wall (or the back of the island)
     const dh = wl.island ? d.counterTop + 6 : Math.min(p.room.ceiling - 8, d.upperTop + 14);

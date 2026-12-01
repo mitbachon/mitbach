@@ -15,6 +15,7 @@ const isMobile = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coar
  */
 export function PathTraceDriver({ res }: { res: BuildResult }) {
   const { gl, scene, camera, invalidate } = useThree();
+  const setDpr = useThree((s) => s.setDpr);
   const controls = useThree((s) => s.controls) as unknown as THREE.EventDispatcher<{ change: object }> | null;
   const pt = useApp((s) => s.pathTrace);
   const night = useApp((s) => s.night);
@@ -39,7 +40,12 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
     viewer.samples = 0;
     viewer.ptReady = false;
     viewer.ptFallback = false;
-    viewer.ptTarget = quality === 'high' ? 600 : 160;
+    // more samples = less grain; the picture keeps getting cleaner until the target
+    viewer.ptTarget = quality === 'high' ? (isMobile ? 700 : 1500) : isMobile ? 260 : 500;
+    // the render uses the screen's full sharpness (phones: up to 2×, computers: up to 2.5×)
+    const prevDpr = gl.getPixelRatio();
+    const sharp = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 2, isMobile ? 2 : 2.5);
+    if (sharp > prevDpr) setDpr(sharp);
     // Path tracing needs WebGL2 with float render targets. Some phones (older iPhones) lack them:
     // show a high-resolution, soft-shadowed raster image instead of a broken one.
     const ctx = gl.getContext();
@@ -49,11 +55,10 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
       viewer.ptFallback = true;
       viewer.ptReady = true;
       tracer.current = null;
-      const prevPr = gl.getPixelRatio();
-      gl.setPixelRatio(Math.min(isMobile ? 2 : 2.5, Math.max(2, prevPr)));
+      setDpr(Math.min(isMobile ? 2 : 2.5, Math.max(2, prevDpr)));
       gl.shadowMap.needsUpdate = true;
       invalidate();
-      return () => { gl.setPixelRatio(prevPr); };
+      return () => { if (gl.getPixelRatio() !== prevDpr) setDpr(prevDpr); };
     };
     if (!capable) {
       const undo = fallback('no float render targets');
@@ -70,21 +75,24 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
     t.renderDelay = 0;
     t.fadeDuration = 400;
     t.dynamicLowRes = true;
-    t.tiles.set(isMobile ? 3 : 2, isMobile ? 3 : 2);
-    // all textures are packed into one array of this size: keep it small on phones (GPU memory)
-    t.textureSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
-    t.renderScale = quality === 'high' ? (isMobile ? 0.75 : 1) : isMobile ? 0.5 : gl.getPixelRatio() > 1 ? 0.6 : 0.85;
+    // tiles keep the phone responsive while every pixel is traced at full resolution
+    t.tiles.set(isMobile ? 4 : 3, isMobile ? 4 : 3);
+    // all textures are packed into one array of this size (stone veins, floor, wood)
+    t.textureSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+    t.renderScale = 1;
     // light edge-aware denoise that fades out as samples accumulate; also applies tone mapping
     const dn = new FullScreenQuad(new DenoiseMaterial({ premultipliedAlpha: gl.getContextAttributes()?.premultipliedAlpha }));
     const dm = dn.material as DenoiseMaterial & { map: THREE.Texture | null; opacity: number; sigma: number; threshold: number; kSigma: number };
     t.renderToCanvasCallback = (target, renderer, quad) => {
       const n = t.samples;
+      // once the picture is clean, show it as is: no smoothing, every detail sharp
+      if (n >= 120) { quad.render(renderer); return; }
       dm.map = target.texture;
       dm.opacity = (quad.material as THREE.ShaderMaterial & { opacity: number }).opacity;
       dm.blending = (quad.material as THREE.Material).blending;
       dm.transparent = dm.opacity < 1;
-      dm.sigma = n < 16 ? 5 : n < 64 ? 3.5 : n < 256 ? 2.2 : 1.2;
-      dm.threshold = n < 32 ? 0.1 : n < 128 ? 0.05 : 0.02;
+      dm.sigma = n < 8 ? 4 : n < 32 ? 2.6 : n < 64 ? 1.8 : 1.2;
+      dm.threshold = n < 16 ? 0.08 : n < 64 ? 0.04 : 0.02;
       dm.kSigma = 1;
       const ac = renderer.autoClear;
       renderer.autoClear = false;
@@ -146,9 +154,10 @@ export function PathTraceDriver({ res }: { res: BuildResult }) {
       scene.background = prev.bg;
       scene.environmentIntensity = prev.ei;
       glow.forEach(([m, v]) => { m.emissiveIntensity = v; });
+      if (gl.getPixelRatio() !== prevDpr) setDpr(prevDpr);
       invalidate();
     };
-  }, [pt, res, night, quality, gl, scene, camera, controls, invalidate]);
+  }, [pt, res, night, quality, gl, scene, camera, controls, invalidate, setDpr]);
 
   useFrame(() => {
     const t = tracer.current;

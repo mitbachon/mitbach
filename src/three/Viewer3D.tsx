@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { select, selectOpening, useApp, WALL_MAX, type CamView } from '../store';
+import { select, selectIsland, selectOpening, useApp, WALL_MAX, type CamView } from '../store';
 import { framePoint } from '../model/layout';
 import { freeSlots, type Slot } from '../model/placement';
 import type { Row, WallId } from '../model/types';
@@ -30,6 +30,7 @@ function geometryKey(p: ReturnType<typeof useApp.getState>['project']) {
 function Meshes({ res, mats }: { res: BuildResult; mats: Materials }) {
   const wallRefs = useRef<(THREE.Group | null)[]>([]);
   const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
   const tmp = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
     // hide walls the camera is behind (dollhouse view)
@@ -37,7 +38,9 @@ function Meshes({ res, mats }: { res: BuildResult; mats: Materials }) {
       const g = wallRefs.current[i];
       if (!g) return;
       tmp.copy(camera.position).sub(w.point);
-      g.visible = tmp.dot(w.normal) > -0.05;
+      const vis = tmp.dot(w.normal) > -0.05;
+      // a wall appearing or disappearing changes the shadows: draw them again once
+      if (g.visible !== vis) { g.visible = vis; gl.shadowMap.needsUpdate = true; }
     });
   });
   const mesh = (k: MatKey, g: THREE.BufferGeometry, key: string) => (
@@ -88,9 +91,10 @@ function Lights({ res, night }: { res: BuildResult; night: boolean }) {
         return <rectAreaLight key={i} args={[0xffc98f, 1, 0.1, 0.03]} color={tint} intensity={l && light.led ? (night ? 14 : 5) * Math.max(1, l.length / 1.2) : 0}
           width={l ? l.length : 0.01} height={0.03} position={l ? l.center : [0, -5, 0]} rotation={[-Math.PI / 2, l ? l.rotY : 0, 0, 'YXZ']} />;
       })}
-      {night && Array.from({ length: SPOT_POOL }, (_, i) => {
+      {/* always mounted (off by day): switching them on never rebuilds the materials, so evening view never freezes */}
+      {Array.from({ length: SPOT_POOL }, (_, i) => {
         const p = res.downlights[i];
-        return <spotLight key={i} position={p ?? [0, -5, 0]} intensity={p ? 7 : 0} angle={Math.PI / 3.2} penumbra={0.75} decay={2} distance={0} color={tint}
+        return <spotLight key={i} position={p ?? [0, -5, 0]} intensity={p && night ? 7 : 0} angle={Math.PI / 3.2} penumbra={0.75} decay={2} distance={0} color={tint}
           target-position={p ? [p.x, 0, p.z] : [0, -6, 0]} />;
       })}
       {/* lamps over the island: a fixed number of point lights, off when unused */}
@@ -102,20 +106,35 @@ function Lights({ res, night }: { res: BuildResult; night: boolean }) {
   );
 }
 
-function SpotTargets() {
-  // spotLight targets need to be in the scene graph to update their matrices
+function SpotTargets({ res }: { res: BuildResult }) {
+  // spotLight targets are not in the scene graph: update their matrices once after each rebuild
   const { scene } = useThree();
+  const dirty = useRef(true);
+  useEffect(() => { dirty.current = true; }, [res]);
   useFrame(() => {
+    if (!dirty.current) return;
+    dirty.current = false;
     scene.traverse((o) => { if ((o as THREE.SpotLight).isSpotLight) (o as THREE.SpotLight).target.updateMatrixWorld(); });
   });
+  return null;
+}
+
+/** Shadows only depend on the kitchen, not on the camera: draw them again only when something changed. */
+function StaticShadows({ res }: { res: BuildResult }) {
+  const { gl, invalidate } = useThree();
+  const finish = useApp((s) => s.project.finish);
+  const night = useApp((s) => s.night);
+  useEffect(() => { gl.shadowMap.autoUpdate = false; return () => { gl.shadowMap.autoUpdate = true; }; }, [gl]);
+  useEffect(() => { gl.shadowMap.needsUpdate = true; invalidate(); }, [gl, res, finish, night, invalidate]);
   return null;
 }
 
 function Highlight({ res }: { res: BuildResult }) {
   const sel = useApp((s) => s.sel);
   const selOp = useApp((s) => s.selOp);
+  const selIsland = useApp((s) => s.selIsland);
   const pt = useApp((s) => s.pathTrace);
-  const id = sel?.id ?? selOp?.id;
+  const id = sel?.id ?? selOp?.id ?? (selIsland ? 'island:' + selIsland : undefined);
   const info = id && res.picks.find((p) => p.id === id);
   const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const edges = useMemo(() => new THREE.EdgesGeometry(geo), [geo]);
@@ -135,7 +154,7 @@ function Highlight({ res }: { res: BuildResult }) {
 
 /** Dimension labels as plain DOM chips, positioned every frame (lighter than <Html>). */
 function Labels({ res }: { res: BuildResult }) {
-  const show = useApp((s) => s.showDims);
+  const show = useApp((s) => s.showDims && !s.present);
   const pt = useApp((s) => s.pathTrace);
   const { gl, camera, size } = useThree();
   const els = useRef<HTMLDivElement[]>([]);
@@ -250,7 +269,7 @@ function SlotTracker({ res, link }: { res: BuildResult; link: SlotLink }) {
 
 /** outside the canvas: the frames and buttons themselves */
 function SlotButtons({ slots, link }: { slots: Slot3D[]; link: SlotLink }) {
-  const hidden = useApp((s) => !!(s.sel || s.selOp || s.addTarget || s.pathTrace));
+  const hidden = useApp((s) => !!(s.sel || s.selOp || s.selIsland || s.addTarget || s.pathTrace || s.present));
   useEffect(() => { if (!hidden) link.kick(); }, [hidden, slots, link]);
   if (hidden || !slots.length) return null;
   return (
@@ -286,7 +305,7 @@ function Picker({ res }: { res: BuildResult }) {
       m.position.copy(p.center);
       m.rotation.y = p.rotY;
       m.scale.copy(p.size);
-      m.userData = { wall: p.wall, row: p.row, id: p.id, opening: !!p.opening };
+      m.userData = { wall: p.wall, row: p.row, id: p.id, opening: !!p.opening, island: !!p.island };
       g.add(m);
     }
     g.updateMatrixWorld(true);
@@ -314,11 +333,13 @@ function Picker({ res }: { res: BuildResult }) {
       const r = el.getBoundingClientRect();
       v.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(v, camera);
+      if (useApp.getState().present) return; // the full-screen view is for looking only
       const hits = ray.intersectObjects(group.children, false);
-      // cabinets win over the window behind them
-      const hit = hits.find((h) => !h.object.userData.opening) ?? hits[0];
+      // the island top when it is the nearest thing; cabinets win over the window behind them
+      if (hits[0]?.object.userData.island) { selectIsland(hits[0].object.userData.wall); return; }
+      const hit = hits.find((h) => !h.object.userData.opening && !h.object.userData.island) ?? hits.find((h) => !h.object.userData.island);
       if (hit?.object.userData.opening) selectOpening({ wall: hit.object.userData.wall, id: hit.object.userData.id });
-      else { select(hit ? { wall: hit.object.userData.wall, row: hit.object.userData.row, id: hit.object.userData.id } as Selection : null); if (!hit) selectOpening(null); }
+      else { select(hit ? { wall: hit.object.userData.wall, row: hit.object.userData.row, id: hit.object.userData.id } as Selection : null); if (!hit) { selectOpening(null); selectIsland(null); } }
     };
     // A cancelled touch (iOS gestures, notifications) must not leave a "finger" behind:
     // OrbitControls would then read the next single finger as a pinch (zoom instead of rotate).
@@ -497,7 +518,7 @@ function CameraRig({ res }: { res: BuildResult }) {
   useFrame(() => {
     const pc = camera as THREE.PerspectiveCamera;
     const st = useApp.getState();
-    const id = st.sel?.id ?? st.selOp?.id;
+    const id = st.sel?.id ?? st.selOp?.id ?? (st.selIsland ? 'island:' + st.selIsland : undefined);
     let want = 0;
     if (id && !st.pathTrace && !st.dragging && viewer.bottomInset > 0) {
       const info = res.picks.find((x) => x.id === id);
@@ -585,7 +606,8 @@ function Kitchen({ link }: { link: SlotLink }) {
       <Environment night={night} />
       <Meshes res={res} mats={mats} />
       <Lights res={res} night={night} />
-      <SpotTargets />
+      <SpotTargets res={res} />
+      <StaticShadows res={res} />
       <Highlight res={res} />
       <Labels res={res} />
       <Picker res={res} />

@@ -152,7 +152,12 @@ export function Home() {
           {projects.length > 0 && <button type="button" className="btn" onClick={() => void backupNow()}><Icon name="download" size={20} /> גיבוי כל המטבחים</button>}
           <button type="button" className="btn" onClick={() => file.current?.click()}><Icon name="upload" size={20} /> פתיחת קובץ או גיבוי</button>
           {trashCount > 0 && <button type="button" className="trash-link" onClick={() => setTrashOpen(true)}><Icon name="trash" size={18} /> סל המחזור ({trashCount})</button>}
-          <a className="linkish" href="./v1/">הגרסה הקודמת של האתר</a>
+          <details className="old-versions">
+            <summary className="linkish">גרסאות קודמות של האתר</summary>
+            <a className="linkish" href="./v9/">גרסה 9 (לפני העיצוב החדש)</a>
+            <a className="linkish" href="./v1/">גרסה 1 (הראשונה)</a>
+            <p className="mute small">לכל גרסה יש שמירה משלה. כדי לפתוח שם מטבח: כאן ״גיבוי כל המטבחים״, ושם ״פתיחת קובץ או גיבוי״.</p>
+          </details>
         </div>
         <p className="mute small">כל שינוי נשמר לבד בטלפון הזה, בלי הרשמה. מטבח שנמחק נשאר בסל המחזור 90 יום. ״גיבוי כל המטבחים״ יוצר קובץ אחד שאפשר להחזיר בכל טלפון.</p>
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { void restoreFile(e.target.files?.[0]); e.target.value = ''; }} />

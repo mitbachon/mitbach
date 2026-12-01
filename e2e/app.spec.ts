@@ -379,10 +379,12 @@ test('price, carpenter PDF, arrange a wall, catalog, lighting, walking, options 
 
   // walking inside
   await page.getByRole('tab', { name: /ארונות/ }).click();
-  await page.getByRole('button', { name: 'סיור בפנים' }).click();
+  await page.getByRole('button', { name: 'בחירת קיר' }).click();
+  await page.getByRole('menuitemradio', { name: 'סיור בפנים' }).click();
   await page.getByRole('button', { name: 'צעד קדימה' }).click();
   await page.getByRole('button', { name: 'פנייה ימינה' }).click();
-  await page.getByRole('button', { name: 'מבט כללי' }).click();
+  await page.getByRole('button', { name: 'בחירת קיר' }).click();
+  await page.getByRole('menuitemradio', { name: 'מבט כללי' }).click();
 
   // a second option of the same kitchen
   await page.locator('.topbar .brand').click();
@@ -396,5 +398,36 @@ test('price, carpenter PDF, arrange a wall, catalog, lighting, walking, options 
   const bk = page.waitForEvent('download', { timeout: 30_000 });
   await page.getByRole('button', { name: /גיבוי כל המטבחים/ }).click();
   expect((await bk).suggestedFilename()).toMatch(/גיבוי מטבחים.*\.json$/);
+  expect(errors).toEqual([]);
+});
+
+
+test('tap the island for its options; the view mode shows only the kitchen', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /מטבח חדש/ }).first().click();
+  await page.getByText('עם אי', { exact: true }).click();
+  await page.getByRole('button', { name: /צורת L/ }).click();
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  // an island cabinet → its editor offers the island's options
+  await openList(page);
+  await page.locator('.panel').getByRole('tab', { name: /אי/ }).click();
+  await page.locator('.clist').first().locator('.ci .ci-main').first().click();
+  await page.getByRole('button', { name: /אפשרויות האי/ }).click();
+  const isl = page.getByRole('dialog', { name: 'עריכת האי' });
+  await expect(isl).toBeVisible();
+  await isl.getByRole('button', { name: 'הזזה ימינה' }).click();
+  await isl.getByRole('button', { name: 'סיבוב ימינה 15°' }).click();
+  await expect(isl).toContainText('זווית: 15°');
+  await isl.getByRole('button', { name: /כל האפשרויות/ }).click();
+  await isl.getByRole('radio', { name: 'אובלי' }).click();
+  await isl.getByRole('button', { name: 'סגירה' }).click();
+  await expect(isl).toHaveCount(0);
+  // view mode: no tools, a shutter and a way back
+  await page.getByRole('button', { name: 'תצוגה' }).click();
+  await expect(page.locator('.topbar')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'צילום תמונה' })).toBeVisible();
+  await page.getByRole('button', { name: 'יציאה מהתצוגה' }).click();
+  await expect(page.locator('.topbar')).toBeVisible();
   expect(errors).toEqual([]);
 });

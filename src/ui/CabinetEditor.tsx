@@ -8,6 +8,7 @@ import { computeLayout, fitText, fmt, unitHeights, WALL_NAMES, type RowLayout, t
 import type { Cabinet, CabType, HandleStyle, Project, Row, Selection, WallId } from '../model/types';
 import { FRONT_COLORS, HANDLE_COLORS } from '../model/defaults';
 import { addCabinet, autoArrangeRow, autoFitRow, deleteCabinet, moveToWall, duplicateCabinet, findCab, moveCabinet, select, setUi, update, updateCabinet, useApp } from '../store';
+import { selectIsland } from '../store';
 import { Glyph } from '../views/draw';
 import { viewer } from '../three/viewerApi';
 import { NumberField, Segmented, Sheet, Swatches, useBackClose } from './controls';
@@ -258,6 +259,9 @@ export function CabinetPopover() {
           <button type="button" className="btn sm danger" aria-label="מחיקה" title="מחיקה" onClick={() => deleteCabinet(sel)}><Icon name="trash" size={18} /> הסרה</button>
         </div>
       </div>
+      {(sel.wall === 'I' || sel.wall === 'J') && (
+        <button type="button" className="btn isl-open" onClick={() => selectIsland(sel.wall as 'I' | 'J')}><Icon name="settings" size={18} /> אפשרויות האי: להזיז, לסובב, צורה וכיסאות</button>
+      )}
       <MoveToWall sel={sel} />
       <CabinetStyle sel={sel} />
       </div>

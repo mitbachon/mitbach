@@ -14,10 +14,10 @@ const SHAPES: { id: IslandShape; name: string; d: string }[] = [
 ];
 
 /** Island settings: shape, size, position, waterfall and stools. */
-export function IslandCard() {
+export function IslandCard({ fixed, noMove }: { fixed?: 'I' | 'J'; noMove?: boolean } = {}) {
   const second = useApp((s) => s.project.room.island2.enabled);
   const [which, setWhich] = useState<'I' | 'J'>('I');
-  const id = second ? which : 'I';
+  const id = fixed ?? (second ? which : 'I');
   const isl = useApp((s) => (id === 'J' ? s.project.room.island2 : s.project.room.island));
   const len = useApp((s) => s.project.walls[id].length);
   const set = (patch: Partial<typeof isl>, key?: string) => update((d) => { Object.assign(id === 'J' ? d.room.island2 : d.room.island, patch); }, key + id);
@@ -27,10 +27,11 @@ export function IslandCard() {
     <section className="card">
       <div className="isl-h">
         <h3>{second ? 'האיים' : 'האי'}</h3>
-        {second && (
+        {second && !fixed && (
           <Segmented small label="איזה אי" value={id} onChange={(v) => setWhich(v)} options={[{ value: 'I', label: 'אי 1' }, { value: 'J', label: 'אי 2' }]} />
         )}
       </div>
+      {!noMove && <>
       <h4>מיקום וסיבוב <Help text="החצים מזיזים את האי ב־10 ס״מ. כפתורי הסיבוב מסובבים אותו סביב המרכז שלו." /></h4>
       <div className="isl-move">
         <div className="pad" role="group" aria-label="הזזת האי">
@@ -51,6 +52,7 @@ export function IslandCard() {
           <span className="mute small">כרגע: {Math.round(isl.angle)}°</span>
         </div>
       </div>
+      </>}
       <h4>צורה</h4>
       <div className="shapes" role="radiogroup" aria-label="צורת האי">
         {SHAPES.map((s) => (

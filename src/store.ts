@@ -6,7 +6,7 @@ import { normalizeProject } from './model/normalize';
 import { insertIntoSlot, type Slot } from './model/placement';
 import { autoFitWidths, computeLayout } from './model/layout';
 import { readShareHash } from './model/share';
-import type { Cabinet, CabType, Opening, OpeningSel, Project, Row, Selection, Shape, TextureSlot, WallId } from './model/types';
+import type { Cabinet, CabType, IslandId, Opening, OpeningSel, Project, Row, Selection, Shape, TextureSlot, WallId } from './model/types';
 
 /** where a new item goes; `grow` = the row is full, the wall gets longer at that end to make room */
 export interface AddTarget { wall: WallId; row: Row; slot: Slot; grow?: 'start' | 'end' }
@@ -66,6 +66,10 @@ interface State {
   popH: number;
   /** selected window / door */
   selOp: OpeningSel | null;
+  /** the island being edited (tap on its top) */
+  selIsland: IslandId | null;
+  /** full-screen view of the kitchen (no tools), to look and take pictures */
+  present: boolean;
   /** a + was tapped: what to add there */
   addTarget: AddTarget | null;
   /** 3D: free rotation (otherwise the camera faces a wall and stays put) */
@@ -98,7 +102,7 @@ export const useApp = create<State>(() => ({
   projects: [],
   toast: null,
   aiImport: null,
-  ptQuality: storage.pref('ptq', 'fast'),
+  ptQuality: storage.pref('ptq', 'high'),
   exposure: storage.pref('exposure', 1.15),
   panelSize: 'half',
   screen: 'home',
@@ -111,6 +115,8 @@ export const useApp = create<State>(() => ({
   tour: !storage.pref('tourDone', false),
   popH: 0,
   selOp: null,
+  selIsland: null,
+  present: false,
   addTarget: null,
   freeCam: storage.pref('freeCam', false),
   prices: normalizePrices(storage.pref('prices', null)),
@@ -182,7 +188,14 @@ export function select(sel: Selection | null) {
   const phone = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 899px)').matches;
   if (phone && sel && !S().sel && !S().selOp && S().panelSize !== 'peek') { panelBeforeEdit = S().panelSize; setS({ panelSize: 'peek' }); }
   if (!sel && panelBeforeEdit) { setS({ panelSize: panelBeforeEdit }); panelBeforeEdit = null; }
-  setS(sel ? { sel, selOp: null, editWall: sel.wall } : { sel: null });
+  setS(sel ? { sel, selOp: null, selIsland: null, editWall: sel.wall } : { sel: null });
+}
+
+/** open the island's editor (tap on the island top, or "island options" on one of its cabinets) */
+export function selectIsland(id: IslandId | null) {
+  const phone = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 899px)').matches;
+  if (phone && id && S().panelSize !== 'peek') setS({ panelSize: 'peek' });
+  setS(id ? { selIsland: id, sel: null, selOp: null } : { selIsland: null });
 }
 
 export function setUi(patch: Partial<Pick<State, 'view' | 'elevWall' | 'panel' | 'editWall' | 'night' | 'showDims' | 'showSketch' | 'pathTrace' | 'aiImport' | 'ptQuality' | 'exposure' | 'panelSize'>>) {
@@ -415,7 +428,7 @@ export function addOpening(wall: WallId, kind: Opening['kind'], at?: number) {
 // ------------------------------------------------------------------ windows & doors
 
 export function selectOpening(s: OpeningSel | null) {
-  setS(s ? { selOp: s, sel: null, editWall: s.wall } : { selOp: null });
+  setS(s ? { selOp: s, sel: null, selIsland: null, editWall: s.wall } : { selOp: null });
 }
 
 /** cabinets standing in front of a window or door (ids per row) */

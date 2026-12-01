@@ -34,6 +34,8 @@ jobs:
         run: npm run build
       - name: Keep version 1 available at /v1/
         run: ./scripts/build-old-version.sh v1 origin/version-1
+      - name: Keep version 9 available at /v9/
+        run: ./scripts/build-old-version.sh v9 origin/version-9
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
