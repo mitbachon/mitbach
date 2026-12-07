@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="מזגן">
+<meta name="theme-color" content="#0d1117">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.json">
+<title>שלט מזגן אמקור</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b26;
+    --card2: #1d2433;
+    --line: #2a3344;
+    --text: #eef2f8;
+    --muted: #8b96a8;
+    --accent: #3ba7ff;
+    --off: #4b5568;
+    --danger: #ff5d6c;
+    --ok: #4ade80;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+    min-height: 100vh;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 20px);
+    -webkit-user-select: none; user-select: none;
+    touch-action: manipulation;
+  }
+  .wrap { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 22px; margin: 0; font-weight: 700; }
+  .conn { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.bad { background: var(--danger); }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; background: var(--card); display: grid; place-items: center; }
+  .icon-btn svg { width: 22px; height: 22px; }
+
+  .banner { background: #3a2e12; color: #ffd98a; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.4; display: none; }
+  .banner.show { display: block; }
+
+  /* Dial */
+  .dial-card { background: var(--card); border-radius: 24px; padding: 18px 10px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .dial-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 0 4px; }
+  .step { flex: 0 0 auto; width: 60px; height: 60px; border-radius: 50%; background: var(--card2); font-size: 32px; font-weight: 300; display: grid; place-items: center; transition: transform .08s, opacity .2s; }
+  .step:active { transform: scale(.92); background: var(--line); }
+  .dial { position: relative; flex: 0 1 auto; width: min(210px, calc(100vw - 190px)); aspect-ratio: 1; }
+  .dial svg { width: 100%; height: 100%; transform: rotate(135deg); pointer-events: none; }
+  .dial .track { stroke: var(--line); }
+  .dial .arc { stroke: var(--accent); transition: stroke-dashoffset .25s, stroke .3s; filter: drop-shadow(0 0 6px var(--accent)); }
+  .dial-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .temp { font-size: clamp(48px, 15vw, 64px); font-weight: 200; letter-spacing: -2px; line-height: 1; direction: ltr; }
+  .temp sup { font-size: 26px; font-weight: 300; vertical-align: top; margin-left: 2px; }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  body.off .arc { stroke: var(--off); filter: none; }
+  body.off .temp { color: var(--muted); }
+  body.notemp .step { opacity: .35; }
+  body.notemp .temp { opacity: .45; }
+
+  .power-row { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 4px; }
+  .power { width: 76px; height: 76px; border-radius: 50%; background: var(--card2); display: grid; place-items: center; transition: background .2s, box-shadow .2s, transform .08s; }
+  .power svg { width: 34px; height: 34px; }
+  .power:active { transform: scale(.94); }
+  body:not(.off) .power { background: var(--accent); box-shadow: 0 6px 24px -4px var(--accent); }
+  body:not(.off) .power svg { stroke: #fff; }
+  .small-btn { font-size: 13px; color: var(--muted); padding: 8px 12px; border-radius: 10px; background: var(--card2); }
+
+  /* Sections */
+  .card { background: var(--card); border-radius: 20px; padding: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .3px; }
+  .modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .mode { background: var(--card2); border-radius: 14px; padding: 10px 2px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; border: 2px solid transparent; transition: border-color .2s, background .2s; }
+  .mode .ic { font-size: 22px; line-height: 1; }
+  .mode.sel { border-color: var(--mc); background: color-mix(in srgb, var(--mc) 18%, var(--card2)); }
+
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--card2); border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button { padding: 10px 0; border-radius: 9px; font-size: 14px; color: var(--muted); transition: background .2s, color .2s; }
+  .seg button.sel { background: var(--accent); color: #fff; font-weight: 600; }
+
+  .toggles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tg { background: var(--card2); border-radius: 14px; padding: 12px 2px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); transition: background .2s, color .2s; }
+  .tg .ic { font-size: 20px; line-height: 1; filter: grayscale(1); opacity: .7; transition: filter .2s, opacity .2s; }
+  .tg.on { background: color-mix(in srgb, var(--accent) 22%, var(--card2)); color: var(--text); }
+  .tg.on .ic { filter: none; opacity: 1; }
+
+  .timers { display: flex; gap: 8px; flex-wrap: wrap; }
+  .timers button { background: var(--card2); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+  .timers button.sel { background: var(--accent); color: #fff; }
+  .timer-status { font-size: 14px; color: var(--muted); margin-top: 10px; min-height: 1em; }
+
+  /* Toast */
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 30px); opacity: 0; background: #222b3b; border: 1px solid var(--line); color: var(--text); padding: 10px 18px; border-radius: 999px; font-size: 14px; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; z-index: 50; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.err { border-color: var(--danger); color: #ffc2c8; }
+
+  /* Settings sheet */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto; background: var(--card); border-radius: 22px 22px 0 0; padding: 10px 18px calc(env(safe-area-inset-bottom) + 22px); transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); z-index: 30; }
+  .sheet.show { transform: translateY(0); }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+  .sheet h3 { margin: 18px 0 6px; font-size: 16px; }
+  .sheet p { margin: 4px 0 10px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .sheet select { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; direction: ltr; }
+  .btn { display: block; width: 100%; padding: 13px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; font-size: 16px; margin-top: 10px; }
+  .btn.sec { background: var(--card2); color: var(--text); }
+  .btn:disabled { opacity: .5; }
+  .learn-box { background: var(--card2); border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.5; margin-top: 10px; display: none; }
+  .learn-box.show { display: block; }
+  .info { font-size: 13px; color: var(--muted); direction: ltr; text-align: right; line-height: 1.7; }
+  .info b { color: var(--text); font-weight: 500; }
+  .close-x { position: absolute; top: 12px; left: 14px; width: 32px; height: 32px; border-radius: 50%; background: var(--card2); font-size: 18px; }
+</style>
+</head>
+<body class="off">
+<div class="wrap">
+  <header>
+    <div>
+      <h1>המזגן שלי</h1>
+      <div class="conn"><span class="dot" id="dot"></span><span id="connText">מתחבר…</span></div>
+    </div>
+    <button class="icon-btn" id="openSettings" aria-label="הגדרות">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="banner" id="demoBanner">
+    <b>מצב הדגמה.</b> לא נמצא המשדר של המזגן, אז הלחיצות לא נשלחות. כדי לשלוט במזגן באמת, פתחו את האפליקציה מהכתובת <b dir="ltr">http://amcor.local</b> כשהאייפון מחובר לאותה רשת Wi‑Fi כמו המשדר.
+  </div>
+
+  <section class="dial-card">
+    <div class="dial-row">
+      <button class="step" id="up" aria-label="העלאת טמפרטורה">+</button>
+      <div class="dial">
+        <svg viewBox="0 0 200 200">
+          <circle class="track" cx="100" cy="100" r="86" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="405.3 540.4"/>
+          <circle class="arc" id="arc" cx="100" cy="100" r="86" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="405.3 540.4" stroke-dashoffset="405.3"/>
+        </svg>
+        <div class="dial-center">
+          <div class="temp" id="temp">24<sup>°</sup></div>
+          <div class="sub" id="sub">כבוי</div>
+        </div>
+      </div>
+      <button class="step" id="down" aria-label="הורדת טמפרטורה">−</button>
+    </div>
+    <div class="power-row">
+      <button class="small-btn" id="resend">↻ שלח שוב</button>
+      <button class="power" id="power" aria-label="הדלקה / כיבוי">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.2a8 8 0 1 0 11.4 0"/></svg>
+      </button>
+      <span class="small-btn" style="visibility:hidden">↻ שלח שוב</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>מצב</h2>
+    <div class="modes" id="modes"></div>
+  </section>
+
+  <section class="card">
+    <h2>מהירות מאוורר</h2>
+    <div class="seg" id="fans"></div>
+  </section>
+
+  <section class="card">
+    <h2>תוספות</h2>
+    <div class="toggles" id="toggles"></div>
+  </section>
+
+  <section class="card">
+    <h2>טיימר כיבוי</h2>
+    <div class="timers" id="timers"></div>
+    <div class="timer-status" id="timerStatus"></div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="הגדרות">
+  <div class="grab"></div>
+  <button class="close-x" id="closeSettings" aria-label="סגירה">✕</button>
+  <h3>סוג השלט של המזגן</h3>
+  <p>לכל דגם מזגן יש "שפה" (פרוטוקול) משלו. ברירת המחדל היא אמקור. אם המזגן לא מגיב, נסו זיהוי אוטומטי, או בחרו פרוטוקול ולחצו "שמור ונסה". כשהמזגן מצפצף או נדלק, מצאתם את הנכון.</p>
+  <select id="protocol"></select>
+  <button class="btn" id="saveProtocol">שמור ונסה</button>
+
+  <h3>זיהוי אוטומטי מהשלט המקורי</h3>
+  <p>דרוש מקלט IR מחובר למשדר. כוונו את השלט המקורי של המזגן אל המשדר ולחצו בו על כפתור כלשהו.</p>
+  <button class="btn sec" id="learn">התחל זיהוי</button>
+  <div class="learn-box" id="learnBox"></div>
+
+  <h3>פרטי המשדר</h3>
+  <div class="info" id="info"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const MODES = [
+    { id: 'cool', label: 'קירור',   icon: '❄️', color: '#3ba7ff' },
+    { id: 'heat', label: 'חימום',   icon: '🔥', color: '#ff8a3d' },
+    { id: 'dry',  label: 'ייבוש',   icon: '💧', color: '#a78bfa' },
+    { id: 'fan',  label: 'אוורור',  icon: '🌀', color: '#2dd4bf' },
+    { id: 'auto', label: 'אוטומטי', icon: '✨', color: '#4ade80' },
+  ];
+  const FANS = [['auto', 'אוטו'], ['low', 'נמוך'], ['medium', 'בינוני'], ['high', 'גבוה']];
+  const TOGGLES = [
+    { id: 'swing', label: 'נדנוד', icon: '↕️' },
+    { id: 'turbo', label: 'טורבו', icon: '🚀' },
+    { id: 'sleep', label: 'שינה',  icon: '🌙' },
+    { id: 'light', label: 'תאורה', icon: '💡' },
+  ];
+  const TIMERS = [[30, '30 דק׳'], [60, 'שעה'], [120, 'שעתיים'], [180, '3 שעות'], [0, 'ביטול']];
+  const SUGGESTED = ['AMCOR', 'ELECTRA_AC', 'TCL112AC', 'GREE', 'MIDEA', 'COOLIX', 'HAIER_AC', 'KELVINATOR'];
+  const ARC_LEN = 405.3;
+  const DEMO_KEY = 'amcor-remote-demo';
+
+  let state = { power: false, mode: 'cool', temp: 24, fan: 'auto', swing: false, turbo: false, sleep: false, light: true, timer: 0 };
+  let device = { protocol: 'AMCOR', minTemp: 16, maxTemp: 30, hasReceiver: false, ip: '', version: '' };
+  let demo = false;
+  let sendTimer = null;
+  let lastLocalChange = 0;
+  let protocolsLoaded = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Network ----------
+  async function api(path, params, method) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 4000);
+    try {
+      const opts = { method: method || (params ? 'POST' : 'GET'), signal: ctrl.signal, cache: 'no-store' };
+      if (params) {
+        opts.headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+        opts.body = new URLSearchParams(params).toString();
+      }
+      const res = await fetch(path, opts);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  function applyServer(s) {
+    if (!s) return;
+    for (const k of Object.keys(state)) if (k in s) state[k] = s[k];
+    for (const k of Object.keys(device)) if (k in s) device[k] = s[k];
+    render();
+    renderInfo();
+  }
+
+  function setConn(kind, text) {
+    $('dot').className = 'dot ' + (kind || '');
+    $('connText').textContent = text;
+  }
+
+  async function connect() {
+    try {
+      const s = await api('/api/state');
+      demo = false;
+      $('demoBanner').classList.remove('show');
+      setConn('ok', 'מחובר למזגן');
+      applyServer(s);
+    } catch (e) {
+      enterDemo();
+    }
+  }
+
+  function enterDemo() {
+    demo = true;
+    $('demoBanner').classList.add('show');
+    setConn('bad', 'מצב הדגמה');
+    try {
+      const saved = JSON.parse(localStorage.getItem(DEMO_KEY) || 'null');
+      if (saved) Object.assign(state, saved, { timer: 0 });
+    } catch (e) {}
+    device.ip = '—';
+    device.version = 'demo';
+    render();
+    renderInfo();
+  }
+
+  function scheduleSend(delay) {
+    lastLocalChange = Date.now();
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(send, delay == null ? 350 : delay);
+  }
+
+  async function send() {
+    sendTimer = null;
+    if (demo) {
+      try { localStorage.setItem(DEMO_KEY, JSON.stringify(state)); } catch (e) {}
+      toast('מצב הדגמה – לא נשלח למזגן');
+      return;
+    }
+    try {
+      const s = await api('/api/set', {
+        power: state.power ? 1 : 0, mode: state.mode, temp: state.temp, fan: state.fan,
+        swing: state.swing ? 1 : 0, turbo: state.turbo ? 1 : 0, sleep: state.sleep ? 1 : 0, light: state.light ? 1 : 0,
+      });
+      applyServer(s);
+      setConn('ok', 'מחובר למזגן');
+      toast(s.sent === false ? 'הפרוטוקול לא נתמך – בדקו בהגדרות' : 'נשלח ✓', s.sent === false);
+    } catch (e) {
+      setConn('bad', 'אין חיבור');
+      toast('לא הצלחתי להגיע למשדר', true);
+    }
+  }
+
+  async function poll() {
+    if (demo || document.hidden || sendTimer || Date.now() - lastLocalChange < 2000) return;
+    try {
+      const s = await api('/api/state');
+      if (sendTimer || Date.now() - lastLocalChange < 2000) return;
+      applyServer(s);
+      setConn('ok', 'מחובר למזגן');
+    } catch (e) {
+      setConn('bad', 'אין חיבור');
+    }
+  }
+
+  // ---------- Actions ----------
+  function change(patch, delay) {
+    Object.assign(state, patch);
+    render();
+    scheduleSend(delay);
+  }
+
+  function stepTemp(d) {
+    if (!state.power) { change({ power: true }, 0); return; }
+    const t = Math.min(device.maxTemp, Math.max(device.minTemp, state.temp + d));
+    if (t !== state.temp) change({ temp: t });
+  }
+
+  async function setTimer(min) {
+    if (demo) {
+      state.timer = min;
+      demoTimerEnd = min ? Date.now() + min * 60000 : 0;
+      render();
+      toast(min ? 'טיימר הופעל (הדגמה)' : 'הטיימר בוטל');
+      return;
+    }
+    try {
+      applyServer(await api('/api/timer', { minutes: min }));
+      toast(min ? 'המזגן יכבה בעוד ' + fmtMin(min) : 'הטיימר בוטל');
+    } catch (e) {
+      toast('לא הצלחתי להגיע למשדר', true);
+    }
+  }
+  let demoTimerEnd = 0;
+
+  // ---------- Render ----------
+  function fmtMin(m) {
+    if (m < 60) return m + ' דק׳';
+    const h = Math.floor(m / 60), r = m % 60;
+    return h + ':' + String(r).padStart(2, '0') + ' שע׳';
+  }
+
+  function render() {
+    const mode = MODES.find((m) => m.id === state.mode) || MODES[0];
+    document.documentElement.style.setProperty('--accent', mode.color);
+    document.body.classList.toggle('off', !state.power);
+    document.body.classList.toggle('notemp', state.mode === 'fan');
+
+    $('temp').innerHTML = state.temp + '<sup>°</sup>';
+    const frac = (state.temp - device.minTemp) / Math.max(1, device.maxTemp - device.minTemp);
+    $('arc').setAttribute('stroke-dashoffset', String(ARC_LEN * (1 - Math.max(0.03, Math.min(1, frac)))));
+    const fanLabel = (FANS.find((f) => f[0] === state.fan) || FANS[0])[1];
+    $('sub').textContent = state.power ? mode.label + ' · מאוורר ' + fanLabel : 'כבוי';
+
+    $('modes').querySelectorAll('.mode').forEach((b) => b.classList.toggle('sel', b.dataset.id === state.mode));
+    $('fans').querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.id === state.fan));
+    $('toggles').querySelectorAll('.tg').forEach((b) => b.classList.toggle('on', !!state[b.dataset.id]));
+    $('timerStatus').textContent = state.timer > 0 ? '⏱ המזגן יכבה בעוד ' + fmtMin(state.timer) : 'אין טיימר פעיל';
+  }
+
+  function renderInfo() {
+    $('info').innerHTML =
+      'Protocol: <b>' + esc(device.protocol) + '</b><br>' +
+      'IP: <b>' + esc(device.ip || '—') + '</b><br>' +
+      'IR receiver: <b>' + (device.hasReceiver ? 'yes' : 'no') + '</b><br>' +
+      'Firmware: <b>' + esc(device.version || '—') + '</b>';
+    $('learn').disabled = !demo && !device.hasReceiver;
+    const sel = $('protocol');
+    if (sel.value !== device.protocol && [...sel.options].some((o) => o.value === device.protocol)) sel.value = device.protocol;
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  function build() {
+    $('modes').innerHTML = MODES.map((m) =>
+      '<button class="mode" data-id="' + m.id + '" style="--mc:' + m.color + '"><span class="ic">' + m.icon + '</span>' + m.label + '</button>').join('');
+    $('fans').innerHTML = FANS.map((f) => '<button data-id="' + f[0] + '">' + f[1] + '</button>').join('');
+    $('toggles').innerHTML = TOGGLES.map((t) =>
+      '<button class="tg" data-id="' + t.id + '"><span class="ic">' + t.icon + '</span>' + t.label + '</button>').join('');
+    $('timers').innerHTML = TIMERS.map((t) => '<button data-min="' + t[0] + '">' + t[1] + '</button>').join('');
+
+    $('modes').addEventListener('click', (e) => {
+      const b = e.target.closest('.mode'); if (!b) return;
+      change({ mode: b.dataset.id, power: true });
+    });
+    $('fans').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      change({ fan: b.dataset.id });
+    });
+    $('toggles').addEventListener('click', (e) => {
+      const b = e.target.closest('.tg'); if (!b) return;
+      change({ [b.dataset.id]: !state[b.dataset.id] });
+    });
+    $('timers').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      setTimer(Number(b.dataset.min));
+    });
+    $('up').addEventListener('click', () => stepTemp(1));
+    $('down').addEventListener('click', () => stepTemp(-1));
+    $('power').addEventListener('click', () => change({ power: !state.power }, 0));
+    $('resend').addEventListener('click', () => scheduleSend(0));
+
+    $('openSettings').addEventListener('click', openSettings);
+    $('closeSettings').addEventListener('click', closeSettings);
+    $('scrim').addEventListener('click', closeSettings);
+    $('saveProtocol').addEventListener('click', saveProtocol);
+    $('learn').addEventListener('click', startLearn);
+  }
+
+  // ---------- Settings ----------
+  async function openSettings() {
+    $('scrim').classList.add('show');
+    $('sheet').classList.add('show');
+    if (protocolsLoaded) return;
+    let list = SUGGESTED.slice();
+    if (!demo) {
+      try { list = (await api('/api/protocols')).protocols || list; } catch (e) {}
+    }
+    const sel = $('protocol');
+    const sugg = SUGGESTED.filter((p) => list.includes(p));
+    const rest = list.filter((p) => !SUGGESTED.includes(p)).sort();
+    sel.innerHTML =
+      '<optgroup label="מומלצים למזגנים בישראל">' + sugg.map((p) => '<option>' + p + '</option>').join('') + '</optgroup>' +
+      (rest.length ? '<optgroup label="כל השאר">' + rest.map((p) => '<option>' + esc(p) + '</option>').join('') + '</optgroup>' : '');
+    sel.value = device.protocol;
+    protocolsLoaded = true;
+  }
+
+  function closeSettings() {
+    $('scrim').classList.remove('show');
+    $('sheet').classList.remove('show');
+  }
+
+  async function saveProtocol() {
+    const name = $('protocol').value;
+    if (demo) { device.protocol = name; renderInfo(); toast('נשמר (הדגמה)'); return; }
+    try {
+      const s = await api('/api/protocol', { name: name, test: 1 });
+      applyServer(s);
+      toast(s.sent === false ? 'הפרוטוקול לא נתמך' : 'נשמר ונשלח: ' + name, s.sent === false);
+    } catch (e) {
+      toast('לא הצלחתי להגיע למשדר', true);
+    }
+  }
+
+  async function startLearn() {
+    const box = $('learnBox');
+    box.classList.add('show');
+    if (demo) { box.textContent = 'במצב הדגמה אין משדר, אז אין מה לזהות.'; return; }
+    $('learn').disabled = true;
+    box.textContent = '📡 מקשיב… כוונו את השלט המקורי אל המשדר ולחצו על כפתור כלשהו (למשל הדלקה).';
+    try {
+      await api('/api/learn/start', {});
+    } catch (e) {
+      box.textContent = 'לא הצלחתי להגיע למשדר.';
+      $('learn').disabled = false;
+      return;
+    }
+    const until = Date.now() + 20000;
+    while (Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 700));
+      let st;
+      try { st = await api('/api/learn/status'); } catch (e) { continue; }
+      if (st.result === 'ok') {
+        box.innerHTML = '✅ זוהה! סוג השלט: <b dir="ltr">' + esc(st.protocol) + '</b>. מעכשיו האפליקציה תשלח בשפה הזו.';
+        applyServer(st.state);
+        $('learn').disabled = false;
+        return;
+      }
+      if (st.result === 'unsupported') {
+        box.innerHTML = 'נקלט אות (<b dir="ltr">' + esc(st.protocol) + '</b>) אבל זה לא פרוטוקול מזגן נתמך. נסו שוב, ולחצו על כפתור ההדלקה.';
+        $('learn').disabled = false;
+        return;
+      }
+      if (st.result === 'timeout') break;
+    }
+    box.textContent = 'לא נקלט אות. ודאו שהמקלט מחובר ושהשלט קרוב (עד מטר), ונסו שוב.';
+    $('learn').disabled = false;
+  }
+
+  // ---------- Toast ----------
+  let toastTimer = null;
+  function toast(msg, err) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.toggle('err', !!err);
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+  }
+
+  // ---------- Start ----------
+  build();
+  render();
+  connect();
+  setInterval(() => {
+    if (demo) {
+      if (demoTimerEnd) {
+        const left = Math.ceil((demoTimerEnd - Date.now()) / 60000);
+        if (left <= 0) { demoTimerEnd = 0; state.timer = 0; state.power = false; }
+        else state.timer = left;
+        render();
+      }
+      return;
+    }
+    poll();
+  }, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !demo) poll(); });
+})();
+</script>
+</body>
+</html>
