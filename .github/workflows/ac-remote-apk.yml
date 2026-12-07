@@ -4,12 +4,13 @@ name: Build A/C remote APK
 on:
   push:
     paths:
-      - 'ac-remote/**'
+      - 'ac-remote/app/**'
+      - 'ac-remote/*.gradle'
       - '.github/workflows/ac-remote-apk.yml'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -32,3 +33,14 @@ jobs:
           name: amcor-remote-apk
           path: amcor-remote.apk
           if-no-files-found: error
+      # Keep the latest APK in the branch too, so it can be downloaded
+      # straight from GitHub on the phone (ac-remote/amcor-remote.apk).
+      - name: Save the APK in the branch
+        if: github.event_name == 'push'
+        run: |
+          cp amcor-remote.apk ac-remote/amcor-remote.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add ac-remote/amcor-remote.apk
+          git diff --cached --quiet || git commit -m "Build amcor-remote.apk"
+          git push
