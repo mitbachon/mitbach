@@ -1,30 +1,40 @@
-/* Offline support: every file of the game is cached on the first visit, then served from the cache. */
-const VERSION = 'loko-v2';
+/* Offline support: every file of the game is cached on the first visit, then the game runs without internet.
+   Online, game files come from the network so updates arrive; when the network is missing or too slow
+   (more than 3 seconds), the cached copy is used. */
+const VERSION = 'loko-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+  'fonts/fonts.css', 'fonts/Rubik-hebrew.woff2', 'fonts/Rubik-latin.woff2',
+  'fonts/SecularOne-hebrew.woff2', 'fonts/SecularOne-latin.woff2',
   'js/core.js', 'js/world.js', 'js/actors.js', 'js/story.js', 'js/game.js'];
+
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
+
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('loko-') && k !== VERSION).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
+
+const cached = req => caches.match(req, { ignoreSearch: true })
+  .then(r => r || (req.mode === 'navigate' ? caches.match('index.html') : undefined));
+
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  // fonts: use the cached copy, refresh it in the background
-  if (url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com')) {
-    e.respondWith(caches.open(VERSION).then(async c => {
-      const hit = await c.match(req);
-      const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }).catch(() => hit);
-      return hit || net;
-    }));
-    return;
-  }
-  if (url.origin !== location.origin) return;
-  // game files: network first so updates arrive, the cache when offline
-  e.respondWith(fetch(req).then(r => {
-    if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
-    return r;
-  }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // the offline single-file download is large and not needed by the game itself
+  if (req.url.endsWith('loko-offline.html')) return;
+  e.respondWith(new Promise(resolve => {
+    let done = false;
+    const finish = r => { if (!done && r) { done = true; resolve(r); } };
+    const timer = setTimeout(() => cached(req).then(finish), 3000);
+    fetch(req).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+      clearTimeout(timer); finish(r);
+    }).catch(() => {
+      clearTimeout(timer);
+      cached(req).then(r => { if (r) finish(r); else finish(Response.error()); });
+    });
+  }));
 });

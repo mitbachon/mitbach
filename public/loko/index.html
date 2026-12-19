@@ -8,9 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d0b16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&family=Secular+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--red:#ff3b55;--gold:#ffd24a;--ink:#f6f2ea;--deep:#0d0b16;--panel:rgba(12,10,22,.78)}
 *{box-sizing:border-box;min-width:0}
@@ -176,7 +174,16 @@ section.screen{position:fixed;inset:0;z-index:20;overflow:auto;pointer-events:au
 .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #7a0018}
 .btn.alt{background:#2b2742;box-shadow:0 6px 0 #14121f}
 a.btn{text-decoration:none;display:inline-block}
-html[data-offline] #tOff{display:none}
+#share{margin-top:16px;max-width:52ch;background:rgba(20,16,34,.7);border:1px solid #3a3456;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5}
+#share b{color:var(--gold)}
+#share .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#share .btn{font-size:16px;padding:9px 16px;min-height:40px}
+#share .wa{background:#1fa855;box-shadow:0 5px 0 #0c5c2c}
+#offOk{color:#7ee2a0}
+#share .pc{opacity:.75;font-size:13px;margin-top:6px}
+#share .pc a{color:#ffd24a}
+@media (pointer:coarse){#share .pc{display:none}}
+html[data-offline] #share .pc{display:none}
 .btn small{display:block;font:500 13px Rubik;opacity:.8}
 #cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 #cards article{display:flex;gap:12px;background:rgba(20,16,34,.82);border:2px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -319,7 +326,18 @@ html[data-offline] #tOff{display:none}
         <button class="btn" id="tNew">משחק חדש</button>
         <button class="btn alt" id="tCont" hidden>המשך<small></small></button>
         <button class="btn alt" id="tHelp">איך משחקים</button>
-        <a class="btn alt" id="tOff" href="loko-offline.html" download="loko-offline.html">לשחק בלי אינטרנט<small>הורדת קובץ אחד — אפשר לשלוח לחברים</small></a>
+      </div>
+      <div id="share">
+        <div><b>לשלוח לחבר:</b> שולחים את הקישור בוואטסאפ. פותחים אותו פעם אחת עם אינטרנט — ומאז המשחק שמור בטלפון ועובד גם בלי אינטרנט.</div>
+        <div id="offOk" hidden>✓ המשחק שמור במכשיר הזה — עובד גם בלי אינטרנט</div>
+        <div id="iosTip" hidden>כדי שיהיה כמו אפליקציה: כפתור השיתוף ⬆️ ← „הוספה למסך הבית״</div>
+        <div class="row">
+          <a class="btn wa" id="tWa" target="_blank" rel="noopener">📲 שליחה בוואטסאפ</a>
+          <button class="btn alt" id="tShare" hidden>שיתוף</button>
+          <button class="btn alt" id="tCopy">העתקת הקישור</button>
+          <button class="btn alt" id="tInstall" hidden>התקנה כאפליקציה</button>
+        </div>
+        <div class="pc">במחשב: <a href="loko-offline.html" download="loko-offline.html">הורדת קובץ אחד</a> שנפתח בדפדפן גם בלי אינטרנט.</div>
       </div>
       <p class="keys">WASD לתזוזה · עכבר לכיוון ולירי · F רכב · Shift ניטרו · T הרכב שלך · שש שליחויות עם נקודות שמירה</p>
     </div>
@@ -430,8 +448,38 @@ html[data-offline] #tOff{display:none}
 <script src="js/game.js"></script>
 <script>
 { for (const img of document.querySelectorAll('img[data-p]')) img.src = portrait(img.dataset.p); }
-if (/claude|anthropic/.test(location.hostname) || location.protocol === 'blob:') { const o = document.getElementById('tOff'); if (o) o.style.display = 'none'; }
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+{
+  // sharing: the public address of the game, plus offline install on the phone
+  const HOME = 'https://mitbachon.github.io/mitbach/loko/';
+  const inViewer = /claude|anthropic/.test(location.hostname) || location.protocol === 'blob:';
+  const onWeb = (location.protocol === 'https:' || location.hostname === 'localhost') && !inViewer;
+  const url = onWeb ? location.origin + location.pathname.replace(/index\.html$/, '') : HOME;
+  const text = 'בוא/י לשחק בלוקו — משחק פעולה בעברית על כנופיה של ארבעה חברים. פותחים פעם אחת עם אינטרנט ומאז זה עובד גם בלי:';
+  const $ = id => document.getElementById(id);
+  if (inViewer) $('share').hidden = true;
+  $('tWa').href = 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + url);
+  if (navigator.share) { $('tShare').hidden = false; $('tShare').onclick = () => navigator.share({ title: 'לוקו', text, url }).catch(() => {}); }
+  $('tCopy').onclick = () => {
+    const done = () => { $('tCopy').textContent = '✓ הועתק'; setTimeout(() => $('tCopy').textContent = 'העתקת הקישור', 2000); };
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(done, () => { prompt('הקישור למשחק:', url); });
+  };
+  let deferred = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('tInstall').hidden = false; });
+  $('tInstall').onclick = () => { if (deferred) { deferred.prompt(); deferred = null; $('tInstall').hidden = true; } };
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (onWeb && /iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone) $('iosTip').hidden = false;
+  if (document.documentElement.dataset.offline) $('offOk').textContent = '✓ זה קובץ אופליין — עובד בלי אינטרנט', $('offOk').hidden = false;
+  if ('serviceWorker' in navigator && onWeb) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // the message shows once the game's own worker has finished saving every file
+    let tries = 0;
+    const check = () => navigator.serviceWorker.getRegistration('./').then(reg => {
+      if (reg && reg.active && /\/loko\/$/.test(reg.scope)) return caches.has('loko-v3').then(ok => { if (ok) $('offOk').hidden = false; else throw 0; });
+      throw 0;
+    }).catch(() => { if (++tries < 60) setTimeout(check, 1000); });
+    check();
+  }
+}
 </script>
 </body>
 </html>
