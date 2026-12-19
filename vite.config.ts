@@ -33,6 +33,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff2,webmanifest}'],
+        // the farm game is never kept in the offline cache, so every visit gets its latest version
+        globIgnores: ['farm/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         // older versions under /v1/ etc. and the farm game under /farm/ have their own pages
