@@ -73,9 +73,11 @@ function finishReload(h) {
 function fire(h, ang, fromCar) {
   const w = WEAP[h.weapon];
   if (!w || h.cool > 0 || h.reloadT > 0) return false;
+  if (w.melee) { if (fromCar) return false; h.cool = w.rate; meleeSwing(h, ang); return true; }
   if (h.mag <= 0) { startReload(h); return false; }
   h.mag--;
   h.cool = w.rate * (h.rateMul || 1);
+  if (w.flame) { flameShot(h, ang, fromCar); if (h === G.player) { G.noise = { x: h.x, y: h.y, t: 0.3, p: true }; onPlayerShot(); } if (h.mag <= 0) startReload(h); return true; }
   const off = fromCar ? 20 : 14 + w.len * 0.6;
   const mx = h.x + Math.cos(ang) * off, my = h.y + Math.sin(ang) * off;
   const p = isP(h);
@@ -83,7 +85,7 @@ function fire(h, ang, fromCar) {
   for (let k = 0; k < w.pellets; k++) {
     const a = ang + (Math.random() - 0.5) * 2 * w.spread * (h.acc || 1);
     const sp = w.speed * (w.pellets > 1 ? rand(0.85, 1.1) : 1);
-    G.bullets.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: w.dmg * dmgMul, owner: h, p, life: w.range / sp, real: h === G.player, boom: !!w.rocket, heavy: w.dmg >= 60 });
+    G.bullets.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: w.dmg * dmgMul, owner: h, p, life: w.range / sp, real: h === G.player, boom: !!w.rocket, heavy: w.dmg >= 60, homing: !!w.homing });
   }
   G.flashes.push({ x: mx, y: my, t: 0.06, r: 90 });
   addP({ x: mx, y: my, vx: 0, vy: 0, life: 0.05, size: 10 + w.len * 0.5, color: '#ffe38a', type: 'flash', a: ang });
@@ -142,6 +144,7 @@ function kill(h, src) {
       G.rage = Math.min(100, G.rage + 14);
       if (G.rageT > 0) G.player.hp = Math.min(G.player.maxhp, G.player.hp + 12);
       G.hitStop = 0.045;
+      if (h.team !== 'civ') lokoLine(LOKO_KILL, 0.2);
     }
     if (h.team === 'civ') {
       G.civKills.push(G.clock);
@@ -228,6 +231,7 @@ function explode(x, y, r = 140, dmg = 130, src = null) {
   for (let i = 0; i < 16; i++) { const a = rand(0, TAU), s = rand(20, 90); addP({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(1.2, 2.4), size: rand(12, 22), color: '#2a2a2a', type: 'smoke', drag: 1.5, grow: 14 }); }
   for (let i = 0; i < 12; i++) { const a = rand(0, TAU), s = rand(150, 380); addP({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.7), size: 3, color: '#ffd27a', type: 'spark', drag: 2 }); }
   G.decals.push({ x, y, r: r * 0.45, t: 'scorch' });
+  if (r >= 130) ignite(x, y, r * 0.3, src, 3.5, true);
   for (const h of G.humans) {
     if (!h.alive || h.inCar) continue;
     const d = dist(x, y, h.x, h.y);
@@ -274,9 +278,10 @@ function updateGrenades(dt) {
     g.vx *= 1 - Math.min(1, 1.6 * dt); g.vy *= 1 - Math.min(1, 1.6 * dt);
     const nx = g.x + g.vx * dt, ny = g.y + g.vy * dt;
     const hit = segHit(g.x, g.y, nx, ny, false);
-    if (hit && hit.s.kind !== 'water') { if (hit.nx) g.vx = -g.vx * 0.5; if (hit.ny) g.vy = -g.vy * 0.5; }
+    if (hit && hit.s.kind !== 'water') { if (g.molotov) g.t = 0; if (hit.nx) g.vx = -g.vx * 0.5; if (hit.ny) g.vy = -g.vy * 0.5; }
     else { g.x = nx; g.y = ny; }
-    if (g.t <= 0) { explode(g.x, g.y, 150, 150, g.src); G.grenades.splice(i, 1); }
+    if (g.molotov && g.t > 0) for (const h of G.humans) if (h.alive && !h.inCar && h !== g.src && !isP(h) && dist2(h.x, h.y, g.x, g.y) < 16 * 16) g.t = 0;
+    if (g.t <= 0) { if (g.molotov) molotovBurst(g); else explode(g.x, g.y, 150, 150, g.src); G.grenades.splice(i, 1); }
   }
 }
 
@@ -299,6 +304,7 @@ function updateBullets(dt, realDt) {
     const step = b.real ? realDt : dt;
     b.life -= step;
     if (b.life <= 0) { if (b.boom) explode(b.x, b.y, 170, 190, b.owner); G.bullets.splice(i, 1); continue; }
+    if (b.homing) steerHoming(b, step);
     if (b.boom && Math.random() < 0.8) addP({ x: b.x, y: b.y, vx: rand(-15, 15), vy: rand(-15, 15), life: rand(0.5, 0.9), size: rand(5, 9), color: '#bbb', type: 'smoke', grow: 16, drag: 2 });
     const dx = b.vx * step, dy = b.vy * step;
     b.px = b.x; b.py = b.y;
@@ -801,7 +807,7 @@ const PHONE_LINES = ['כן אמא, אני בדרך…', 'מה זאת אומרת 
 const BUMP_LINES = ['היי! תיזהר!', 'מה אתה דוחף?', 'סליחה…?', 'יא חצוף!', 'תסתכל לאן אתה הולך'];
 const SCARED_LINES = ['רק אל תירה!', 'קח הכל, קח!', 'יש לי ילדים!', 'בבקשה…'];
 const CALL_LINES = ['הלו? משטרה?!', 'משטרה! יורים פה!', 'תבואו מהר!'];
-function say(h, text, t = 2.4) { h.say = { text, t }; }
+function say(h, text, t = 2.4) { h.say = { text, t }; Voice.ped(h, text); }
 function spawnPed() {
   const p = G.player, px = p.inCar ? p.inCar.x : p.x, py = p.inCar ? p.inCar.y : p.y;
   for (let t = 0; t < 20; t++) {
@@ -921,12 +927,14 @@ function civAI(h, dt) {
   // being robbed at gunpoint
   if (p.alive && !p.inCar && p.weapon && !ai.panic && !ai.mugged && G.state === 'play') {
     const d2v = dist2(p.x, p.y, h.x, h.y);
-    if (d2v < 210 * 210 && Math.abs(angDiff(p.a, Math.atan2(h.y - p.y, h.x - p.x))) < 0.22 && los(p.x, p.y, h.x, h.y)) {
+    if (G.robHold === h || (d2v < 210 * 210 && Math.abs(angDiff(p.a, Math.atan2(h.y - p.y, h.x - p.x))) < 0.22 && los(p.x, p.y, h.x, h.y))) {
       ai.aimed = (ai.aimed || 0) + dt; ai.calm = 0.5;
       h.handsUp = true; h.mvx = h.mvy = 0; h.a = Math.atan2(p.y - h.y, p.x - h.x);
       if (!h.say) say(h, pick(SCARED_LINES), 1.6);
+      if (G.robHold === h) G.progress(ai.aimed / 1.3);
       if (ai.aimed > 1.3) {
-        ai.mugged = true; h.handsUp = false;
+        ai.mugged = true; h.handsUp = false; G.robHold = null;
+        if (muggedLoot(h)) return; // some people fight back
         addPickup(h.x + Math.cos(h.a) * 14, h.y + Math.sin(h.a) * 14, 'cash', randi(25, 140));
         say(h, 'קח! רק תעזוב אותי!', 2); ai.panic = rand(5, 8); ai.fx = p.x; ai.fy = p.y;
         if (!G.mission && G.wanted === 0 && Math.random() < 0.55) { ai.call = rand(4, 6); h.phone = true; }
@@ -1352,7 +1360,9 @@ function drawHuman(ctx, h) {
     const L = WEAP[h.weapon].len;
     ctx.strokeStyle = s.shirt; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(11, -2); ctx.moveTo(0, 7); ctx.lineTo(11, 2); ctx.stroke();
-    ctx.fillStyle = '#121212'; ctx.fillRect(9, -2.5, L + 4, 5);
+    if (h.weapon === 'bat') { ctx.fillStyle = '#c8a06a'; ctx.beginPath(); ctx.moveTo(8, -1.5); ctx.lineTo(30, -3.5); ctx.lineTo(30, 3.5); ctx.lineTo(8, 1.5); ctx.fill(); }
+    else if (h.weapon === 'flame') { ctx.fillStyle = '#7a1e1e'; ctx.fillRect(-9, -4, 7, 8); ctx.fillStyle = '#2a2a2a'; ctx.fillRect(9, -2.5, L + 4, 5); ctx.fillStyle = '#ff9a2a'; ctx.fillRect(L + 11, -1.5, 3, 3); }
+    else ctx.fillStyle = '#121212', ctx.fillRect(9, -2.5, L + 4, 5);
     if (h.weapon === 'rifle' || h.weapon === 'shotgun') { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(4, -2, 7, 4); }
     ctx.fillStyle = s.skin; ctx.beginPath(); ctx.arc(11, 0, 3, 0, TAU); ctx.fill();
   } else {
@@ -1361,6 +1371,7 @@ function drawHuman(ctx, h) {
     ctx.beginPath(); ctx.arc(ph * 5, 10, 3, 0, TAU); ctx.fill();
   }
   ctx.fillStyle = s.shirt; ctx.beginPath(); ctx.ellipse(0, 0, 7, 11, 0, 0, TAU); ctx.fill();
+  if (h.armor > 0 && !h.boss) { ctx.fillStyle = '#34404f'; ctx.beginPath(); ctx.ellipse(-0.5, 0, 6.6, 10, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#5aa8ff'; ctx.fillRect(-5, -1, 2.2, 2); ctx.fillRect(-5, 3, 2.2, 2); ctx.strokeStyle = '#1e2630'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-6, -6); ctx.lineTo(4, -6); ctx.moveTo(-6, 6); ctx.lineTo(4, 6); ctx.stroke(); }
   if (s.chain) { ctx.strokeStyle = '#f5c518'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(1, 0, 6.5, -1.2, 1.2); ctx.stroke(); }
   ctx.fillStyle = s.skin; ctx.beginPath(); ctx.arc(1, 0, 6, 0, TAU); ctx.fill();
   switch (s.hatType) {

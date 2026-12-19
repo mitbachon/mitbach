@@ -18,6 +18,9 @@ const G = {
   touchHint(a, b) { return this.touch ? b : a; },
 };
 window.G = G;
+// actions the context button can do right now (filled every frame, see bestOffer in extra.js)
+G.offers = [];
+G.offer = (label, key, pri = 1) => { G.offers.push({ label, key, pri }); };
 
 /* ---------------- canvas ---------------- */
 const cv = $('game'), ctx = cv.getContext('2d');
@@ -56,13 +59,13 @@ const CONE = (() => {
 /* ---------------- save / load ---------------- */
 function freshInv() {
   const inv = {};
-  for (const k of WEAP_ORDER) inv[k] = { owned: k === 'pistol', ammo: k === 'pistol' ? 48 : 0, mag: WEAP[k].mag };
+  for (const k of WEAP_ORDER) inv[k] = { owned: k === 'pistol' || k === 'bat', ammo: k === 'pistol' ? 48 : 0, mag: WEAP[k].mag };
   return inv;
 }
 G.persist = function () {
   if (!G.player) return;
   G.inv[G.player.weapon].mag = G.player.mag;
-  const data = { v: 1, story: G.save.story, abil: G.save.abil, packages: G.save.packages, car: G.save.car, money: G.money, inv: G.inv, gren: G.gren, stats: G.stats, hour: G.hour };
+  const data = { v: 1, story: G.save.story, abil: G.save.abil, packages: G.save.packages, car: G.save.car, money: G.money, inv: G.inv, gren: G.gren, medkits: G.medkits, molo: G.molo, stats: G.stats, hour: G.hour };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* storage may be blocked */ }
   window.claude?.hot?.snapshot?.(() => data);
 };
@@ -74,6 +77,7 @@ function loadSave() {
 /* ---------------- world setup ---------------- */
 function buildWorld() {
   genCity();
+  extraWorld();
   for (const p of W.parked) mkCar(p.model || pick(['sedan', 'sedan', 'van', 'sport', 'pickup', 'taxi']), p.x, p.y, p.a, { color: p.color });
   for (const st of W.stores) {
     spawnClerk(st);
@@ -158,6 +162,8 @@ function startGame(fresh) {
   G.inv = s && s.inv ? s.inv : freshInv();
   for (const k of WEAP_ORDER) if (!G.inv[k]) G.inv[k] = freshInv()[k];
   G.gren = s ? s.gren : 3;
+  startExtras(s);
+  Voice.unlock();
   G.save = s ? { story: s.story, abil: s.abil, packages: s.packages || [], car: s.car || null } : { story: 0, abil: { S: false, menman: false, juju: false }, packages: [], car: null };
   if (G.save.car) { const q = W.poi.myCar; spawnMyCar(q.x, q.y, q.a); }
   if (s && s.stats) Object.assign(G.stats, s.stats);
@@ -260,8 +266,9 @@ function updatePlayer(dt) {
   if (!p.alive) return;
   if (G.regenT > 0) G.regenT -= dt; else if (p.hp < p.maxhp * 0.5) p.hp = Math.min(p.maxhp * 0.5, p.hp + dt * 5);
   // weapon switching
-  for (let k = 0; k < WEAP_ORDER.length; k++) if (Input.hit('Digit' + (k + 1))) switchWeapon(0, WEAP_ORDER[k]);
+  for (let k = 0; k < Math.min(10, WEAP_ORDER.length); k++) if (Input.hit('Digit' + ((k + 1) % 10))) switchWeapon(0, WEAP_ORDER[k]);
   if (Input.hit('KeyT')) callMyCar();
+  if (Input.hit('KeyB')) useMedkit();
   if (Input.hit('KeyQ') || Input.wheel > 0) switchWeapon(1);
   if (Input.wheel < 0) switchWeapon(-1);
   if (Input.hit('KeyR')) startReload(p);
@@ -275,8 +282,10 @@ function updatePlayer(dt) {
   if (G.touch) {
     const R = Input.R;
     const m = Math.hypot(R.x, R.y);
-    if (R.on && m > 0.25) { aim = aimAssist(Math.atan2(R.y, R.x)); firing = m > 0.55; }
+    if (R.on && m > 0.18) { aim = aimAssist(Math.atan2(R.y, R.x), 620, 0.5); firing = m > 0.4; }
+    else if (G.tapShot) { aim = G.tapShot.a; firing = true; }
     else if (p.inCar) aim = p.inCar.a;
+    if (G.tapShot) { G.tapShot.n--; if (G.tapShot.n <= 0) G.tapShot = null; }
   } else {
     const [wx, wy] = screenToWorld(Input.mx, Input.my);
     const ox = p.inCar ? p.inCar.x : p.x, oy = p.inCar ? p.inCar.y : p.y;
@@ -297,6 +306,7 @@ function updatePlayer(dt) {
       G.drift = 0;
     }
     if (firing && G.state === 'play') fire(p, aim, true);
+    G.offer('צא מהרכב', 'KeyF', 2);
     if (Input.hit('KeyF') || Input.hit('Enter')) {
       leaveCarInstant(p);
       for (const cm of G.crew) if (cm.inCar === c) leaveCarInstant(cm);
@@ -318,20 +328,29 @@ function updatePlayer(dt) {
   const sprint = Input.down('ShiftLeft') || Input.down('ShiftRight') || (G.touch && Math.hypot(Input.L.x, Input.L.y) > 0.92);
   const sp = (sprint ? 225 : 155) * (G.rageT > 0 ? 1.15 : 1);
   p.mvx = mx * sp; p.mvy = my * sp;
-  if (G.touch && !(Input.R.on && Math.hypot(Input.R.x, Input.R.y) > 0.25)) { if (mx || my) p.a = Math.atan2(my, mx); }
+  if (G.touch && !(Input.R.on && Math.hypot(Input.R.x, Input.R.y) > 0.18) && !G.tapShot) { if (mx || my) p.a = Math.atan2(my, mx); }
   else p.a = aim;
   if (firing && G.state === 'play' && !G.dlg.active) fire(p, p.a);
-  if (Input.hit('KeyG') && G.gren > 0) {
-    G.gren--;
-    let tx, ty;
-    if (G.touch) { tx = p.x + Math.cos(p.a) * 260; ty = p.y + Math.sin(p.a) * 260; } else [tx, ty] = screenToWorld(Input.mx, Input.my);
-    throwGrenade(p, tx, ty);
+  const throwAt = () => {
+    if (!G.touch) return screenToWorld(Input.mx, Input.my);
+    const t = aimAssist(p.a, 420, 0.45), R = Input.R, far = R.on ? 160 + Math.hypot(R.x, R.y) * 160 : 260;
+    return [p.x + Math.cos(t) * far, p.y + Math.sin(t) * far];
+  };
+  if (Input.hit('KeyG')) {
+    if (G.gren > 0) { G.gren--; const [tx, ty] = throwAt(); throwGrenade(p, tx, ty); }
+    else G.toast('אין רימונים — קונים בנשקייה');
+  }
+  if (Input.hit('KeyY')) {
+    if (G.molo > 0) { G.molo--; const [tx, ty] = throwAt(); throwMolotov(p, tx, ty); }
+    else G.toast('אין בקבוקי מולוטוב — קונים בנשקייה');
   }
   moveHuman(p, dt);
+  extrasOnFoot(dt);
   // cars
   const c = nearestCar(p.x, p.y, 62);
   if (c) {
-    G.prompt(c.driver ? (G.touch ? 'כפתור רכב — חטוף' : 'F — חטוף את הרכב') : (G.touch ? 'כפתור רכב — היכנס' : 'F — היכנס לרכב'));
+    G.offer(c.driver ? 'חטוף רכב' : 'היכנס לרכב', 'KeyF', 2);
+    if (!G.touch) G.prompt(c.driver ? 'F — חטוף את הרכב' : 'F — היכנס לרכב');
     if (Input.hit('KeyF') || Input.hit('Enter')) {
       enterCar(p, c);
       if (c.mission === false && c.temp) c.temp = false;
@@ -392,8 +411,11 @@ function robberies(dt) {
     if (!inside || !ck || !ck.alive || st.fight) { st.rob = 0; if (ck) ck.handsUp = false; continue; }
     if (st.cool > 0) { G.prompt('הקופה ריקה — תחזור מאוחר יותר'); continue; }
     const da = Math.abs(angDiff(p.a, Math.atan2(ck.y - p.y, ck.x - p.x)));
-    if (da < 0.5 && p.weapon) {
-      if (!st.rob && Math.random() < 0.15) {
+    G.offer('שדוד את הקופה', 'KeyE', 4);
+    const holding = Input.down('KeyE');
+    if (holding) p.a = Math.atan2(ck.y - p.y, ck.x - p.x);
+    if ((da < 0.5 || holding) && p.weapon) {
+      if (!st.rob && Math.random() < (st.casino ? 0.5 : 0.15)) {
         // this clerk keeps a shotgun under the counter
         st.fight = true; ck.team = 'guard'; ck.ctrl = 'combat'; ck.aggro = true; ck.weapon = 'shotgun'; ck.mag = 6; ck.hp = ck.maxhp = 90; ck.acc = 1.3; ck.handsUp = false; ck.ai = { think: 0 };
         ck.say = { text: 'לא בחנות שלי, חבוב!', t: 2.4 }; G.toast('הקופאי שולף שוטגן!');
@@ -406,11 +428,12 @@ function robberies(dt) {
         st.rob = 0; st.cool = 240; ck.handsUp = false;
         const amt = randi(st.pay[0], st.pay[1]);
         addPickup(lerp(st.cashier.x, st.door.x, 0.4), lerp(st.cashier.y, st.door.y, 0.4), 'cash', amt);
-        setWanted(Math.max(G.wanted, 2));
+        setWanted(Math.max(G.wanted, st.casino ? 3 : 2));
         G.stats.stores++;
+        if (Math.random() < 0.5) Voice.say('loko', pick(['תודה רבה! נתראה בפעם הבאה.', 'כסף קל.', 'יאללה, זזים!']));
         G.banner('שדדת את ' + st.name, `בקופה: ${fmtMoney(amt)} — ברח לפני שהמשטרה מגיעה`, 2.4);
       }
-    } else { G.prompt(p.weapon ? 'כוון על הקופאי כדי לשדוד את הקופה' : 'צריך נשק ביד כדי לשדוד'); ck.handsUp = false; }
+    } else { G.prompt(G.touch ? 'החזק את הכפתור הצהוב — הקופאי מרוקן את הקופה' : 'כוון על הקופאי, או החזק E — שוד הקופה'); ck.handsUp = false; }
   }
   // ATMs: hold the action key to break one open
   let near = null, nd = 40 * 40;
@@ -421,7 +444,8 @@ function robberies(dt) {
   }
   if (!near) { G.atmHold = 0; return; }
   if (near.cool > 0) { G.prompt('הכספומט ריק'); return; }
-  G.prompt(G.touch ? 'החזק פעולה — פרוץ את הכספומט' : 'החזק E — פרוץ את הכספומט');
+  G.prompt(G.touch ? 'החזק את הכפתור הצהוב — פרוץ את הכספומט' : 'החזק E — פרוץ את הכספומט');
+  G.offer('פרוץ כספומט', 'KeyE', 6);
   if (Input.down('KeyE')) {
     G.atmHold = (G.atmHold || 0) + dt; G.progress(G.atmHold / 3.2);
     if (Math.floor(G.atmHold * 5) !== Math.floor((G.atmHold - dt) * 5)) Snd.beep();
@@ -644,6 +668,8 @@ function render() {
     if (k.kind === 'cash') { ctx.fillStyle = '#2d8a3a'; ctx.fillRect(-7, -4, 14, 8); ctx.fillStyle = '#9be89b'; ctx.fillRect(-5, -2, 10, 4); }
     else if (k.kind === 'health') { ctx.fillStyle = '#fff'; ctx.fillRect(-8, -8, 16, 16); ctx.fillStyle = '#d33'; ctx.fillRect(-2.5, -6, 5, 12); ctx.fillRect(-6, -2.5, 12, 5); }
     else if (k.kind === 'ammo') { ctx.fillStyle = '#6b5a2a'; ctx.fillRect(-7, -5, 14, 10); ctx.fillStyle = '#e8c35a'; ctx.fillRect(-5, -3, 3, 6); ctx.fillRect(-1, -3, 3, 6); ctx.fillRect(3, -3, 3, 6); }
+    else if (k.kind === 'armor') { ctx.fillStyle = '#34404f'; ctx.beginPath(); ctx.ellipse(0, 0, 9, 11, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#5aa8ff'; ctx.fillRect(-6, -2, 12, 4); ctx.strokeStyle = '#9fd0ff'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    else if (k.kind === 'bag' && k.drug) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(0, 0, 16 + Math.sin(k.t * 4) * 3, 0, TAU); ctx.fill(); ctx.fillStyle = '#f2f0ea'; ctx.fillRect(-9, -6, 18, 12); ctx.strokeStyle = '#b8b2a4'; ctx.lineWidth = 1.5; ctx.strokeRect(-9, -6, 18, 12); ctx.fillStyle = '#2f8f3f'; ctx.fillRect(-2, -6, 4, 12); }
     else if (k.kind === 'bag') { ctx.fillStyle = '#c9a227'; ctx.beginPath(); ctx.arc(0, 2, 10, 0, TAU); ctx.fill(); ctx.fillStyle = '#7a5a12'; ctx.fillRect(-3, -10, 6, 5); ctx.fillStyle = '#4a3a0a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('$', 0, 6); }
     else if (k.kind === 'package') { ctx.fillStyle = 'rgba(255,210,74,.25)'; ctx.beginPath(); ctx.arc(0, 0, 20 + Math.sin(k.t * 3) * 4, 0, TAU); ctx.fill(); ctx.fillStyle = '#b8862b'; ctx.fillRect(-8, -8, 16, 16); ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2; ctx.strokeRect(-8, -8, 16, 16); }
     ctx.restore();
@@ -669,12 +695,14 @@ function render() {
   }
   for (const b of G.bullets) if (!b.boom) { ctx.strokeStyle = b.p ? 'rgba(255,240,170,.9)' : 'rgba(255,160,130,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.012, b.y - b.vy * 0.012); ctx.stroke(); }
   drawParts(ctx);
+  drawExtrasLow(ctx);
   drawBuildings(ctx, v, night);
   drawHeli(ctx);
   drawLights(z, sx, sy);
   // overhead indicators (after lighting so they stay readable)
   ctx.setTransform(z, 0, 0, z, cv.width / 2 - G.cam.x * z + sx, cv.height / 2 - G.cam.y * z + sy);
   drawOverhead(ctx);
+  drawHealthBars(ctx);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   drawScreenFx();
 }
@@ -695,6 +723,8 @@ function drawMarkers(ctx) {
   if (!m && G.save.story < MISSIONS.length) ring(W.poi.garage.x, W.poi.garage.y, 40, 'rgba(255,214,64,A)', String(G.save.story + 1));
   if (!m) for (const gs of W.gunshops) ring(gs.x, gs.y, 32, 'rgba(90,170,255,A)', '⌖');
   if (!m && W.poi.dealer) ring(W.poi.dealer.x, W.poi.dealer.y, 40, 'rgba(127,214,255,A)', '🚗');
+  if (!m && W.poi.jobs) ring(W.poi.jobs.x, W.poi.jobs.y, 34, 'rgba(255,170,60,A)', 'מ');
+  if (!m && W.poi.casino) ring(W.poi.casino.x, W.poi.casino.y, 44, 'rgba(255,90,140,A)', '♠');
   for (const st of W.stores) if (st.cool <= 0 && !st.dead && !st.fight) ring(st.door.x, st.door.y + (st.gas ? 0 : -30), 22, 'rgba(90,230,140,A)', '$');
   const p = G.player;
   for (const a of W.atms) if (a.cool <= 0 && dist2(a.x, a.y, p.x, p.y) < 260 * 260) ring(a.x, a.y, 20, 'rgba(90,200,255,A)', '');
@@ -787,6 +817,7 @@ function drawLights(z, sx, sy) {
   L(p.inCar ? p.inCar.x : p.x, p.inCar ? p.inCar.y : p.y, 110, 0.6);
   for (const f of G.flashes) L(f.x, f.y, f.r, Math.min(1, f.t * 12));
   for (const pt of G.parts) if (pt.type === 'fire' && Math.random() < 0.3) L(pt.x, pt.y, 50, 0.4);
+  extraLights(L);
   if (G.heli && G.heli.alive) { const tp = targetPos(p); L(tp.x + Math.sin(G.time) * 30, tp.y + Math.cos(G.time * 1.3) * 30, 150, 1); }
   for (const k of G.pickups) if (k.kind === 'package' || k.kind === 'bag') L(k.x, k.y, 60, 0.7);
   if (G.mission && G.mission.marker) L(G.mission.marker.x, G.mission.marker.y, 90, 0.8);
@@ -802,6 +833,7 @@ function drawLights(z, sx, sy) {
   for (const l of W.lamps) if (inView(l.x, l.y, 120)) glow(WARM, l.x, l.y, 120, 0.22 * dark);
   for (const f of G.flashes) glow(FIREL, f.x, f.y, f.r * 0.6, 0.5);
   for (const c of G.cars) if (c.burn > 0 && inView(c.x, c.y, 150)) glow(FIREL, c.x, c.y, 140, 0.4 + Math.random() * 0.2);
+  extraGlow(glow, FIREL);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
 
@@ -865,6 +897,8 @@ function drawMinimap() {
   if (!G.mission) {
     for (const gs of W.gunshops) icon(gs.x, gs.y, '#5aaaff', '⌖');
     if (W.poi.dealer) icon(W.poi.dealer.x, W.poi.dealer.y, '#7fd6ff', 'ר');
+    if (W.poi.jobs) icon(W.poi.jobs.x, W.poi.jobs.y, '#ffaa3c', 'מ');
+    if (W.poi.casino) icon(W.poi.casino.x, W.poi.casino.y, '#ff5a8c', '♠');
     if (G.save.story < MISSIONS.length) icon(W.poi.garage.x, W.poi.garage.y, '#ffd24a', String(G.save.story + 1));
   }
   if (G.myCar && !G.myCar.wreck && G.cars.includes(G.myCar) && G.player.inCar !== G.myCar) icon(G.myCar.x, G.myCar.y, '#7fd6ff', '🚗');
@@ -908,7 +942,8 @@ function nextRadio() {
   el.querySelector('b').textContent = CHAR[who].name;
   el.querySelector('b').style.color = CHAR[who].color;
   el.querySelector('span').textContent = text;
-  el.hidden = false; radioT = 2.2 + text.length * 0.045;
+  el.hidden = false; radioT = 2.2 + text.length * 0.065;
+  Voice.say(who, text);
 }
 
 G.dlg = {
@@ -927,6 +962,7 @@ G.dlg = {
     $('dlg').classList.toggle('narr', who === 'narrator');
     this.text = text; this.shown = 0;
     $('dText').textContent = '';
+    Voice.say(who, text, true);
     if (who === 'loko' && /הרוג|לעצור|שווה/.test(text)) Snd.laugh();
   },
   tick(dt) {
@@ -945,7 +981,7 @@ G.dlg = {
     this.show();
   },
   close() {
-    this.active = false; $('dlg').hidden = true; $('letter').hidden = true;
+    this.active = false; $('dlg').hidden = true; $('letter').hidden = true; Voice.stop();
     const f = this.done; this.done = null; if (f) f();
   },
 };
@@ -954,6 +990,16 @@ let hudT = 0;
 function updateHUD(dt) {
   const p = G.player;
   $('hpI').style.width = (p.hp / p.maxhp * 100) + '%';
+  $('hpI').style.background = p.hp / p.maxhp < 0.3 ? '#ff4a4a' : p.burnT > 0 ? '#ff9a2a' : '';
+  // the context button and the controls that fit the moment
+  const off = bestOffer();
+  G.actKey = off ? off.key : null;
+  document.body.classList.toggle('playing', G.state !== 'title');
+  if (G.touch) {
+    const lbl = off ? off.label : '';
+    if (lbl !== G._actL) { G._actL = lbl; $('bAct').textContent = lbl || 'פעולה'; $('bAct').classList.toggle('idle', !off); }
+    document.body.classList.toggle('incar', !!p.inCar);
+  }
   $('arI').style.width = p.armor + '%';
   $('ar').hidden = p.armor <= 0;
   $('rageI').style.width = (G.rageT > 0 ? G.rageT / 8 * 100 : G.rage) + '%';
@@ -997,8 +1043,17 @@ function updateHUD(dt) {
   }
   const w = WEAP[p.weapon];
   $('wName').textContent = w.name;
-  $('wAmmo').textContent = p.reloadT > 0 ? 'טוען…' : `${p.mag} / ${G.inv[p.weapon].ammo}`;
+  const ammoTxt = w.melee ? '∞' : p.reloadT > 0 ? 'טוען…' : `${p.mag} / ${G.inv[p.weapon].ammo}`;
+  $('wAmmo').textContent = ammoTxt;
   $('gren').textContent = G.gren;
+  $('hpV').textContent = '❤ ' + Math.ceil(Math.max(0, p.hp));
+  $('arV').textContent = p.armor > 0 ? '🛡 ' + Math.ceil(p.armor) : '';
+  if (G.touch) {
+    $('bWn').textContent = WEAP_SHORT[p.weapon]; $('bWa').textContent = ammoTxt;
+    $('bGn').textContent = G.gren; $('bG').classList.toggle('none', !G.gren);
+    $('bMn').textContent = G.molo; $('bM').classList.toggle('none', !G.molo);
+    $('bHn').textContent = G.medkits; $('bH').classList.toggle('none', !G.medkits);
+  }
   for (const el of document.querySelectorAll('#abil [data-ab]')) {
     const k = el.dataset.ab;
     if (k === 'rage') { el.classList.toggle('ready', G.rage >= 100); continue; }
@@ -1012,11 +1067,14 @@ function updateHUD(dt) {
 }
 
 /* ---------------- gun shop ---------------- */
-const GUN_PRICE = { pistol: [0, 120, 36], magnum: [2500, 300, 21], uzi: [1500, 250, 64], shotgun: [3000, 220, 18], rifle: [6000, 400, 60], sniper: [9000, 500, 15], mg: [14000, 700, 200], rpg: [20000, 900, 4] };
+const GUN_PRICE = { bat: [0, 0, 0], flame: [8000, 450, 120], homing: [26000, 1600, 3], pistol: [0, 120, 36], magnum: [2500, 300, 21], uzi: [1500, 250, 64], shotgun: [3000, 220, 18], rifle: [6000, 400, 60], sniper: [9000, 500, 15], mg: [14000, 700, 200], rpg: [20000, 900, 4] };
 const GEAR = [
-  { name: 'רימונים', sub: '×3 · מקש G', price: 700, buy() { G.gren += 3; } },
-  { name: 'אפוד מגן', sub: 'שריון מלא', price: 500, buy() { G.player.armor = 100; } },
-  { name: 'ערכת עזרה ראשונה', sub: 'בריאות מלאה', price: 250, buy() { G.player.hp = G.player.maxhp; } },
+  { name: 'רימונים', sub: '×3 · מקש G · כפתור 💣', price: 700, buy() { G.gren += 3; } },
+  { name: 'בקבוקי מולוטוב', sub: '×3 · מקש Y · כפתור 🔥 · שורף כל מה שמסביב', price: 600, buy() { G.molo += 3; } },
+  { name: 'אפוד קל', sub: '+50 שריון · רואים אותו עליך', price: 300, buy() { G.player.armor = Math.min(100, G.player.armor + 50); } },
+  { name: 'אפוד כבד', sub: 'שריון מלא (100)', price: 550, buy() { G.player.armor = 100; } },
+  { name: 'ערכת עזרה לתיק', sub: '+80 בריאות מתי שצריך · מקש B · כפתור ❤️', price: 250, buy() { G.medkits++; } },
+  { name: 'טיפול עכשיו', sub: 'בריאות מלאה מיד', price: 200, buy() { G.player.hp = G.player.maxhp; G.player.burnT = 0; } },
 ];
 let shopTab = 'guns';
 function openShop() {
@@ -1030,6 +1088,7 @@ function renderShop() {
   $('shopMoney').textContent = fmtMoney(G.money);
   let html = '';
   for (const k of WEAP_ORDER) {
+    if (WEAP[k].melee) continue;
     const w = WEAP[k], [price, ammoPrice, ammoN] = GUN_PRICE[k], inv = G.inv[k];
     const dps = (w.rocket ? 190 : w.dmg * w.pellets) / w.rate;
     const stats = statBar('נזק', (w.rocket ? 190 : w.dmg * w.pellets) / 170) + statBar('קצב', 0.07 / w.rate) + statBar('טווח', w.range / 1800);
@@ -1046,7 +1105,7 @@ $('shopList').addEventListener('click', e => {
     const k = b.dataset.buy, [price, , ammoN] = GUN_PRICE[k];
     if (G.money < price) return;
     G.money -= price; G.inv[k].owned = true; G.inv[k].ammo += ammoN; G.inv[k].mag = WEAP[k].mag;
-    switchWeapon(0, k); G.toast(`${WEAP[k].name} — שלך! (מקש ${WEAP_ORDER.indexOf(k) + 1})`);
+    switchWeapon(0, k); G.toast(`${WEAP[k].name} — שלך!${G.touch ? ' (כפתור הנשק מחליף)' : ` (מקש ${(WEAP_ORDER.indexOf(k) + 1) % 10})`}`);
   } else if (b.dataset.ammo) {
     const k = b.dataset.ammo, [, price, n] = GUN_PRICE[k];
     if (G.money < price) return;
@@ -1134,14 +1193,15 @@ $('dealClose').addEventListener('click', closeDealer);
 /* ---------------- pause menu ---------------- */
 function openPause() {
   if (G.state !== 'play') return;
-  G.state = 'pause'; $('pause').hidden = false;
+  G.state = 'pause'; $('pause').hidden = false; Voice.stop();
   if (G.player.inCar) Snd.setEngine(false, 0);
   Snd.setSiren(0);
   const s = G.stats;
   $('stats').innerHTML = [
     ['כסף', fmtMoney(G.money)], ['שליחויות', `${G.save.story}/${MISSIONS.length}`], ['חבילות נסתרות', `${G.save.packages.length}/${W.packages.length}`],
     ['חנויות ששדדת', s.stores || 0], ['כספומטים', s.atms || 0], ['חיסולים', s.kills], ['שוטרים', s.cops], ['רכבים שהתפוצצו', s.cars],
-    ['הרכב שלך', G.save.car ? CAR_NAMES[G.save.car.model] : 'אין'],
+    ['הרכב שלך', G.save.car ? CAR_NAMES[G.save.car.model] : 'אין'], ['אנשים ששדדת', s.mugs || 0], ['עבודות של מנמן', s.jobs || 0],
+    ['ערכות עזרה בתיק', G.medkits || 0],
   ].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
   $('replay').innerHTML = MISSIONS.map((m, i) => `<button data-m="${i}" ${i < G.save.story ? '' : 'disabled'}>${i + 1}. ${m.title}</button>`).join('');
   $('pCp').hidden = !(G.mission && G.mission.cp);
@@ -1229,29 +1289,64 @@ function enableTouch() {
   G.touch = Input.touch = true;
   document.body.classList.add('touch');
   if (G.state !== 'title') $('touch').hidden = false;
+  placeSticks();
 }
-addEventListener('touchstart', enableTouch, { passive: true, capture: true });
+addEventListener('touchstart', e => { enableTouch(); Voice.unlock(); Snd.init(); }, { passive: true, capture: true });
+// iOS: no pinch zoom, no double-tap zoom, no long-press menu inside the game
+for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('contextmenu', e => { if (G.state !== 'title') e.preventDefault(); });
 const stickEls = { L: $('stL'), R: $('stR') };
+/* where each stick rests when no thumb is on it */
+function restPos(side) {
+  const cs = getComputedStyle(document.documentElement);
+  const sb = parseFloat(cs.getPropertyValue('--sb')) || 8, sl = parseFloat(cs.getPropertyValue('--sl')) || 10, sr = parseFloat(cs.getPropertyValue('--sr')) || 10;
+  return side === 'L' ? { x: sl + 140, y: innerHeight - sb - 96 } : { x: innerWidth - sr - 168, y: innerHeight - sb - 112 };
+}
+function placeSticks() {
+  for (const side of ['L', 'R']) {
+    if (Input[side].on) continue;
+    const el = stickEls[side], q = restPos(side);
+    el.style.left = q.x + 'px'; el.style.top = q.y + 'px'; el.classList.add('rest');
+    el.firstElementChild.style.transform = 'translate(-50%,-50%)';
+  }
+}
+addEventListener('resize', placeSticks);
+addEventListener('orientationchange', () => setTimeout(() => { resize(); placeSticks(); }, 250));
 function stickStart(side, t) {
   const s = Input[side];
-  s.on = true; s.id = t.identifier; s.ox = t.clientX; s.oy = t.clientY; s.x = s.y = 0;
-  const el = stickEls[side]; el.hidden = false; el.style.left = t.clientX + 'px'; el.style.top = t.clientY + 'px';
-  el.firstElementChild.style.transform = 'translate(-50%,-50%)';
+  s.on = true; s.id = t.identifier; s.x = s.y = 0; s.t0 = performance.now(); s.moved = 0;
+  // the stick jumps under the thumb, unless the thumb landed on the resting stick itself
+  const q = restPos(side), onRest = dist(t.clientX, t.clientY, q.x, q.y) < 62;
+  s.ox = onRest ? q.x : t.clientX; s.oy = onRest ? q.y : t.clientY;
+  const el = stickEls[side]; el.classList.remove('rest'); el.style.left = s.ox + 'px'; el.style.top = s.oy + 'px';
+  stickMove(side, t);
 }
 function stickMove(side, t) {
   const s = Input[side], R = 56;
   let dx = t.clientX - s.ox, dy = t.clientY - s.oy;
   const d = Math.hypot(dx, dy);
+  s.moved = Math.max(s.moved, d);
   if (d > R) { dx = dx / d * R; dy = dy / d * R; }
   s.x = dx / R; s.y = dy / R;
   stickEls[side].firstElementChild.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  if (side === 'R') stickEls.R.classList.toggle('shoot', Math.hypot(s.x, s.y) > 0.4);
 }
-function stickEnd(side) { const s = Input[side]; s.on = false; s.id = -1; s.x = s.y = 0; stickEls[side].hidden = true; }
+function stickEnd(side) {
+  const s = Input[side];
+  // a quick tap on the right side shoots at the nearest enemy
+  if (side === 'R' && performance.now() - s.t0 < 230 && s.moved < 14 && G.state === 'play' && G.player) {
+    const p = G.player;
+    G.tapShot = { a: aimAssist(p.inCar ? p.inCar.a : p.a, 700, Math.PI), n: 2 };
+  }
+  s.on = false; s.id = -1; s.x = s.y = 0;
+  stickEls[side].classList.remove('shoot');
+  placeSticks();
+}
 $('tzone').addEventListener('touchstart', e => {
   e.preventDefault(); Snd.init();
   if (G.dlg.active) { G.dlg.advance(); return; }
   for (const t of e.changedTouches) {
-    const side = t.clientX < innerWidth / 2 ? 'L' : 'R';
+    const side = t.clientX < innerWidth * 0.45 ? 'L' : 'R';
     if (!Input[side].on) stickStart(side, t);
   }
 }, { passive: false });
@@ -1267,6 +1362,55 @@ for (const b of document.querySelectorAll('#touch [data-key]')) {
   const up = e => { e.preventDefault(); Input.release(code); b.classList.remove('on'); };
   b.addEventListener('touchend', up); b.addEventListener('touchcancel', up);
 }
+/* the context button does whatever makes sense right here: enter, rob, break in, eat, play */
+{
+  const b = $('bAct');
+  b.addEventListener('touchstart', e => {
+    e.preventDefault(); e.stopPropagation(); Snd.init();
+    if (G.dlg.active) { G.dlg.advance(); return; }
+    const k = G.actKey; if (!k) return;
+    b._k = k; Input.press(k); b.classList.add('on');
+  }, { passive: false });
+  const up = e => { e.preventDefault(); if (b._k) Input.release(b._k); b._k = null; b.classList.remove('on'); };
+  b.addEventListener('touchend', up); b.addEventListener('touchcancel', up);
+}
+/* weapon button: tap for the next weapon, hold for the weapon wheel */
+{
+  const b = $('bW');
+  let t0 = 0, timer = 0;
+  const openWheel = () => {
+    if (G.state !== 'play') return;
+    const p = G.player, owned = WEAP_ORDER.filter(k => G.inv[k].owned);
+    $('wheelIn').innerHTML = owned.map(k => `<button data-w="${k}" class="${k === p.weapon ? 'on' : ''}">${WEAP_SHORT[k]}<small>${WEAP[k].melee ? '∞' : (k === p.weapon ? p.mag : G.inv[k].mag) + ' / ' + G.inv[k].ammo}</small></button>`).join('');
+    $('wheel').hidden = false;
+  };
+  b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); t0 = performance.now(); clearTimeout(timer); timer = setTimeout(openWheel, 330); b.classList.add('on'); }, { passive: false });
+  b.addEventListener('touchend', e => { e.preventDefault(); clearTimeout(timer); b.classList.remove('on'); if (performance.now() - t0 < 330 && $('wheel').hidden) switchWeapon(1); }, { passive: false });
+  b.addEventListener('touchcancel', () => { clearTimeout(timer); b.classList.remove('on'); });
+  const pickW = e => { e.preventDefault(); e.stopPropagation(); const w = e.target.closest('[data-w]'); if (w) switchWeapon(0, w.dataset.w); $('wheel').hidden = true; };
+  $('wheel').addEventListener('touchend', pickW, { passive: false });
+  $('wheel').addEventListener('click', pickW);
+}
+$('rotOk').addEventListener('click', () => document.body.classList.add('portraitOk'));
+
+/* ---------------- phone, jobs, casino ---------------- */
+$('phoneBtn').addEventListener('click', () => { Snd.init(); if (G.state === 'phone') Phone.close(); else Phone.open(); });
+$('phClose').addEventListener('click', () => Phone.close());
+$('phJobs').addEventListener('click', () => { Phone.close(); Jobs.open(); });
+$('phCar').addEventListener('click', () => { Phone.close(); callMyCar(); });
+$('phMap').addEventListener('click', () => { Phone.close(); openPause(); });
+$('phVoice').addEventListener('click', () => { Voice.set(!Voice.on); $('phVoice').textContent = Voice.on ? 'קולות: פועלים' : 'קולות: כבויים'; if (Voice.on) Voice.say('loko', 'שומעים אותי עכשיו?', true); });
+for (const b of document.querySelectorAll('#phone [data-go]')) b.addEventListener('click', () => {
+  const k = b.dataset.go, p = G.player;
+  const dest = k === 'casino' ? W.poi.casinoDoor : k === 'hospital' ? W.poi.hospital : k === 'jobs' ? W.poi.jobs
+    : W.gunshops.reduce((a, q) => (!a || dist2(q.x, q.y, p.x, p.y) < dist2(a.x, a.y, p.x, p.y) ? q : a), null);
+  Phone.go(dest.x, dest.y, b.querySelector('b').textContent);
+});
+$('jobsClose').addEventListener('click', () => Jobs.close());
+$('jobList').addEventListener('click', e => { const b = e.target.closest('[data-job]'); if (b) Jobs.start(+b.dataset.job); });
+$('csClose').addEventListener('click', () => Casino.close());
+$('csTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && !Casino.busy) { Casino.tab = b.dataset.tab; Casino.msg(''); Casino.render(); } });
+$('csBets').addEventListener('click', e => { const b = e.target.closest('[data-bet]'); if (b && !Casino.busy) { Casino.bet = +b.dataset.bet; Casino.render(); } });
 
 /* ---------------- main loop ---------------- */
 let last = performance.now();
@@ -1282,6 +1426,10 @@ function frame(now) {
     else if (G.state === 'pause') closePause();
     else if (G.state === 'shop') closeShop();
     else if (G.state === 'dealer') closeDealer();
+    else if (G.state === 'casino') Casino.close();
+    else if (G.state === 'jobs') Jobs.close();
+    else if (G.state === 'phone') Phone.close();
+    if (!$('wheel').hidden) $('wheel').hidden = true;
     if (!$('help').hidden) $('help').hidden = true;
   }
   if (Input.hit('KeyM')) { Snd.musicOn = !Snd.musicOn; Snd.setMusicMix(!!G.player.inCar); G.toast(Snd.musicOn ? 'מוזיקה פועלת' : 'מוזיקה כבויה'); }
@@ -1325,7 +1473,7 @@ function step(rdt) {
   for (const h of G.humans) if (h !== G.player && !(h.team === 'crew' && !h.active)) updateHuman(h, wdt);
   for (const c of G.cars) updateCar(c, c.driver === G.player ? rdt : wdt);
   carCollisions(); carHumanCollisions(); separateHumans();
-  updateBullets(wdt, rdt); updateGrenades(wdt); updateParts(wdt); updatePickups(wdt); updateHeli(wdt); updateBarrels(wdt);
+  updateBullets(wdt, rdt); updateGrenades(wdt); updateParts(wdt); updatePickups(wdt); updateHeli(wdt); updateBarrels(wdt); updateExtras(wdt);
   for (let i = G.trail.length - 1; i >= 0; i--) { G.trail[i].t -= rdt; if (G.trail[i].t <= 0) G.trail.splice(i, 1); }
   for (let i = G.flashes.length - 1; i >= 0; i--) { G.flashes[i].t -= rdt; if (G.flashes[i].t <= 0) G.flashes.splice(i, 1); }
   for (const o of W.interiors) o.fade += ((inside(o) ? 1 : 0) - o.fade) * Math.min(1, rdt * 6);
@@ -1343,7 +1491,7 @@ function step(rdt) {
   // siren loudness from the nearest cop car
   let sir = 0;
   for (const c of G.cars) if (c.siren > 0 && !c.wreck) sir = Math.max(sir, 1 - dist(c.x, c.y, G.cam.x, G.cam.y) / 900);
-  Snd.setSiren(Math.max(0, sir));
+  Snd.setSiren(isFinite(sir) ? Math.max(0, sir) : 0);
   sweep();
   updateCamera(rdt);
 }
@@ -1365,6 +1513,7 @@ function titleTick(dt) {
 /* ---------------- boot ---------------- */
 function boot() {
   resize();
+  Voice.init();
   buildWorld();
   newPlayer(W.poi.prison.x, W.poi.prison.y);
   buildTitle();
@@ -1382,5 +1531,5 @@ window.__loko = {
   tp(x, y) { G.place(x, y); },
 };
 
-document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !G.dlg.active) openPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) Voice.stop(); if (document.hidden && G.state === 'play' && !G.dlg.active) openPause(); });
 $('pauseBtn').addEventListener('click', () => { Snd.init(); if (G.state === 'play' && !G.dlg.active) openPause(); else if (G.state === 'pause') closePause(); });

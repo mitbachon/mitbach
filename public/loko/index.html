@@ -2,7 +2,11 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="לוקו">
 <title>לוקו — הכנופיה של נווה־זהב</title>
 <meta name="claude:search" content="משחק פעולה ויריות בעברית במבט מלמעלה, בסגנון משחקי פשע של עיר פתוחה. משחקים בלוקו וחברי הכנופיה שלו — S, מנמן וג׳וג׳ו — גונבים רכבים, שודדים חנות יהלומים, משאית כספים ובנק, בורחים מהמשטרה ונלחמים בכנופיית הנחשים. עיר לילית עם בניינים בתלת־ממד, כוכבי מבוקשות, נקודות שמירה ושליטה במקלדת, בעכבר או במגע.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -105,61 +109,78 @@ h1,h2,h3{font-family:"Secular One",Rubik,sans-serif;font-weight:400;margin:0;lin
 #dlg.narr #dText{font:22px/1.5 "Secular One",sans-serif;color:#fff;text-shadow:0 2px 0 #000}
 #pauseBtn{position:absolute;top:max(12px,env(safe-area-inset-top));left:16px;width:46px;height:46px;border-radius:12px;border:0;background:var(--panel);font-size:22px;pointer-events:auto}
 
-/* ---------- touch ---------- */
-#touch{position:fixed;inset:0;z-index:4}
+/* ---------- touch: built for a phone held sideways, one thumb on each side ---------- */
+:root{--st:max(8px,env(safe-area-inset-top));--sb:max(8px,env(safe-area-inset-bottom));--sl:max(10px,env(safe-area-inset-left));--sr:max(10px,env(safe-area-inset-right))}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#touch{position:fixed;inset:0;z-index:4;touch-action:none}
 #tzone{position:absolute;inset:0;touch-action:none}
-.stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.3);pointer-events:none}
-.stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.35);transform:translate(-50%,-50%)}
-#tbtns{position:absolute;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 92px);display:grid;grid-template-columns:repeat(3,58px);gap:8px;direction:ltr}
-#tbtns button,#tabil button{width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,8,20,.55);font:700 13px Rubik;color:#fff;touch-action:none;padding:0;line-height:1.1}
-#tbtns button.on,#tabil button.on{background:rgba(255,210,74,.5)}
-#tbtns .big{background:rgba(255,59,85,.35)}
-#tabil{position:absolute;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:10px}
-#tabil button{width:52px;height:52px;overflow:hidden}
+.stick{position:fixed;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.28);pointer-events:none;transition:opacity .15s}
+.stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.32);transform:translate(-50%,-50%)}
+.stick.rest{opacity:.45}
+/* the fire stick is the one loud control: a red crosshair under the right thumb */
+.stick.fire{border-color:rgba(255,59,85,.75);background:radial-gradient(circle,rgba(255,59,85,.16) 0 46%,transparent 47%),rgba(255,59,85,.06)}
+.stick.fire::before,.stick.fire::after{content:"";position:absolute;background:rgba(255,59,85,.6);left:50%;top:6px;bottom:6px;width:2px;transform:translateX(-50%)}
+.stick.fire::after{top:50%;left:6px;right:6px;bottom:auto;height:2px;width:auto;transform:translateY(-50%)}
+.stick.fire i{background:rgba(255,59,85,.55);box-shadow:0 0 18px rgba(255,59,85,.6)}
+.stick.fire.shoot i{background:#ff3b55}
+#tpad .tb{position:absolute;transform:translate(50%,50%);width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(13,11,22,.6);color:#f6f2ea;font:700 13px Rubik;padding:0;touch-action:none;line-height:1.05;display:grid;place-items:center;backdrop-filter:blur(2px)}
+#tpad .tb.on{background:rgba(255,210,74,.45)}
+#tpad .tb em{position:absolute;top:-4px;left:-4px;min-width:20px;height:20px;border-radius:10px;background:#ffd24a;color:#1a1405;font:700 12px/20px Rubik;font-style:normal}
+#tpad .tb.none{opacity:.38}
+#bAct{width:78px!important;height:78px!important;background:rgba(255,210,74,.92)!important;color:#1a1405!important;border-color:#fff3c4!important;font:17px/1.05 "Secular One",sans-serif!important;padding:6px!important;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+#bAct.idle{background:rgba(13,11,22,.55)!important;color:rgba(246,242,234,.6)!important;border-color:rgba(255,255,255,.25)!important;font-size:14px!important}
+#bW{width:70px!important;height:70px!important;border-radius:18px!important}
+#bW b{font:15px "Secular One",sans-serif;color:#ffd24a;display:block}
+#bW small{font:600 11px Rubik;direction:ltr;opacity:.85}
+#tpad .car,body.incar #tpad .foot{display:none}
+body.incar #tpad .car{display:grid}
+#tabil{position:absolute;left:var(--sl);top:calc(var(--st) + 190px);display:flex;flex-direction:column;gap:6px}
+#tabil button{width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,8,20,.55);padding:0;overflow:hidden;color:#fff;touch-action:none}
 #tabil img{width:100%;height:100%;display:block}
 #tabil button.cool{opacity:.4}
 #tabil button.ready{box-shadow:0 0 16px var(--red);border-color:var(--red)}
-body.touch #abil{display:none}
-body.touch #bl{width:120px;left:10px}
-body.touch #mini{width:120px;height:120px}
-body.touch #tr{right:10px}
+#wheel{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:rgba(5,4,10,.55)}
+#wheel div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:min(560px,92vw)}
+#wheel button{min-width:96px;min-height:64px;border-radius:16px;border:2px solid rgba(255,255,255,.2);background:#1c1830;font:16px "Secular One",sans-serif;color:#fff}
+#wheel button.on{background:#ffd24a;color:#1a1405}
+#wheel button small{display:block;font:600 11px Rubik;opacity:.7;direction:ltr}
+#phoneBtn{position:absolute;top:var(--st);left:calc(16px + 54px);width:46px;height:46px;border-radius:12px;border:0;background:var(--panel);font-size:22px;pointer-events:auto}
+#hpN{font:700 12px Rubik;text-shadow:0 1px 0 #000;display:flex;justify-content:space-between;margin-top:3px}
+#hpN span{color:#9fd0ff}
+#rotate{position:fixed;inset:0;z-index:40;display:none;place-content:center;text-align:center;gap:14px;background:#0d0b16;padding:24px}
+#rotate b{font:30px "Secular One",sans-serif;color:var(--gold)}
+#rotate i{font-size:64px;font-style:normal;display:block;animation:turn 1.6s ease-in-out infinite}
+@keyframes turn{50%{transform:rotate(-90deg)}}
+@media (orientation:portrait){body.touch.playing:not(.portraitOk) #rotate{display:grid}}
+body.touch #abil,body.touch #wbar,body.touch #wbox{display:none}
+body.touch #pauseBtn{left:var(--sl);top:var(--st)}
+body.touch #phoneBtn{left:calc(var(--sl) + 54px);top:var(--st)}
+body.touch #bl{top:calc(var(--st) + 54px);bottom:auto;left:var(--sl);width:104px}
+body.touch #mini{width:104px;height:104px}
+@media (max-height:400px){body.touch #bl{width:84px}body.touch #mini{width:84px;height:84px}#tabil{top:calc(var(--st) + 182px);display:grid;grid-template-columns:36px 36px;gap:5px}#tabil button{width:36px;height:36px}#tabil button[data-ab=rage]{font-size:11px!important}}
+body.touch #tr{right:var(--sr);top:var(--st)}
 body.touch #money{font-size:26px}
-body.touch #stars i{font-size:20px}
-body.touch #pauseBtn{left:auto;right:auto;left:10px}
-body.touch #speedo{left:140px;min-width:100px;padding:6px 10px}
-body.touch #speedo b{font-size:28px}
-body.touch #steps{left:10px}
+body.touch #stars i{font-size:19px}
+body.touch #obj{max-width:min(46vw,420px);font-size:14px;padding:5px 12px;top:var(--st)}
+body.touch #steps{left:50%;transform:translateX(-50%);top:calc(var(--st) + 44px);max-width:min(44vw,380px);padding:3px 10px;font-size:12px;text-align:center;border-inline-start:0;border-bottom:2px solid var(--gold)}
+body.touch #steps li:not(.cur),body.touch #steps b{display:none}
+body.touch #steps ol{margin:0;padding:0;list-style:none}
+body.touch #radio{top:calc(var(--st) + 86px);max-width:min(50vw,460px);padding:4px 12px 4px 4px}
+body.touch #radio img{width:34px;height:34px}
+body.touch #radio span{font-size:13px}
+body.touch #prompt{bottom:calc(var(--sb) + 6px);font-size:14px;padding:5px 12px;max-width:42vw;white-space:normal;text-align:center}
+body.touch #prog{bottom:calc(var(--sb) + 44px)}
+body.touch #toast{bottom:auto;top:calc(var(--st) + 128px);font-size:14px;max-width:46vw}
+body.touch #speedo{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 40px);min-width:96px;padding:4px 10px}
+body.touch #speedo b{font-size:26px}
+body.touch #banner{top:30%}
+body.touch #banner h2{font-size:clamp(28px,6vw,48px)}
+body.touch #boss{top:calc(var(--st) + 128px);width:min(360px,46vw)}
 body.touch #dHint::after{content:" (גע במסך)"}
-@media (max-width:700px){
-  body #obj{top:calc(max(10px,env(safe-area-inset-top)) + 118px);max-width:92vw;font-size:14px;padding:6px 12px}
-  body #radio{top:calc(max(10px,env(safe-area-inset-top)) + 170px);max-width:94vw}
-  body #boss{top:calc(max(10px,env(safe-area-inset-top)) + 232px)}
-  #wbox .gr{display:none}
-  #dImg{width:64px;height:64px}
-  #dText{font-size:16px}
-  #banner{top:30%}
-  #steps{top:calc(max(10px,env(safe-area-inset-top)) + 62px);max-width:44vw;padding:4px 10px;font-size:12px}
-  #steps li:not(.cur),#steps b{display:none}
-  #steps ol{margin:0;padding:0;list-style:none}
-  #wbar{max-width:52vw}
-  #wbar button{min-height:28px;padding:1px 6px;font-size:11px}
-  #wbar kbd{display:none}
-  #toast{bottom:auto;top:40%}
-}
-@media (max-height:520px){
-  #tbtns{bottom:max(8px,env(safe-area-inset-bottom));right:8px;grid-template-columns:repeat(3,50px);gap:6px}
-  #tbtns button{width:50px;height:50px;font-size:11.5px}
-  #steps{max-width:40vw;padding:4px 10px;font-size:12px}
-  #steps li:not(.cur),#steps b{display:none}
-  #steps ol{margin:0;padding:0;list-style:none}
-  #wbar{max-width:44vw}
-  #wbar button{min-height:26px;padding:1px 6px;font-size:11px}
-  #wbar kbd{display:none}
-  body.touch #speedo{padding:4px 8px;min-width:84px}
-  body.touch #speedo b{font-size:22px}
-  #toast{bottom:auto;top:40%}
-  #obj{font-size:14px;padding:5px 12px}
-}
+body.touch #dlg{bottom:10px;width:min(700px,92vw);padding:8px 12px}
+body.touch #dImg{width:58px;height:58px}
+body.touch #dText{font-size:15px;min-height:2.4em;margin:2px 0}
+body.touch #letter div{height:5vh}
 @media (pointer:coarse){.keys{display:none}}
 
 /* ---------- screens ---------- */
@@ -195,7 +216,37 @@ html[data-offline] #share .pc{display:none}
 @media(max-width:860px){#title .wrap{grid-template-columns:minmax(0,1fr);align-content:start}#title{background:rgba(13,11,22,.82)}}
 @media(max-width:520px){#cards{grid-template-columns:minmax(0,1fr)}}
 .panel{max-width:860px;margin:clamp(12px,5vh,60px) auto;background:rgba(16,13,28,.96);border:2px solid rgba(255,255,255,.1);border-radius:22px;padding:clamp(16px,3vw,32px);box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#pause,#shop,#help{background:rgba(5,4,10,.6);backdrop-filter:blur(4px)}
+#pause,#shop,#help,#jobs,#casino,#phone{background:rgba(5,4,10,.6);backdrop-filter:blur(4px)}
+.phgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+@media(max-width:700px){.phgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.phgrid button{border:2px solid rgba(255,255,255,.1);background:#1c1830;border-radius:16px;padding:10px;min-height:92px;font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.phgrid b{font:15px "Secular One",sans-serif}.phgrid small{font-size:12px;opacity:.65}
+.phgrid button:disabled{opacity:.35}
+#phVoice{font:16px "Secular One",sans-serif}
+#jobList{display:grid;gap:10px;margin-top:12px}
+.item.job{border-color:rgba(255,170,60,.45)}
+.item.job small{line-height:1.4}
+#csMoney{font:28px "Secular One";color:#7dff7a;direction:ltr}
+#csTabs button.on{background:#ff5a8c;color:#fff}
+#csBets{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#csBets button{border:2px solid #c9a227;background:#2a0a14;color:#ffd24a;border-radius:50%;width:62px;height:62px;font:700 13px Rubik;direction:ltr}
+#csBets button.on{background:#c9a227;color:#1a1405}
+#csGame{margin-top:14px;text-align:center;min-height:180px}
+.reels{display:flex;justify-content:center;gap:10px;margin:6px 0 14px}
+.reels i{font-style:normal;font-size:58px;width:96px;height:96px;display:grid;place-items:center;background:#fff8e8;border-radius:14px;border:4px solid #c9a227;box-shadow:inset 0 -8px 0 rgba(0,0,0,.08)}
+.tbl{opacity:.7;font-size:13px;margin-top:10px}
+.wheel{width:110px;height:110px;margin:4px auto 12px;border-radius:50%;display:grid;place-items:center;font:44px "Secular One",sans-serif;border:6px solid #c9a227;background:#222}
+.wheel.red{background:#b01818}.wheel.black{background:#111}.wheel.green{background:#1f6b3a}
+.rbets{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.rbets button,.rnum button{border:0;border-radius:12px;padding:8px 14px;background:#2b2742;font-weight:700;min-height:42px}
+.rbets button.on{background:#ffd24a;color:#1a1405}
+.rnum{display:flex;justify-content:center;align-items:center;gap:12px;margin:10px 0}.rnum b{font:28px "Secular One";min-width:44px}
+#csGame .btn{margin-top:12px}
+.bj{display:grid;gap:10px;margin-bottom:6px}.bj small{display:block;opacity:.7;margin-bottom:4px}
+.card{font-style:normal;display:inline-grid;place-items:center;width:52px;height:72px;margin:0 3px;background:#fff;color:#111;border-radius:8px;font:700 20px Rubik;direction:ltr}
+.card.red{color:#c0392b}.card.back{background:#7a1a2a;color:#ffd24a}
+#csMsg{text-align:center;font:20px "Secular One",sans-serif;min-height:1.4em;margin:10px 0 0}
+#csMsg.win{color:#7dff7a}#csMsg.bad{color:#ff8a8a}
 .panel h2{font-size:40px;color:var(--gold)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
 .row button,.mini-btn{border:0;border-radius:12px;padding:10px 16px;background:#2b2742;font-weight:700;min-height:44px}
@@ -283,6 +334,7 @@ html[data-offline] #share .pc{display:none}
     <canvas id="mini"></canvas>
     <div class="bar" id="hp"><i id="hpI"></i></div>
     <div class="bar" id="ar"><i id="arI"></i></div>
+    <div id="hpN"><b id="hpV">150</b><span id="arV"></span></div>
   </div>
   <div id="abil">
     <div class="chip" data-ab="S" hidden><img alt="" data-p="S"><kbd>Z</kbd><i></i></div>
@@ -297,24 +349,69 @@ html[data-offline] #share .pc{display:none}
   <div id="letter" hidden><div></div><div></div></div>
   <div id="dlg" hidden><img id="dImg" alt=""><div><b id="dName"></b><p id="dText"></p><small id="dHint">רווח / קליק כדי להמשיך</small></div></div>
   <button id="pauseBtn" aria-label="תפריט">☰</button>
+  <button id="phoneBtn" aria-label="טלפון">📱</button>
 </div>
 
 <div id="touch" hidden>
   <div id="tzone"></div>
-  <div id="stL" class="stick" hidden><i></i></div>
-  <div id="stR" class="stick" hidden><i></i></div>
-  <div id="tbtns">
-    <button data-key="KeyQ">נשק</button><button data-key="KeyR">טעינה</button><button data-key="KeyF" class="big">רכב</button>
-    <button data-key="KeyG">רימון</button><button data-key="Space">בלם</button><button data-key="KeyE" class="big">פעולה</button>
-    <button data-key="ShiftLeft">ניטרו</button><button data-key="KeyH">צופר</button><button data-key="KeyT">הרכב שלי</button>
+  <div id="stL" class="stick rest"><i></i></div>
+  <div id="stR" class="stick fire rest"><i></i></div>
+  <div id="tpad">
+    <button class="tb" id="bAct" style="right:calc(var(--sr) + 46px);bottom:calc(var(--sb) + 204px)">פעולה</button>
+    <button class="tb" id="bW" style="right:calc(var(--sr) + 258px);bottom:calc(var(--sb) + 176px)" aria-label="החלפת נשק"><b id="bWn">אקדח</b><small id="bWa"></small></button>
+    <button class="tb foot" data-key="KeyG" id="bG" style="right:calc(var(--sr) + 36px);bottom:calc(var(--sb) + 112px)">💣<em id="bGn">0</em></button>
+    <button class="tb foot" data-key="KeyY" id="bM" style="right:calc(var(--sr) + 36px);bottom:calc(var(--sb) + 40px)">🔥<em id="bMn">0</em></button>
+    <button class="tb foot" data-key="KeyB" id="bH" style="right:calc(var(--sr) + 150px);bottom:calc(var(--sb) + 218px)">❤️<em id="bHn">0</em></button>
+    <button class="tb car" data-key="ShiftLeft" style="right:calc(var(--sr) + 36px);bottom:calc(var(--sb) + 112px)">ניטרו</button>
+    <button class="tb car" data-key="Space" style="right:calc(var(--sr) + 36px);bottom:calc(var(--sb) + 40px)">בלם</button>
+    <button class="tb car" data-key="KeyH" style="right:calc(var(--sr) + 150px);bottom:calc(var(--sb) + 218px)">צופר</button>
   </div>
   <div id="tabil">
     <button data-key="KeyZ" data-ab="S" hidden aria-label="S — מכ״ם"><img alt="" data-p="S"></button>
     <button data-key="KeyX" data-ab="menman" hidden aria-label="מנמן — קשרים"><img alt="" data-p="menman"></button>
     <button data-key="KeyC" data-ab="juju" hidden aria-label="ג׳וג׳ו — טלפון"><img alt="" data-p="juju"></button>
-    <button data-key="KeyV" data-ab="rage" aria-label="טירוף" style="font:15px 'Secular One';color:#ff3b55">טירוף</button>
+    <button data-key="KeyV" data-ab="rage" aria-label="טירוף" style="font:13px 'Secular One';color:#ff3b55">טירוף</button>
   </div>
+  <div id="wheel" hidden><div id="wheelIn"></div></div>
 </div>
+
+<div id="rotate"><i>📱</i><b>סובב את הטלפון לרוחב</b><p>המשחק בנוי לשתי ידיים: אגודל שמאל זז, אגודל ימין מכוון ויורה.</p><div class="row" style="justify-content:center"><button id="rotOk">להמשיך לאורך בכל זאת</button></div></div>
+
+<section id="phone" class="screen" hidden>
+  <div class="panel">
+    <div class="shophead"><div><h2>הטלפון של לוקו</h2><p>עבודות, יעדים במפה והגדרות.</p></div></div>
+    <div class="phgrid">
+      <button id="phJobs">💼<b>עבודות של מנמן</b><small>גניבת הסחורה של הנחשים</small></button>
+      <button id="phCar">🚗<b>הזמן את הרכב שלי</b><small>המכונאי מביא אותו אליך</small></button>
+      <button data-go="casino">🎰<b>קזינו המרינה</b><small>סמן מסלול</small></button>
+      <button data-go="hospital">🏥<b>בית החולים</b><small>טיפול מלא ב־$200</small></button>
+      <button data-go="gunshop">🔫<b>הנשקייה של ג׳וג׳ו</b><small>נשקים, אפודים, מולוטוב</small></button>
+      <button data-go="jobs">🪑<b>הספסל של מנמן</b><small>סמן מסלול</small></button>
+      <button id="phMap">🗺️<b>מפה וסטטיסטיקה</b><small>לחיצה על המפה קובעת יעד</small></button>
+      <button id="phVoice">קולות</button>
+    </div>
+    <div class="row"><button id="phClose">סגור את הטלפון</button></div>
+  </div>
+</section>
+
+<section id="jobs" class="screen" hidden>
+  <div class="panel">
+    <div class="shophead"><div><h2>העבודות של מנמן</h2><p>״הנחשים מרוויחים יותר מדי. בוא נעזור להם להפסיק.״ בוחרים עבודה, והקו הצהוב מוביל אליה.</p></div></div>
+    <div id="jobList"></div>
+    <div class="row"><button id="jobsClose">לא עכשיו</button></div>
+  </div>
+</section>
+
+<section id="casino" class="screen" hidden>
+  <div class="panel">
+    <div class="shophead"><div><h2>קזינו המרינה</h2><p>מהמרים בכסף של המשחק. הבית מנצח בדרך כלל. בדרך כלל.</p></div><div id="csMoney"></div></div>
+    <div id="csTabs" class="row"><button data-tab="slots">מכונת מזל</button><button data-tab="roul">רולטה</button><button data-tab="bj">בלאק ג׳ק</button></div>
+    <div id="csBets"><span>הימור:</span><button data-bet="50">$50</button><button data-bet="100">$100</button><button data-bet="500">$500</button><button data-bet="1000">$1,000</button><button data-bet="5000">$5,000</button></div>
+    <div id="csGame"></div>
+    <p id="csMsg"></p>
+    <div class="row"><button id="csClose">יציאה מהקזינו</button></div>
+  </div>
+</section>
 
 <section id="title" class="screen">
   <div class="wrap">
@@ -339,7 +436,7 @@ html[data-offline] #share .pc{display:none}
         </div>
         <div class="pc">במחשב: <a href="loko-offline.html" download="loko-offline.html">הורדת קובץ אחד</a> שנפתח בדפדפן גם בלי אינטרנט.</div>
       </div>
-      <p class="keys">WASD לתזוזה · עכבר לכיוון ולירי · F רכב · Shift ניטרו · T הרכב שלך · שש שליחויות עם נקודות שמירה</p>
+      <p class="keys">WASD לתזוזה · עכבר לכיוון ולירי · F רכב · E פעולה · G/Y רימון ומולוטוב · B עזרה ראשונה · Shift ניטרו</p>
     </div>
     <div id="cards"></div>
   </div>
@@ -394,12 +491,13 @@ html[data-offline] #share .pc{display:none}
           <tr><td>F / Enter</td><td>כניסה, יציאה או חטיפת רכב</td></tr>
           <tr><td>רווח</td><td>בלם יד (החלקות!)</td></tr>
           <tr><td>R</td><td>טעינה מחדש</td></tr>
-          <tr><td>1–8 / Q / גלגלת</td><td>החלפת נשק (או לחיצה על הנשק בפינה)</td></tr>
+          <tr><td>1–9, 0 / Q / גלגלת</td><td>החלפת נשק (או לחיצה על הנשק בפינה)</td></tr>
           <tr><td>Shift ברכב</td><td>ניטרו</td></tr>
           <tr><td>H</td><td>צופר — מפנה את הולכי הרגל</td></tr>
           <tr><td>T</td><td>המכונאי מביא את הרכב האישי שלך</td></tr>
-          <tr><td>G</td><td>זריקת רימון לכיוון העכבר</td></tr>
-          <tr><td>E (החזק)</td><td>פעולה — לנפץ ויטרינות, לפרוץ כספומט</td></tr>
+          <tr><td>G / Y</td><td>זריקת רימון / בקבוק מולוטוב לכיוון העכבר</td></tr>
+          <tr><td>B</td><td>ערכת עזרה ראשונה (+80 בריאות)</td></tr>
+          <tr><td>E (החזק)</td><td>פעולה — לשדוד אדם או קופה, לפרוץ כספומט, לאכול בדוכן, לשחק בקזינו</td></tr>
           <tr><td>V</td><td>הטירוף של לוקו (כשהמד מלא)</td></tr>
           <tr><td>Z · X · C</td><td>היכולות של S, מנמן וג׳וג׳ו</td></tr>
           <tr><td>Esc / P</td><td>הפסקה ומפה</td></tr>
@@ -409,9 +507,12 @@ html[data-offline] #share .pc{display:none}
       <div>
         <h3>מסך מגע</h3>
         <ul>
-          <li>חצי שמאל של המסך — ג׳ויסטיק תזוזה. דחיפה עד הסוף — ריצה.</li>
-          <li>חצי ימין — ג׳ויסטיק כיוון. דחיפה חזקה יורה, עם כיוון אוטומטי לאויב הקרוב.</li>
-          <li>ברכב: מכוונים את הג׳ויסטיק לכיוון הנסיעה.</li>
+          <li>מחזיקים את הטלפון לרוחב. אגודל שמאל — תזוזה (דחיפה עד הסוף — ריצה).</li>
+          <li>אגודל ימין — הכוונת האדומה: גוררים לכיוון, והיא יורה לבד עם כיוון אוטומטי לאויב. נגיעה קצרה — יריה באויב הקרוב.</li>
+          <li>הכפתור הצהוב משנה את עצמו לפי המצב: היכנס לרכב, שדוד, פרוץ, אכול, שחק. מחזיקים אותו כדי לשדוד.</li>
+          <li>כפתור הנשק: נגיעה — הנשק הבא, החזקה — גלגל נשקים. 💣 רימון, 🔥 מולוטוב, ❤️ ערכת עזרה.</li>
+          <li>ברכב: מכוונים את הג׳ויסטיק לכיוון הנסיעה. ניטרו, בלם וצופר מימין.</li>
+          <li>📱 למעלה — הטלפון: עבודות, מסלול לקזינו ולבית החולים, והפעלה או כיבוי של הקולות.</li>
         </ul>
         <h3>הכנופיה</h3>
         <ul>
@@ -445,6 +546,7 @@ html[data-offline] #share .pc{display:none}
 <script src="js/world.js"></script>
 <script src="js/actors.js"></script>
 <script src="js/story.js"></script>
+<script src="js/extra.js"></script>
 <script src="js/game.js"></script>
 <script>
 { for (const img of document.querySelectorAll('img[data-p]')) img.src = portrait(img.dataset.p); }
@@ -474,7 +576,7 @@ html[data-offline] #share .pc{display:none}
     // the message shows once the game's own worker has finished saving every file
     let tries = 0;
     const check = () => navigator.serviceWorker.getRegistration('./').then(reg => {
-      if (reg && reg.active && /\/loko\/$/.test(reg.scope)) return caches.has('loko-v3').then(ok => { if (ok) $('offOk').hidden = false; else throw 0; });
+      if (reg && reg.active && /\/loko\/$/.test(reg.scope)) return caches.has('loko-v4').then(ok => { if (ok) $('offOk').hidden = false; else throw 0; });
       throw 0;
     }).catch(() => { if (++tries < 60) setTimeout(check, 1000); });
     check();

@@ -163,7 +163,7 @@ const MISSIONS = [
         ['loko', 'בלגן? אני? S, אתה פוגע ברגשות שלי.'],
         ['S', 'תשיג רכב ותבוא למוסך. כולם מחכים לך.'],
       ] },
-      { cp: true, obj: () => G.touchHint('השג רכב — עמוד ליד מכונית ולחץ F', 'השג רכב — עמוד ליד מכונית ולחץ על כפתור הרכב'), start(m) {
+      { cp: true, obj: () => G.touchHint('השג רכב — עמוד ליד מכונית ולחץ F', 'השג רכב — עמוד ליד מכונית ולחץ על הכפתור הצהוב'), start(m) {
         mCar('sport', 3700, 668, Math.PI, { color: '#e0262e' });
       }, update: () => !!G.player.inCar },
       { obj: 'סע למוסך של S', start(m) { m.marker = { ...W.poi.garage, r: 60 }; G.radio('S', 'המוסך ברחוב השלישי מדרום-מערב. עקוב אחרי הסימון הצהוב.'); }, update: () => near(W.poi.garage.x, W.poi.garage.y, 70) },
@@ -225,7 +225,7 @@ const MISSIONS = [
         }
         return m.d.phase === 3 && m.t - m.d.t0 > 4.5;
       } },
-      { cp: true, obj: m => `נפץ את הוויטרינות — ${G.touch ? 'החזק את כפתור הפעולה' : 'החזק E'} ליד ויטרינה (${m.d.smashed}/4)`, start(m, restored) {
+      { cp: true, obj: m => `נפץ את הוויטרינות — ${G.touch ? 'החזק את הכפתור הצהוב' : 'החזק E'} ליד ויטרינה (${m.d.smashed}/4)`, start(m, restored) {
         setCrew(['menman'], restored ? 'jewel' : null);
         crewById('menman').task = null;
         for (const v of W.vitrines) v.broken = false;
@@ -254,7 +254,7 @@ const MISSIONS = [
         m.marker = null;
         return m.d.smashed >= 4;
       } },
-      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'ברחו מהמשטרה! (כפתור מנמן מוריד 2 כוכבים)' : 'ברחו מהמשטרה! (X — מנמן מוריד 2 כוכבים)') : 'נקי', start(m, restored) {
+      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'ברחו מהמשטרה! (התמונה של מנמן משמאל מורידה 2 כוכבים)' : 'ברחו מהמשטרה! (X — מנמן מוריד 2 כוכבים)') : 'נקי', start(m, restored) {
         G.save.abil.menman = true;
         setWanted(2);
         if (restored) {
@@ -325,7 +325,7 @@ const MISSIONS = [
           G.pickups[G.pickups.length - 1].onPick = () => { m.d.bags++; if (m.d.bags === 1) { setWanted(3); G.radio('S', 'המשטרה בדרך. תעשו את זה מהר!'); } };
         }
       }, update: m => m.d.bags >= 3 },
-      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'אבדו את המשטרה (כפתור ג׳וג׳ו מנקה הכל)' : 'אבדו את המשטרה (C — ג׳וג׳ו מתקשר לגולן)') : 'הביאו את הכסף למוסך', start(m, restored) {
+      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'אבדו את המשטרה (התמונה של ג׳וג׳ו משמאל מנקה הכל)' : 'אבדו את המשטרה (C — ג׳וג׳ו מתקשר לגולן)') : 'הביאו את הכסף למוסך', start(m, restored) {
         if (restored) {
           setCrew(['juju'], 'here');
           const t = m.d.truck;
@@ -599,12 +599,12 @@ const MISSIONS = [
 
 /* ---------- what to do, step by step (shown as a checklist) and hints when stuck ---------- */
 const STEPS = [
-  [['השג רכב', 'עמוד ליד מכונית ולחץ F (במגע: כפתור "רכב"). אפשר גם לחטוף רכב עם נהג.'],
+  [['השג רכב', 'עמוד ליד מכונית ולחץ F (במגע: הכפתור הצהוב מימין). אפשר גם לחטוף רכב עם נהג.'],
    ['סע למוסך של S', 'עקוב אחרי הקו הצהוב על הכביש ובמפה הקטנה. המוסך בדרום־מערב העיר.'],
    ['תרגול ירי — 6 בקבוקים', 'הבקבוקים הירוקים בחצר מימין למוסך. כוון עליהם וירה. R — טעינה.']],
   [['סע עם מנמן לחנות היהלומים', 'המכונית הסגולה מחכה מול המוסך. היכנס (F) ועקוב אחרי הקו הצהוב.'],
    ['צא מהרכב — מנמן מסיח את השומר', 'צא מהרכב (F) ופשוט חכה רגע ליד החנות. מנמן עושה את העבודה.'],
-   ['נפץ 4 ויטרינות', 'היכנס לחנות, עמוד צמוד לוויטרינה והחזק E (במגע: כפתור "פעולה"). המאבטחים יגיעו מהחדר האחורי.'],
+   ['נפץ 4 ויטרינות', 'היכנס לחנות, עמוד צמוד לוויטרינה והחזק E (במגע: להחזיק את הכפתור הצהוב). המאבטחים יגיעו מהחדר האחורי.'],
    ['ברח מהמשטרה', 'צא משדה הראייה של השוטרים עד שהכוכבים מפסיקים להבהב ונעלמים. X — מנמן מוריד 2 כוכבים.'],
    ['חזור למוסך', 'עקוב אחרי הקו הצהוב חזרה למוסך של S.']],
   [['סע לנקודת המארב', 'הטנדר מחכה מול המוסך. עקוב אחרי הקו הצהוב.'],
@@ -631,13 +631,13 @@ function stepIndex(m) { let k = -1; for (let i = 0; i <= m.i && i < m.def.stages
 function updateSteps() {
   const el = $('steps'), m = G.mission;
   if (!m || G.state === 'title') { el.hidden = true; G._stepKey = ''; return; }
-  const list = STEPS[m.idx] || [], cur = stepIndex(m), key = m.idx + ':' + cur;
+  const list = m.def.steps || STEPS[m.idx] || [], cur = stepIndex(m), key = m.def.title + ':' + cur;
   el.hidden = false;
   if (key === G._stepKey) return;
   G._stepKey = key;
   el.innerHTML = `<b>${m.def.title}</b><ol>${list.map((s, i) => `<li class="${i < cur ? 'done' : i === cur ? 'cur' : ''}">${s[0]}</li>`).join('')}</ol><small>שלב ${Math.max(1, cur + 1)} מתוך ${list.length}</small>`;
 }
-function stepHint(m) { const s = (STEPS[m.idx] || [])[stepIndex(m)]; return s ? s[1] : null; }
+function stepHint(m) { const s = (m.def.steps || STEPS[m.idx] || [])[stepIndex(m)]; return s ? s[1] : null; }
 
 /* ---------- crew management ---------- */
 function crewById(id) { return G.crew.find(c => c.cid === id); }
@@ -685,6 +685,13 @@ const MS = {
     setWanted(0);
     G.banner(def.title, def.sub, 3);
     G.stats.missionsTried++;
+    this.next();
+  },
+  // side jobs run through the same runner, but don't move the story
+  startJob(def) {
+    G.mission = { idx: -1, def, job: true, i: -1, d: {}, cp: null, t: 0, marker: null };
+    G.noPolice = false;
+    G.banner(def.title, def.sub, 3);
     this.next();
   },
   next() {
@@ -735,13 +742,12 @@ const MS = {
     const m = G.mission;
     const def = m.def;
     G.addMoney(def.reward);
-    G.save.story = Math.max(G.save.story, m.idx + 1);
-    G.stats.missions++;
+    if (!m.job) { G.save.story = Math.max(G.save.story, m.idx + 1); G.stats.missions++; }
     this.cleanup(false);
     G.mission = null;
     if (def.done) def.done();
     G.objective('');
-    G.banner('השליחות הושלמה!', `${def.title} · ‎+${fmtMoney(def.reward)}`, 3.5);
+    G.banner(m.job ? 'העבודה בוצעה!' : 'השליחות הושלמה!', `${def.title} · ‎+${fmtMoney(def.reward)}`, 3.5);
     Snd.cash();
     G.persist();
     if (this.queue !== null) { const q = this.queue; this.queue = null; setTimeout(() => { if (!G.mission && G.state === 'play') this.start(q); }, 2600); }

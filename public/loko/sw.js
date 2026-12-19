@@ -1,11 +1,11 @@
 /* Offline support: every file of the game is cached on the first visit, then the game runs without internet.
    Online, game files come from the network so updates arrive; when the network is missing or too slow
    (more than 3 seconds), the cached copy is used. */
-const VERSION = 'loko-v3';
+const VERSION = 'loko-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'fonts/fonts.css', 'fonts/Rubik-hebrew.woff2', 'fonts/Rubik-latin.woff2',
   'fonts/SecularOne-hebrew.woff2', 'fonts/SecularOne-latin.woff2',
-  'js/core.js', 'js/world.js', 'js/actors.js', 'js/story.js', 'js/game.js'];
+  'js/core.js', 'js/world.js', 'js/actors.js', 'js/story.js', 'js/extra.js', 'js/game.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

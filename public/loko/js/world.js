@@ -147,7 +147,7 @@ const SPECIAL = {
   '6,0': 'gas', '7,0': 'parking', '8,0': 'villa', '9,0': 'beach',
   '6,1': 'store', '7,1': 'dealer', '8,1': 'villa', '9,1': 'beach',
   '6,2': 'store', '7,2': 'gunshop2', '8,2': 'park', '9,2': 'beach',
-  '7,3': 'store', '8,3': 'villa', '9,3': 'beach',
+  '6,3': 'casino', '7,3': 'store', '8,3': 'villa', '9,3': 'beach',
   '7,4': 'gas', '8,4': 'store', '9,4': 'beach',
   '7,5': 'parking', '8,5': 'villa', '9,5': 'beach',
 };
@@ -419,7 +419,8 @@ function genSpecial(b, kind) {
     building(L.x + L.w - 170, L.y + 300, 150, L.h - 320, 84);
     W.poi.gunshop2 = { x: L.x + L.w / 2, y: L.y + 290 };
     b.ground = '#4f4b47';
-  } else if (kind === 'villa') genVillas(b);
+  } else if (kind === 'casino') genCasino(b);
+  else if (kind === 'villa') genVillas(b);
   else if (kind === 'beach') genBeach(b);
   else if (kind === 'park') genPark(b);
   else if (kind === 'parking') genParking(b);
@@ -823,6 +824,8 @@ function drawProp(ctx, p) {
     case 'fence':
       ctx.strokeStyle = '#a9abad'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
       break;
+    default:
+      drawExtraProp(ctx, p); // casino tables, slot machines, food carts (extra.js)
   }
 }
 
