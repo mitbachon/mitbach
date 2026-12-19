@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>עמק הדבש</title>
+<meta name="claude:search" content="A farm and town building game in Hebrew: plant crops, raise animals, run factories, fill orders and a delivery truck, dig in a mine and grow a small village into a city across 14 story chapters. The world is saved and keeps working while you are away. Drawn as a sunny top-down valley with a forest edge and a river. Similar to mobile farm-town games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#3f7d3a,#13261a);
+--grass:light-dark(#8fcb5c,#35603a);--grass2:light-dark(#7fbb4e,#2d5532);
+--forest:light-dark(#3d7a37,#183520);--forest2:light-dark(#2f6a2d,#122b19);--forest3:light-dark(#4b8d40,#1f4127);
+--soil:light-dark(#9a6436,#6b4526);--soil2:light-dark(#7d4f29,#54361e);
+--pen:light-dark(#b4de82,#456e3f);
+--panel:light-dark(#fffaf0,#2a2219);--panel2:light-dark(#f6ead2,#3a2f22);
+--ink:light-dark(#3a2412,#f7ecd8);--mute:light-dark(#7a6248,#c4ad8e);
+--honey:#f2a516;--honey2:#d98a00;--red:#d6452b;--ok:#3f9a3a;--gem:#2aa7d6;
+--line:light-dark(#e6d6b8,#4a3d2d);
+--t:56px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3,.fd{font-family:Fredoka,Rubik,sans-serif}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+/* HUD */
+#hud{display:flex;gap:6px;align-items:center;padding:8px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(#6b4423,#5a381c);color:#fff8e6;z-index:30;flex-wrap:wrap}
+.lv{display:flex;align-items:center;gap:8px;background:#0003;border:0;border-radius:24px;padding:3px 12px 3px 4px;min-height:44px}
+.lv b{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--honey) calc(var(--p)*1%),#ffffff30 0);font:700 17px Fredoka,sans-serif;position:relative}
+.lv b::before{content:"";position:absolute;inset:4px;border-radius:50%;background:#6b4423}
+.lv b span{position:relative}
+.lv small{font-size:13px;opacity:.85}
+.chip{display:flex;align-items:center;gap:5px;background:#0003;border:0;border-radius:20px;padding:6px 11px;font-weight:700;font-size:15px;min-height:38px;white-space:nowrap}
+.chip.warn{background:var(--red)}
+.hsp{flex:1}
+#goal{display:flex;align-items:center;gap:10px;margin:0;background:var(--panel);color:var(--ink);border:0;border-bottom:2px solid var(--line);padding:7px 14px;text-align:start;z-index:29;min-height:44px}
+#goal .gt{flex:1;font-size:15px}
+#goal .gt b{color:var(--honey2)}
+#goal .gb{width:70px;height:8px;background:var(--line);border-radius:4px;overflow:hidden;flex:none}
+#goal .gb i{display:block;height:100%;background:var(--ok)}
+/* map */
+#mapwrap{flex:1;overflow:auto;position:relative;z-index:0;direction:ltr;touch-action:pan-x pan-y;scrollbar-width:none;background:var(--forest)}
+#mapwrap::-webkit-scrollbar{display:none}
+#map{position:relative;direction:ltr;width:calc(var(--t)*28);height:calc(var(--t)*28);
+ background-color:var(--forest);
+ background-image:radial-gradient(circle at 25% 30%,var(--forest2) 0 30%,transparent 32%),radial-gradient(circle at 75% 72%,var(--forest3) 0 26%,transparent 28%),radial-gradient(circle at 80% 20%,var(--forest2) 0 18%,transparent 20%);
+ background-size:calc(var(--t)*1.15) calc(var(--t)*1.15)}
+.river{position:absolute;left:0;right:0;bottom:calc(var(--t)*.25);height:calc(var(--t)*1.3);background:linear-gradient(#5fb8e0,#3c93c4);border-block:6px solid #c9b07a}
+.river::after{content:"";position:absolute;inset:30% 0 auto;height:3px;background:repeating-linear-gradient(90deg,#ffffff70 0 22px,transparent 22px 60px)}
+#world{position:absolute;left:calc(var(--t)*2);top:calc(var(--t)*2);width:calc(var(--t)*24);height:calc(var(--t)*24);background-color:var(--grass);
+ background-image:radial-gradient(circle at 30% 40%,var(--grass2) 0 2px,transparent 3px),radial-gradient(circle at 72% 78%,var(--grass2) 0 1.5px,transparent 2.5px);background-size:var(--t) var(--t)}
+#world.placing::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#0002 1px,transparent 1px),linear-gradient(90deg,#0002 1px,transparent 1px);background-size:var(--t) var(--t);z-index:1;pointer-events:none}
+.zone{position:absolute;z-index:900;background-color:var(--forest);
+ background-image:radial-gradient(circle at 25% 30%,var(--forest2) 0 30%,transparent 32%),radial-gradient(circle at 75% 72%,var(--forest3) 0 26%,transparent 28%),radial-gradient(circle at 80% 20%,var(--forest2) 0 18%,transparent 20%);
+ background-size:calc(var(--t)*1.15) calc(var(--t)*1.15);display:grid;place-items:center;box-shadow:inset 0 0 0 2px #0002}
+.zone button{background:#fff8e6;color:#3a2412;border:3px solid #6b4423;border-radius:14px;padding:6px 12px;font:600 15px Fredoka,sans-serif;box-shadow:0 4px 0 #6b4423;min-height:44px;direction:rtl}
+.zone button.no{opacity:.75}
+.b{position:absolute;container-type:size;cursor:pointer}
+.b svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.sign{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:15cqw;line-height:1;pointer-events:none}
+.crop{position:absolute;inset:12% 10% 14%;display:grid;grid-template-columns:1fr 1fr;place-items:center;font-size:30cqw;line-height:1;pointer-events:none}
+.crop.g1{font-size:22cqw}.crop.g2{font-size:24cqw;opacity:.8}
+.anim{position:absolute;inset:26% 10% 12% 40%;display:flex;flex-wrap:wrap;gap:2cqw;align-content:center;justify-content:center;font-size:15cqw;line-height:1;pointer-events:none}
+.anim span.z{opacity:.55}
+.bub{position:absolute;left:50%;top:-4%;transform:translateX(-50%);width:calc(var(--t)*.66);height:calc(var(--t)*.66);border-radius:50%;background:#fff;box-shadow:0 3px 0 #0003,0 0 0 3px var(--honey);display:grid;place-items:center;font-size:calc(var(--t)*.38);z-index:2;pointer-events:none;animation:bob 1.2s ease-in-out infinite}
+.bub small{position:absolute;bottom:-6px;right:-6px;background:var(--red);color:#fff;font:700 11px Rubik;border-radius:9px;padding:0 5px}
+@keyframes bob{50%{transform:translate(-50%,-5px)}}
+.bar{position:absolute;left:12%;right:12%;bottom:3%;height:6px;background:#0006;border-radius:3px;overflow:hidden;pointer-events:none;z-index:2}
+.bar i{display:block;height:100%;background:var(--honey);width:0}
+.scaf{position:absolute;inset:8%;background:repeating-linear-gradient(45deg,#f2a51660 0 8px,#6b442340 8px 16px);border:2px dashed #6b4423;border-radius:6px;pointer-events:none;z-index:1}
+.ghost{position:absolute;z-index:950;background:#54c75a55;outline:3px dashed #2f8a35;border-radius:6px;pointer-events:none}
+.ghost.bad{background:#e0442a55;outline-color:#b22}
+.ghost svg{opacity:.75;width:100%;height:100%}
+.fl{position:fixed;z-index:200;pointer-events:none;font:700 18px Fredoka,sans-serif;color:#fff;text-shadow:0 2px 0 #0008;animation:up 1s ease-out forwards;white-space:nowrap}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+/* floating buttons */
+#fab{position:absolute;left:12px;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:25}
+#fab button,.zm button{width:52px;height:52px;border-radius:50%;border:3px solid #6b4423;background:#fff8e6;color:#3a2412;font-size:22px;box-shadow:0 4px 0 #6b4423;display:grid;place-items:center;position:relative}
+#fab button small{position:absolute;top:-8px;left:-8px;background:var(--red);color:#fff;font:700 12px Rubik;border-radius:10px;padding:1px 6px}
+.zm{position:absolute;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:25}
+.zm button{width:44px;height:44px;font-size:20px;font-weight:700}
+/* dock */
+#dock{display:flex;justify-content:space-around;background:linear-gradient(#6b4423,#4f3118);padding:6px 4px max(6px,env(safe-area-inset-bottom));z-index:30;gap:2px}
+#dock button{flex:1;max-width:96px;border:0;background:none;color:#fff8e6;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12.5px;font-weight:500;min-height:54px;border-radius:12px;position:relative;padding:4px 0}
+#dock button span{font-size:24px;line-height:1.1}
+#dock button:active{background:#0003}
+#dock button[disabled]{opacity:.4}
+#dock em{position:absolute;top:0;right:calc(50% - 26px);background:var(--red);color:#fff;font:700 12px Rubik;font-style:normal;border-radius:10px;padding:0 6px;min-width:20px}
+#placebar{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--panel);border:3px solid #6b4423;border-radius:18px;padding:8px 10px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 0 #0003;max-width:calc(100% - 140px)}
+#placebar p{margin:0 4px;font-size:14px}
+/* sheet */
+#shade{position:fixed;inset:0;background:#0007;z-index:50}
+#sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(620px,100%);max-height:86%;background:var(--panel);border-radius:22px 22px 0 0;z-index:51;display:flex;flex-direction:column;box-shadow:0 -6px 30px #0005;border-top:5px solid var(--honey)}
+#sheet header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
+#sheet header h2{margin:0;font-size:24px;line-height:1.05;flex:1}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--panel2);font-size:20px}
+.sb{overflow:auto;padding:4px 16px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.sb p{margin:6px 0}
+.mute{color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:0 16px 8px;scrollbar-width:none}
+.tabs button{flex:none;border:2px solid var(--line);background:var(--panel2);border-radius:20px;padding:8px 14px;font-weight:600;min-height:42px}
+.tabs button.on{background:var(--honey);border-color:var(--honey2);color:#3a2412}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:var(--panel2);border:2px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.card.lock{opacity:.6}
+.card .th{height:74px;position:relative;container-type:size}
+.card .th svg{position:absolute;inset:0;margin:auto;height:100%;width:auto;max-width:100%}
+.card .th .sign{font-size:14cqh;top:36%}
+.card h3{margin:0;font-size:17px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:9px 14px;font-weight:700;background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line),0 3px 0 var(--line);min-height:44px}
+.btn.pri{background:var(--ok);color:#fff;box-shadow:0 3px 0 #2a6b27}
+.btn.hon{background:var(--honey);color:#3a2412;box-shadow:0 3px 0 var(--honey2)}
+.btn.gem{background:var(--gem);color:#fff;box-shadow:0 3px 0 #1a7aa0}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 3px 0 #8f2a19}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn:focus-visible,.tabs button:focus-visible,#dock button:focus-visible,.x:focus-visible{outline:3px solid var(--gem);outline-offset:2px}
+.it{font-size:20px;line-height:1}
+.need{display:inline-flex;align-items:center;gap:3px;background:var(--panel);border-radius:10px;padding:3px 8px;font-weight:700;font-size:14px;border:2px solid var(--line)}
+.need.ok{border-color:#7cc36f}.need.no{border-color:#e48b78;color:var(--red)}
+.list{display:flex;flex-direction:column;gap:10px}
+.ord{background:var(--panel2);border:2px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.ord.can{border-color:var(--ok);box-shadow:0 0 0 2px #3f9a3a40}
+.pbar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ok)}
+.pbar.h i{background:var(--honey)}
+.rec{display:flex;align-items:center;gap:10px;background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:8px 10px}
+.rec .big{font-size:30px;width:40px;text-align:center}
+.rec .mid{flex:1;display:flex;flex-direction:column;gap:4px}
+.q{display:flex;gap:6px;flex-wrap:wrap}
+.slot{width:54px;height:54px;border-radius:12px;background:var(--panel2);border:2px dashed var(--line);display:grid;place-items:center;font-size:26px;position:relative;overflow:hidden}
+.slot.on{border-style:solid;border-color:var(--honey)}
+.slot.done{border-style:solid;border-color:var(--ok);background:#3f9a3a22}
+.slot i{position:absolute;left:0;bottom:0;height:5px;background:var(--honey)}
+.mine{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;background:#3b2a1f;padding:8px;border-radius:14px}
+.mine button{aspect-ratio:1;border:0;border-radius:9px;font-size:22px;display:grid;place-items:center;min-height:40px}
+.mine .c1{background:#a47a52;box-shadow:inset 0 -5px 0 #7c5636}
+.mine .c2{background:#8d8a86;box-shadow:inset 0 -5px 0 #5f5c58}
+.mine .c3{background:#6b6a73;box-shadow:inset 0 -5px 0 #45444c}
+.mine .op{background:#241912;color:#fff}
+.mine .dig{outline:2px solid var(--honey);outline-offset:-2px}
+.mine button[disabled]{cursor:default}
+.mine .c1[disabled],.mine .c2[disabled],.mine .c3[disabled]{filter:brightness(.6)}
+.sets{display:grid;gap:10px}
+.relic{display:flex;gap:6px;flex-wrap:wrap}
+.relic span{width:48px;height:48px;border-radius:12px;background:var(--panel);display:grid;place-items:center;font-size:26px;position:relative;border:2px solid var(--line)}
+.relic span.no{opacity:.25}
+.relic span small{position:absolute;bottom:-5px;left:-5px;font:700 11px Rubik;background:var(--honey);color:#3a2412;border-radius:8px;padding:0 4px}
+.goal{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}
+.goal.done{color:var(--ok)}
+textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-radius:12px;border:2px solid var(--line);background:var(--panel2);color:var(--ink);padding:8px;direction:ltr;user-select:text}
+details{background:var(--panel2);border-radius:14px;padding:8px 12px;border:2px solid var(--line)}
+summary{font-weight:700;cursor:pointer;min-height:32px}
+ul.help{padding-inline-start:20px;margin:6px 0}
+ul.help li{margin:4px 0}
+#toasts{position:fixed;top:calc(110px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:max-content;max-width:92%}
+.toast{background:#3a2412ee;color:#fff8e6;padding:9px 16px;border-radius:14px;font-weight:500;font-size:15px;box-shadow:0 4px 12px #0004;animation:tin .25s ease-out}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}}
+#modal{position:fixed;inset:0;z-index:90;background:#0008;display:grid;place-items:center;padding:16px}
+#modal .box{background:var(--panel);border-radius:22px;padding:20px;width:min(420px,100%);text-align:center;border:4px solid var(--honey);max-height:90%;overflow:auto}
+#modal h2{margin:0 0 6px;font-size:30px;line-height:1.05}
+.big-n{font:700 52px/1 Fredoka,sans-serif;color:var(--honey2)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.bub,.fl,.toast{animation:none}}
+@media (max-width:480px){#hud{gap:4px;flex-wrap:nowrap}.hsp{display:none}.chip{padding:4px 7px;font-size:13px;gap:3px;min-height:36px;flex:1 1 auto;justify-content:center}.lv{padding-inline-end:4px}.lv small{display:none}#dock button{font-size:11.5px}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="hud">
+  <button class="lv" data-a="levels" id="lvBtn" style="--p:0"><b><span id="lvN">1</span></b><small id="lvX">0/30</small></button>
+  <span class="hsp"></span>
+  <button class="chip" data-a="menu" data-tab="help" title="מטבעות">🪙 <span id="cCoins">0</span></button>
+  <button class="chip" data-a="menu" data-tab="help" title="יהלומים">💎 <span id="cGems">0</span></button>
+  <button class="chip" data-a="pop" id="popChip" title="תושבים">👥 <span id="cPop">0</span></button>
+  <button class="chip" data-a="barn" id="barnChip" title="מחסן">📦 <span id="cBarn">0</span></button>
+ </header>
+ <button id="goal" data-a="story"><span class="gt" id="goalT">טוען את העמק…</span><span class="gb"><i id="goalB" style="width:0"></i></span></button>
+ <div id="mapwrap">
+  <div id="map"><div class="river"></div><div id="world"></div></div>
+ </div>
+ <div id="fab">
+  <button data-a="collectAll" title="אסוף הכל" aria-label="אסוף הכל">🧺<small id="readyN" hidden>0</small></button>
+  <button data-a="plantAll" title="שתול בכל השדות הריקים" aria-label="שתול בכל השדות הריקים">🌱</button>
+ </div>
+ <div class="zm"><button data-a="zoom" data-d="1" aria-label="הגדלה">+</button><button data-a="zoom" data-d="-1" aria-label="הקטנה">−</button></div>
+ <div id="placebar" hidden><p id="placeT">בחרו מקום על המפה</p><button class="btn pri" data-a="place" id="placeOk" disabled>✔ כאן</button><button class="btn" data-a="cancelPlace">סיום</button></div>
+ <nav id="dock">
+  <button data-a="shop"><span>🔨</span>בנייה</button>
+  <button data-a="orders"><span>📋</span>הזמנות<em id="bOrd" hidden></em></button>
+  <button data-a="truck" id="dTruck"><span>🚚</span>משאית<em id="bTruck" hidden></em></button>
+  <button data-a="mine" id="dMine"><span>⛏️</span>מכרה<em id="bMine" hidden></em></button>
+  <button data-a="story"><span>📖</span>סיפור<em id="bStory" hidden></em></button>
+  <button data-a="menu"><span>☰</span>עוד<em id="bMenu" hidden></em></button>
+ </nav>
+</div>
+<div id="shade" hidden data-a="close"></div>
+<div id="sheet" hidden><header><h2 id="shT"></h2><button class="x" data-a="close" aria-label="סגירה">✕</button></header><div class="tabs" id="shTabs" hidden></div><div class="sb" id="shB"></div></div>
+<div id="modal" hidden><div class="box" id="modalB"></div></div>
+<div id="toasts"></div>
+<script>
+{
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const now=()=>Date.now();
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const nf=n=>Math.round(n).toLocaleString('he-IL');
+const fmt=ms=>{let s=Math.max(0,Math.ceil(ms/1000));if(s<60)return s+' שנ׳';const m=Math.floor(s/60);if(m<60)return m+':'+String(s%60).padStart(2,'0');const h=Math.floor(m/60);return h+' שע׳ '+(m%60)+' ד׳'};
+const dur=s=>s<60?s+' שנ׳':s<3600?Math.round(s/60)+' דק׳':(s/3600).toFixed(1).replace('.0','')+' שע׳';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function seeded(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ================= data ================= */
+// crops: name, emoji, seconds, level, seed cost, price, xp
+const CROPS={
+ wheat:['חיטה','🌾',30,1,0,1,1], corn:['תירס','🌽',120,3,1,3,2], carrot:['גזר','🥕',300,5,2,4,3],
+ sugarcane:['קני סוכר','🎋',480,7,3,5,3], cotton:['כותנה','☁️',600,9,3,6,4], strawberry:['תות','🍓',720,12,4,8,5],
+ sunflower:['חמנייה','🌻',540,13,3,7,4], tomato:['עגבנייה','🍅',840,14,4,9,5], potato:['תפוח אדמה','🥔',960,16,5,10,6],
+ pumpkin:['דלעת','🎃',1200,19,6,12,7], grapes:['ענבים','🍇',1500,22,7,14,8], cacao:['קקאו','🫘',1800,26,8,16,9],
+ pepper:['פלפל','🌶️',1350,29,7,15,8], olive:['זית','🫒',2100,33,9,18,10]};
+// goods: name, emoji, price, xp
+const GOODS={
+ cfeed:['מזון לתרנגולות','🌰',2,1], cowfeed:['מזון לפרות','🌿',3,1], shfeed:['מזון לכבשים','🍀',5,2], pigfeed:['מזון לחזירים','🥬',7,2], fishfood:['מזון לדגים','🦐',6,2],
+ egg:['ביצה','🥚',8,3], milk:['חלב','🥛',14,5], wool:['צמר','🧶',20,7], honey:['דבש','🍯',22,8], bacon:['בייקון','🥓',30,10], fish:['דג','🐟',32,11],
+ bread:['לחם','🍞',8,4], cookie:['עוגיות','🍪',30,9], cake:['עוגת גזר','🍰',48,13], pie:['פאי דלעת','🥧',46,13], pizza:['פיצה','🍕',95,22],
+ butter:['חמאה','🧈',34,9], cheese:['גבינה','🧀',50,12], sugar:['סוכר','🧊',14,4],
+ popcorn:['פופקורן','🍿',46,11], fries:['צ׳יפס','🍟',26,8], fabric:['בד','🧵',24,7], shirt:['חולצה','👕',66,15], scarf:['צעיף','🧣',72,16], dress:['שמלה','👗',105,23],
+ jam:['ריבת תות','🫙',48,12], ketchup:['רוטב עגבניות','🥫',50,12], grapejuice:['מיץ ענבים','🧃',52,12], carrotjuice:['מיץ גזר','🥤',22,7],
+ choco:['שוקולד','🍫',75,17], icecream:['גלידה','🍨',62,15], lolly:['סוכריית דבש','🍭',70,16],
+ pancake:['פנקייק','🥞',70,16], sandwich:['כריך','🥪',105,23], oil:['שמן זית','🏺',66,15],
+ shakshuka:['שקשוקה','🍳',80,18], salad:['סלט','🥗',115,25], fishplate:['צלחת דגים','🍤',165,32]};
+const R={
+ cfeed:{b:'mill',in:{wheat:2},q:3,sec:60,lvl:2}, cowfeed:{b:'mill',in:{wheat:1,corn:1},q:3,sec:120,lvl:4},
+ shfeed:{b:'mill',in:{corn:2,carrot:1},q:3,sec:240,lvl:10}, pigfeed:{b:'mill',in:{carrot:2,potato:1},q:3,sec:300,lvl:17}, fishfood:{b:'mill',in:{corn:2,wheat:2},q:3,sec:300,lvl:25},
+ bread:{b:'bakery',in:{wheat:3},sec:180,lvl:5}, cookie:{b:'bakery',in:{wheat:2,egg:1,sugar:1},sec:360,lvl:9}, cake:{b:'bakery',in:{carrot:2,egg:2,sugar:1},sec:600,lvl:11},
+ pie:{b:'bakery',in:{pumpkin:2,egg:1,wheat:2},sec:720,lvl:20}, pizza:{b:'bakery',in:{bread:1,tomato:2,cheese:1},sec:900,lvl:21},
+ butter:{b:'dairy',in:{milk:2},sec:300,lvl:6}, cheese:{b:'dairy',in:{milk:3},sec:480,lvl:7}, sugar:{b:'sugarmill',in:{sugarcane:2},sec:240,lvl:8},
+ fabric:{b:'textile',in:{cotton:3},sec:420,lvl:11}, popcorn:{b:'snack',in:{corn:2,butter:1},sec:300,lvl:15}, fries:{b:'snack',in:{potato:2},sec:360,lvl:16},
+ shirt:{b:'tailor',in:{fabric:2},sec:600,lvl:18}, scarf:{b:'tailor',in:{wool:3},sec:660,lvl:18}, dress:{b:'tailor',in:{fabric:2,wool:2},sec:900,lvl:24},
+ jam:{b:'preserve',in:{strawberry:3,sugar:1},sec:600,lvl:19}, ketchup:{b:'preserve',in:{tomato:3,sugar:1},sec:600,lvl:19},
+ grapejuice:{b:'juice',in:{grapes:3},sec:600,lvl:23}, carrotjuice:{b:'juice',in:{carrot:4},sec:420,lvl:23},
+ choco:{b:'sweets',in:{cacao:2,sugar:1,milk:1},sec:900,lvl:27}, icecream:{b:'sweets',in:{milk:2,sugar:1,strawberry:1},sec:780,lvl:27}, lolly:{b:'sweets',in:{honey:2,sugar:1},sec:840,lvl:28},
+ pancake:{b:'cafe',in:{egg:2,milk:1,honey:1},sec:900,lvl:30}, sandwich:{b:'cafe',in:{bread:1,bacon:1,cheese:1},sec:960,lvl:31},
+ oil:{b:'press',in:{olive:3},sec:900,lvl:34},
+ shakshuka:{b:'restaurant',in:{egg:2,tomato:2,pepper:1},sec:1080,lvl:36}, salad:{b:'restaurant',in:{tomato:2,pepper:1,oil:1},sec:1080,lvl:37}, fishplate:{b:'restaurant',in:{fish:2,potato:1,oil:1},sec:1200,lvl:38}};
+const MAT={hammer:['פטיש','🔨'],nails:['מסמרים','🔩'],paint:['דלי צבע','🪣'],axe:['גרזן','🪓'],saw:['מסור','🪚'],deed:['שטר קרקע','📜'],brick:['לבנה','🧱'],glass:['זכוכית','🪟'],slab:['אבן בנייה','🪨']};
+const MP={barn:['hammer','nails','paint'],land:['axe','saw','deed'],build:['brick','glass','slab']};
+const FEED=new Set(['cfeed','cowfeed','shfeed','pigfeed','fishfood']);
+const pen=(n,lvl,cost,t,a,i,o,sec,roof,x={})=>({n,k:'pen',s:2,cat:'farm',lvl,cost,t,a,in:i,out:o,sec,roof,...x});
+const fac=(n,lvl,cost,pop,t,wall,roof,sign)=>({n,k:'fac',s:2,cat:'fac',lvl,cost,pop,t,wall,roof,sign});
+const hs=(n,lvl,cost,pp,t,wall,roof,s=1,fl=0)=>({n,k:'house',cat:'house',s,lvl,cost,pp,t,wall,roof,fl});
+const cv=(n,lvl,cost,cap,mats,t,wall,roof,sign,x={})=>({n,k:'civic',cat:'civic',s:2,unique:1,lvl,cost,cap,mats,t,wall,roof,sign,...x});
+const dc=(n,lvl,cost,beauty,look,s=1)=>({n,k:'decor',cat:'decor',s,lvl,cost,beauty,look});
+const B={
+ hall:{n:'בית העירייה',k:'hall',s:2,cap:30},
+ barn:{n:'המחסן',k:'barn',s:2},
+ field:{n:'שדה',k:'field',s:1,cat:'farm',lvl:1,cost:0},
+ coop:pen('לול',2,60,20,'🐔','cfeed','egg',300,'#d9534f'),
+ cowshed:pen('רפת',4,220,45,'🐄','cowfeed','milk',600,'#4a6fa5'),
+ sheep:pen('דיר כבשים',10,1000,120,'🐑','shfeed','wool',900,'#7d5ba6'),
+ hive:pen('מכוורת',14,2000,180,'🐝','sunflower','honey',900,'#e8a317',{look:'hive'}),
+ pigsty:pen('חוות חזירים',17,3200,240,'🐖','pigfeed','bacon',1200,'#c76b8f'),
+ pond:pen('בריכת דגים',25,6500,300,'🐟','fishfood','fish',1500,'#2f7fb5',{look:'pond'}),
+ mill:fac('טחנת מספוא',2,50,0,15,'#f3e3c3','#c0703a','🌰'),
+ bakery:fac('מאפייה',5,200,15,40,'#f6d7a7','#b5523b','🍞'),
+ dairy:fac('מחלבה',6,350,20,60,'#ffffff','#4a8fc9','🧀'),
+ sugarmill:fac('מפעל סוכר',8,600,35,90,'#f1eee6','#d88ab0','🧊'),
+ textile:fac('מפעל טקסטיל',11,1200,55,150,'#e9e1f5','#7a62b8','🧵'),
+ snack:fac('מפעל חטיפים',15,2400,80,240,'#fff1c9','#e0a020','🍿'),
+ tailor:fac('מתפרה',18,3800,110,300,'#fde2e4','#c94f7c','👕'),
+ preserve:fac('בית שימורים',19,4500,125,360,'#f2e8d5','#8b3a3a','🫙'),
+ juice:fac('מסחטה',23,7000,160,420,'#e8f4d9','#6ea33b','🧃'),
+ sweets:fac('חנות ממתקים',27,10000,200,540,'#ffe1ef','#7b3f1d','🍫'),
+ cafe:fac('בית קפה',30,14000,250,600,'#efe1d1','#3b6b5b','🥞'),
+ press:fac('בית בד',34,18000,300,720,'#ece8d4','#6b7a2e','🏺'),
+ restaurant:fac('מסעדה',36,24000,340,900,'#fff4e0','#1f5f8b','🍳'),
+ cottage:hs('בקתה',1,40,5,10,'#fff3d6','#d5603f'),
+ family:hs('בית משפחה',4,140,8,30,'#e6f0ff','#3f78c9'),
+ bhouse:hs('בית לבנים',8,420,12,60,'#d27c58','#6b3b2a'),
+ villa:hs('וילה',13,1000,18,120,'#fdf6ec','#2f8f7d'),
+ apart:hs('בניין דירות',20,2800,30,300,'#f0e0c8','#8c5a3c',2,3),
+ tower:hs('מגדל מגורים',28,6500,45,600,'#dfe7ee','#4b5d73',2,5),
+ plaza:cv('כיכר העיר',3,150,25,0,30,'','','',{look:'plaza',beauty:5}),
+ school:cv('בית ספר',6,700,40,0,120,'#f7e1b5','#c0392b','🔔'),
+ clinic:cv('מרפאה',9,1800,55,2,240,'#ffffff','#3aa17e','⚕️'),
+ library:cv('ספרייה',13,3500,70,4,360,'#efe3cf','#5b4a8a','📚'),
+ firest:cv('תחנת כיבוי',17,6000,90,6,480,'#f3d9d0','#c0392b','🚒'),
+ park:cv('פארק',21,9000,110,8,600,'','','',{look:'park',beauty:20}),
+ museum:cv('מוזיאון',26,14000,140,10,900,'#f2eee4','#6f6a5e','🏛️',{beauty:10}),
+ theater:cv('תיאטרון',31,20000,170,12,1200,'#f6e0e6','#8e2443','🎭',{beauty:10}),
+ hospital:cv('בית חולים',36,28000,210,15,1500,'#ffffff','#2a7ab0','🏥'),
+ stadium:cv('אצטדיון',42,40000,260,20,1800,'','','',{look:'stadium',beauty:15}),
+ tree:dc('עץ',1,15,1,'tree'), flowers:dc('ערוגת פרחים',2,25,1,'flowers'), bench:dc('ספסל',3,40,2,'bench'),
+ lamp:dc('פנס רחוב',5,70,2,'lamp'), pine:dc('ברוש',6,60,2,'pine'), fountain:dc('מזרקה',8,300,6,'fountain'),
+ statue:dc('פסל',12,650,10,'statue'), gazebo:dc('סוכת גן',16,1100,14,'gazebo'), windmill:dc('טחנת רוח',20,2200,20,'windmill'),
+ o_tree:{n:'עץ פראי',k:'obst',s:1,look:'wtree',cc:8}, o_rock:{n:'סלע',k:'obst',s:1,look:'rock',cc:12}, o_bush:{n:'שיח קוצני',k:'obst',s:1,look:'bush',cc:5}};
+const IT={};
+for(const[id,a]of Object.entries(CROPS))IT[id]={n:a[0],e:a[1],sec:a[2],lvl:a[3],cost:a[4],p:a[5],x:a[6],crop:1};
+for(const[id,a]of Object.entries(GOODS))IT[id]={n:a[0],e:a[1],p:a[2],x:a[3]};
+for(const[id,r]of Object.entries(R)){IT[id].lvl=r.lvl;IT[id].src=r.b}
+for(const[id,d]of Object.entries(B))if(d.k==='pen'){IT[d.out].lvl=d.lvl;IT[d.out].src=id}
+const SETS=[
+ {n:'עתיקות',it:[['⚱️','כד עתיק'],['🪙','מטבע עתיק'],['🗿','פסל אבן'],['🏛️','עמוד שיש']],d:'+5% מטבעות מכל הזמנה ומשאית'},
+ {n:'מאובנים',it:[['🦴','עצם'],['🐚','צדף'],['🦕','שלד דינוזאור'],['🪸','אלמוג']],d:'+30 מקום במחסן'},
+ {n:'כלי כורים',it:[['🧭','מצפן'],['🕯️','נר'],['⚙️','גלגל שיניים'],['🗝️','מפתח']],d:'+3 מכושים ומילוי מהיר יותר'},
+ {n:'כלי נגינה',it:[['🎻','כינור'],['🎺','חצוצרה'],['🥁','תוף'],['🪕','בנג׳ו']],d:'+10% נקודות ניסיון'}];
+// chapters: goals are [type, arg, target, text]
+const CH=[
+ {n:'מגיעים לעמק',d:'העמק עמד נטוש שנים. הגעתם עם מעדר ושק זרעים — הגיע הזמן להחזיר לו חיים.',g:[['st','harvest',8,'קצרו 8 שדות'],['have','field',4,'החזיקו 4 שדות'],['st','clear',2,'נקו 2 מכשולים'],['have','cottage',1,'בנו בקתה'],['st','orders',2,'השלימו 2 הזמנות']],r:{coins:120,gems:3}},
+ {n:'הלול הראשון',d:'השכנים מבקשים ביצים טריות. בלי מספוא אין תרנגולות מרוצות.',g:[['have','mill',1,'בנו טחנת מספוא'],['have','coop',1,'בנו לול'],['made','egg',6,'אספו 6 ביצים'],['lvl','',4,'הגיעו לשלב 4'],['st','orders',6,'השלימו 6 הזמנות']],r:{coins:200,gems:3,mat:{hammer:1,nails:1,paint:1}}},
+ {n:'הכפר מתעורר',d:'משפחות ראשונות שמעו על העמק ורוצות לגור בו. הן צריכות מקום להיפגש.',g:[['have','plaza',1,'בנו כיכר העיר'],['pop','',25,'הגיעו ל־25 תושבים'],['have','cowshed',1,'בנו רפת'],['made','milk',6,'אספו 6 חלב'],['made','corn',20,'קצרו 20 תירס']],r:{coins:300,gems:4}},
+ {n:'ריח של לחם טרי',d:'בכל בוקר נשמע אותו שאלה: מתי תהיה מאפייה בעמק?',g:[['have','bakery',1,'בנו מאפייה'],['made','bread',8,'אפו 8 לחמים'],['have','dairy',1,'בנו מחלבה'],['barn','',1,'שדרגו את המחסן'],['st','orders',15,'השלימו 15 הזמנות']],r:{coins:500,gems:5,mat:{axe:1,saw:1,deed:1}}},
+ {n:'גבולות חדשים',d:'מעבר ליער מחכה אדמה פורייה. הגיע הזמן להרחיב.',g:[['zones','',3,'הרחיבו את העמק פעם אחת'],['st','trucks',1,'מלאו משאית שלמה'],['have','sugarmill',1,'בנו מפעל סוכר'],['lvl','',9,'הגיעו לשלב 9'],['pop','',50,'הגיעו ל־50 תושבים']],r:{coins:800,gems:5}},
+ {n:'אור במכרה',d:'בגבעה ישן מכרה ישן. אומרים שיש בו לבנים, זכוכית — ואוצרות.',g:[['depth','',3,'רדו לעומק 3 במכרה'],['have','school',1,'בנו בית ספר'],['made','cheese',10,'הכינו 10 גבינות'],['st','crates',10,'מלאו 10 ארגזי משאית'],['st','orders',30,'השלימו 30 הזמנות']],r:{coins:1200,gems:6,mat:{brick:2,glass:2,slab:2}}},
+ {n:'בדים ראשונים',d:'הכפר גדל ורוצה להתלבש יפה. כותנה, צמר — ומפעל.',g:[['have','textile',1,'בנו מפעל טקסטיל'],['have','sheep',1,'בנו דיר כבשים'],['made','fabric',8,'ייצרו 8 בדים'],['have','clinic',1,'בנו מרפאה'],['beauty','',25,'הגיעו ליופי 25']],r:{coins:1800,gems:6}},
+ {n:'מתוק כמו דבש',d:'כאן נולד השם של העמק. הדבורים חוזרות!',g:[['have','hive',1,'הקימו מכוורת'],['made','honey',12,'אספו 12 צנצנות דבש'],['made','cookie',12,'אפו 12 עוגיות'],['have','library',1,'בנו ספרייה'],['lvl','',15,'הגיעו לשלב 15']],r:{coins:2500,gems:8}},
+ {n:'עיירה תוססת',d:'כבר לא כפר קטן. יש רחובות, חנויות ותנועה.',g:[['have','snack',1,'בנו מפעל חטיפים'],['zones','',5,'פתחו 5 אזורים'],['st','trucks',8,'מלאו 8 משאיות'],['pop','',150,'הגיעו ל־150 תושבים'],['sets','',1,'השלימו אוסף אחד מהמכרה']],r:{coins:3500,gems:8}},
+ {n:'אופנת העמק',d:'תצוגת אופנה בכיכר! כולם צריכים חולצה חדשה.',g:[['have','pigsty',1,'בנו חוות חזירים'],['have','firest',1,'בנו תחנת כיבוי'],['have','tailor',1,'פתחו מתפרה'],['made','shirt',10,'תפרו 10 חולצות'],['st','orders',100,'השלימו 100 הזמנות']],r:{coins:5000,gems:10}},
+ {n:'חג הקציר',d:'פסטיבל הקציר הראשון של העמק. השולחנות מחכים.',g:[['have','preserve',1,'בנו בית שימורים'],['made','jam',10,'הכינו 10 צנצנות ריבה'],['made','pie',8,'אפו 8 פאי דלעת'],['have','park',1,'בנו פארק'],['barn','',6,'שדרגו את המחסן לדרגה 6']],r:{coins:7000,gems:10}},
+ {n:'עמק התענוגות',d:'תיירים מגיעים בשבילי המיצים והנוף.',g:[['have','juice',1,'בנו מסחטה'],['have','pond',1,'חפרו בריכת דגים'],['zones','',8,'פתחו 8 אזורים'],['have','museum',1,'בנו מוזיאון'],['depth','',15,'רדו לעומק 15 במכרה']],r:{coins:10000,gems:12}},
+ {n:'מתיקות של עיר',d:'העיר מתעוררת לריח קפה ושוקולד.',g:[['have','sweets',1,'בנו חנות ממתקים'],['made','choco',10,'הכינו 10 שוקולדים'],['have','cafe',1,'פתחו בית קפה'],['made','pancake',10,'הכינו 10 פנקייקים'],['pop','',500,'הגיעו ל־500 תושבים']],r:{coins:15000,gems:14}},
+ {n:'ארץ זית ושמן',d:'עצי הזית הוותיקים נותנים פרי. הגיע זמן בית הבד.',g:[['have','press',1,'בנו בית בד'],['made','oil',12,'הפיקו 12 כדי שמן'],['have','theater',1,'בנו תיאטרון'],['have','restaurant',1,'פתחו מסעדה'],['made','shakshuka',10,'בשלו 10 שקשוקות']],r:{coins:20000,gems:16}},
+ {n:'עמק הדבש המלא',d:'הפרק הגדול: עיר שלמה, מהנהר ועד היער.',g:[['zones','',16,'פתחו את כל העמק'],['have','hospital',1,'בנו בית חולים'],['have','stadium',1,'בנו אצטדיון'],['sets','',4,'השלימו את כל האוספים'],['lvl','',45,'הגיעו לשלב 45']],r:{coins:40000,gems:25}}];
+const DT=[['harvest','קצרו {n} שדות',10,25,1],['orders','השלימו {n} הזמנות',4,10,1],['crafted','ייצרו {n} מוצרים במפעלים',5,15,5],['animals','אספו {n} תוצרת מבעלי חיים',6,15,2],['crates','מלאו {n} ארגזי משאית',2,5,7],['dig','חפרו {n} פעמים במכרה',6,14,8]];
+
+/* ================= state ================= */
+const KEY='honeyValley.save.v1';
+let S=null;
+const ui={tab:'farm',placing:null,ghost:null,sheet:null,menuTab:'daily',lastPt:{x:innerWidth/2,y:innerHeight/2},dirty:false};
+const cloud={st:'בודק…',doc:null,ok:false,lastJson:''};
+function newWorld(){
+ const t=now();
+ const s={v:1,created:t,savedAt:t,coins:200,gems:15,xp:0,tx:0,lvl:1,inv:{wheat:4},mat:{},bl:[],nid:1,zones:['1,1','2,1'],orders:[],truck:null,
+  mine:{depth:1,max:1,grid:null,picks:12,pt:t},relics:{},sets:[],barnLvl:0,ch:0,endless:null,
+  st:{orders:0,trucks:0,crates:0,harvest:0,clear:0,dig:0,crafted:0,animals:0,made:{},earned:0},daily:null,drop:0,lastCrop:'wheat',sound:true,auto:true,zoom:56};
+ const add=(t,x,y,o={})=>s.bl.push({id:s.nid++,t,x,y,...o});
+ add('hall',7,7); add('barn',14,7);
+ add('field',10,8,{f:{c:'wheat',st:t-30000,end:t}}); add('field',11,8,{f:{c:'wheat',st:t-30000,end:t}}); add('field',10,9,{f:null});
+ S=s; genObst(1,1,5); genObst(2,1,6);
+ return s;
+}
+function genObst(zx,zy,n){
+ const r=seeded(zx*31+zy*17+7); occ();
+ let tries=0,k=0;
+ while(k<n&&tries<80){tries++;
+  const x=zx*6+Math.floor(r()*6),y=zy*6+Math.floor(r()*6);
+  if(OCC.has(x+','+y))continue;
+  const v=r(),t=v<.5?'o_tree':v<.78?'o_rock':'o_bush';
+  S.bl.push({id:S.nid++,t,x,y});OCC.set(x+','+y,S.nid-1);k++}
+}
+
+/* ================= derived ================= */
+let OCC=new Map();
+function occ(){OCC=new Map();for(const b of S.bl){const s=B[b.t].s;for(let i=0;i<s;i++)for(let j=0;j<s;j++)OCC.set((b.x+i)+','+(b.y+j),b.id)}}
+const byId=id=>S.bl.find(b=>b.id==id);
+const built=b=>!b.bt;
+const count=t=>S.bl.filter(b=>b.t===t).length;
+const has=t=>S.bl.some(b=>b.t===t&&built(b));
+const pop=()=>S.bl.reduce((a,b)=>a+(B[b.t].k==='house'&&built(b)?B[b.t].pp:0),0);
+const popPending=()=>S.bl.reduce((a,b)=>a+(B[b.t].k==='house'?B[b.t].pp:0),0);
+const popCap=()=>S.bl.reduce((a,b)=>a+((B[b.t].k==='civic'||B[b.t].k==='hall')&&built(b)?B[b.t].cap:0),0);
+const setDone=i=>S.sets.includes(i);
+const barnCap=()=>75+S.barnLvl*30+(setDone(1)?30:0);
+const barnUsed=()=>Object.values(S.inv).reduce((a,b)=>a+b,0);
+const space=()=>barnCap()-barnUsed();
+const beauty=()=>S.bl.reduce((a,b)=>a+(built(b)&&B[b.t].beauty||0),0);
+const coinMult=()=>1+Math.min(.3,beauty()*.003)+(setDone(0)?.05:0);
+const xpMult=()=>setDone(3)?1.1:1;
+const maxPicks=()=>12+(setDone(2)?3:0);
+const pickRegen=()=>(setDone(2)?6:8)*60000;
+const maxFields=()=>Math.min(70,5+Math.floor(S.lvl*1.3));
+const lvlNeed=l=>Math.round(15+10*l+5*l*l);
+const inv=id=>S.inv[id]||0;
+const mat=id=>S.mat[id]||0;
+const gemCost=ms=>Math.max(1,Math.ceil(ms/300000));
+const orderSlots=()=>4+(S.lvl>=5)+(S.lvl>=12)+(S.lvl>=20);
+const zoneCost=()=>{const k=S.zones.length-2;return{coins:Math.round(400*1.55**k),m:Math.min(1+k,9),lvl:5+k*3}};
+const barnCost=()=>({coins:150*(S.barnLvl+1),m:1+S.barnLvl});
+function canMake(id){const it=IT[id];if(!it||it.lvl>S.lvl)return false;if(it.crop)return true;return has(it.src)}
+function srcName(id){const it=IT[id];if(it.crop)return'שדה';return B[it.src].n}
+function needs(){const n={};for(const o of S.orders)if(o.items)for(const[i,q]of o.items)n[i]=(n[i]||0)+q;if(S.truck&&!S.truck.back)for(const c of S.truck.crates)if(!c.done)n[c.i]=(n[c.i]||0)+c.q;return n}
+
+/* ================= economy ================= */
+function addXP(n){n=Math.max(1,Math.round(n*xpMult()));S.xp+=n;S.tx=(S.tx||0)+n;while(S.xp>=lvlNeed(S.lvl)){S.xp-=lvlNeed(S.lvl);S.lvl++;levelUp()}}
+function addCoins(n){S.coins+=n;S.st.earned+=n}
+function give(id,n){S.inv[id]=(S.inv[id]||0)+n}
+function take(m){for(const[i,q]of Object.entries(m)){S.inv[i]-=q;if(S.inv[i]<=0)delete S.inv[i]}}
+const hasAll=m=>Object.entries(m).every(([i,q])=>inv(i)>=q);
+function made(id,n){S.st.made[id]=(S.st.made[id]||0)+n}
+function giveMat(id,n=1){S.mat[id]=(S.mat[id]||0)+n}
+function matPool(){return S.lvl<5?MP.barn:S.lvl<9?[...MP.barn,...MP.land]:[...MP.barn,...MP.land,...MP.build]}
+function dropRoll(){S.drop++;if(Math.random()<.05||S.drop>=20){S.drop=0;const m=pick(matPool());giveMat(m);floatAt(MAT[m][1]+' +1');toast('מצאתם '+MAT[m][0]+'!')}}
+let pendingLevel=[];
+function levelUp(){const l=S.lvl;const g=1+Math.floor(l/5),c=15*l;S.gems+=g;addCoins(c);S.mine.picks=Math.min(maxPicks()+5,S.mine.picks+3);pendingLevel.push({l,g,c})}
+function barnFull(){toast('המחסן מלא! מכרו משהו או שדרגו אותו');blip(220)}
+
+/* ================= actions on buildings ================= */
+function harvest(b,quiet){
+ if(!b.f||now()<b.f.end)return 0;
+ if(space()<2){if(!quiet)barnFull();return -1}
+ const c=b.f.c;give(c,2);S.st.harvest++;made(c,2);addXP(IT[c].x*2);dropRoll();b.f=null;
+ if(S.auto&&IT[c].lvl<=S.lvl)plant(b,c,true);
+ return 1}
+function plant(b,c,quiet){const it=IT[c];if(S.coins<it.cost){if(!quiet)toast('חסרים מטבעות לזרעים');return false}S.coins-=it.cost;const t=now();b.f={c,st:t,end:t+it.sec*1000};S.lastCrop=c;return true}
+function penReady(b){return b.an.filter(e=>e&&now()>=e).length}
+function feedPen(b){const d=B[b.t];let f=0;for(let i=0;i<b.an.length;i++)if(!b.an[i]&&inv(d.in)>0){take({[d.in]:1});b.an[i]=now()+d.sec*1000;f++}return f}
+function collectPen(b,quiet){const d=B[b.t];let got=0,full=false;for(let i=0;i<b.an.length;i++){const e=b.an[i];if(e&&now()>=e){if(space()<1){full=true;break}give(d.out,1);b.an[i]=0;got++}}
+ if(got){made(d.out,got);S.st.animals+=got;addXP(IT[d.out].x*got);dropRoll()}
+ if(full&&!quiet)barnFull();feedPen(b);return got}
+function facDone(b){return b.q.filter(j=>now()>=j.end).length}
+function collectFac(b,quiet){let got=0,full=false;b.q=b.q.filter(j=>{if(now()>=j.end){const q=R[j.r].q||1;if(space()>=q){give(j.r,q);made(j.r,q);S.st.crafted+=q;addXP(IT[j.r].x*q);got+=q;return false}full=true}return true});
+ if(got)dropRoll();if(full&&!quiet)barnFull();return got}
+function enqueue(b,rid){const r=R[rid];if(b.q.length>=b.sl){toast('התור מלא — שדרגו או חכו');return false}
+ if(!hasAll(r.in)){toast('חסרים חומרים');return false}
+ take(r.in);const last=b.q.length?b.q[b.q.length-1].end:0;const st=Math.max(now(),last);b.q.push({r:rid,st,end:st+r.sec*1000});blip(520);return true}
+function rentOf(b){const d=B[b.t];return Math.min(Math.floor((now()-(b.r||now()))/600000*d.pp),d.pp*36)}
+function collectRent(b){const c=rentOf(b);if(c<1)return 0;addCoins(c);b.r=now();return c}
+function openBuilt(b){if(!b.bt||now()<b.bt)return false;b.bt=0;delete b.bs;const d=B[b.t];addXP(Math.max(2,Math.round((d.cost||20)/25)));if(d.k==='house')b.r=now();floatAt('✨ '+d.n);return true}
+
+function collectAll(){let n=0,full=false,coins=0;
+ for(const b of S.bl){
+  if(b.bt){if(openBuilt(b))n++;continue}
+  const k=B[b.t].k;
+  if(k==='field'){const r=harvest(b,true);if(r>0)n++;if(r<0)full=true}
+  else if(k==='pen'){const r=collectPen(b,true);n+=r;if(penReady(b))full=true}
+  else if(k==='fac'){const r=collectFac(b,true);n+=r;if(facDone(b))full=true}
+  else if(k==='house'){const c=rentOf(b);if(c>=B[b.t].pp){coins+=collectRent(b)}}}
+ if(coins)floatAt('🪙 +'+nf(coins));
+ if(n)floatAt('🧺 +'+n);
+ if(full)barnFull();else if(!n&&!coins)toast('עוד אין מה לאסוף');
+ if(n||coins)blip(780);refresh()}
+function readyCount(){let n=0;for(const b of S.bl){if(b.bt){if(now()>=b.bt)n++;continue}const k=B[b.t].k;
+ if(k==='field'&&b.f&&now()>=b.f.end)n++;else if(k==='pen')n+=penReady(b);else if(k==='fac')n+=facDone(b);else if(k==='house'&&rentOf(b)>=B[b.t].pp)n++}return n}
+function plantAll(){const fields=S.bl.filter(b=>b.t==='field'&&!b.f&&!b.bt);if(!fields.length){toast('אין שדות ריקים');return}
+ const c=IT[S.lastCrop]&&IT[S.lastCrop].lvl<=S.lvl?S.lastCrop:'wheat';let n=0;for(const b of fields){if(!plant(b,c,true))break;n++}
+ if(n){floatAt(IT[c].e+' ×'+n);blip(600)}else toast('חסרים מטבעות לזרעים');refresh()}
+
+/* ================= orders, truck, mine ================= */
+function wpick(av){const w=av.map(id=>1+3*(IT[id].lvl/S.lvl));let t=w.reduce((a,b)=>a+b,0)*Math.random();for(let i=0;i<av.length;i++){t-=w[i];if(t<=0)return av[i]}return av[0]}
+function genOrder(){
+ const av=Object.keys(IT).filter(id=>canMake(id)&&!FEED.has(id));
+ const n=Math.min(av.length,S.lvl<3?1:rnd(1,S.lvl<8?2:3));const ch=[];let guard=0;
+ while(ch.length<n&&guard++<50){const id=wpick(av);if(!ch.includes(id))ch.push(id)}
+ const target=25+S.lvl*12,maxQ=Math.min(3+Math.floor(S.lvl/3),12);
+ const qcap=p=>Math.min(maxQ,Math.max(p>60?1:2,Math.round(maxQ*14/p)));
+ const items=ch.map(id=>[id,clamp(Math.round(target/ch.length/IT[id].p*(.6+Math.random()*.8)),1,qcap(IT[id].p))]);
+ const val=items.reduce((a,[i,q])=>a+IT[i].p*q,0),xv=items.reduce((a,[i,q])=>a+IT[i].x*q,0);
+ const o={items,coins:Math.max(8+S.lvl*4,Math.round(val*1.5*coinMult())),xp:Math.round(xv*1.1+2)};
+ if(S.lvl>=4&&Math.random()<.15)o.mat=pick(matPool());
+ return o}
+function fillOrders(){const n=orderSlots();while(S.orders.length<n)S.orders.push(genOrder());S.orders=S.orders.map(o=>o.wait&&now()>=o.wait?genOrder():o)}
+function canFill(items){return items.every(([i,q])=>inv(i)>=q)}
+function shipOrder(i){const o=S.orders[i];if(!o||!o.items||!canFill(o.items))return;
+ for(const[it,q]of o.items)take({[it]:q});addCoins(o.coins);addXP(o.xp);S.st.orders++;
+ if(o.mat){giveMat(o.mat);toast('בונוס: '+MAT[o.mat][0])}
+ floatAt('🪙 +'+nf(o.coins)+'  ⭐ +'+o.xp);blip(880);S.orders[i]={wait:now()+8000};refresh()}
+function genTruck(){const av=Object.keys(IT).filter(id=>canMake(id)&&!FEED.has(id));
+ const crates=[0,1,2].map(()=>{const i=wpick(av);const p=IT[i].p,mx=4+Math.floor(S.lvl/4);const q=clamp(Math.round((20+S.lvl*8)/p),p>60?1:2,Math.min(mx,Math.max(2,Math.round(mx*18/p))));return{i,q,done:0,m:pick(matPool())}});
+ S.truck={crates,back:0}}
+function truckCheck(){if(S.lvl<7)return;if(!S.truck||(S.truck.back&&now()>=S.truck.back))genTruck()}
+function genMine(d){const cells=[];const ladder=rnd(12,41);
+ for(let i=0;i<42;i++){const r0=Math.random();const h=r0<Math.min(.25,.04*d)?3:r0<Math.min(.7,.3+d*.03)?2:1;let c=null;
+  if(i===ladder)c={k:'ladder'};else{const r=Math.random();
+   if(r<.2)c={k:'coins',n:rnd(4,10)+d*3};else if(r<.36)c={k:'mat',m:pick(MP.build)};else if(r<.4)c={k:'gem'};else if(r<.46)c={k:'pick'};else if(r<.5)c={k:'relic'};else if(r<.54)c={k:'mat',m:pick([...MP.barn,...MP.land])}}
+  cells.push({h,c,o:0})}
+ return cells}
+function updPicks(){const m=S.mine,mx=maxPicks(),rg=pickRegen();if(m.picks>=mx){m.pt=now();return}
+ while(m.picks<mx&&now()-m.pt>=rg){m.picks++;m.pt+=rg}if(m.picks>=mx)m.pt=now()}
+function canDig(i){const g=S.mine.grid;if(g[i].o)return false;const r=Math.floor(i/6),c=i%6;if(r===0)return true;
+ return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].some(([a,b])=>a>=0&&a<7&&b>=0&&b<6&&g[a*6+b].o)}
+function relicPick(){const all=[];SETS.forEach((s,si)=>s.it.forEach((x,ii)=>all.push(si+'-'+ii)));
+ const miss=all.filter(k=>!S.relics[k]);const pool=miss.length&&Math.random()<.75?miss:all;return pick(pool)}
+function dig(i){const m=S.mine,cell=m.grid[i];
+ if(cell.o){if(cell.c&&cell.c.k==='ladder'){m.depth++;m.max=Math.max(m.max,m.depth);m.grid=genMine(m.depth);toast('ירדתם לעומק '+m.depth+'!');blip(330);refresh()}return}
+ if(!canDig(i)){toast('חפרו קודם משבצת סמוכה');return}
+ if(m.picks<1){toast('נגמרו המכושים — הם מתמלאים לבד');return}
+ m.picks--;if(m.picks===maxPicks()-1)m.pt=now();cell.h--;S.st.dig++;blip(300+cell.h*60,.05);
+ if(cell.h<=0){cell.o=1;const c=cell.c;
+  if(c){if(c.k==='coins'){addCoins(c.n);floatAt('🪙 +'+c.n)}
+  else if(c.k==='mat'){giveMat(c.m);floatAt(MAT[c.m][1]+' +1')}
+  else if(c.k==='gem'){S.gems++;floatAt('💎 +1')}
+  else if(c.k==='pick'){m.picks+=2;floatAt('⛏️ +2')}
+  else if(c.k==='relic'){const k=relicPick();c.r=k;S.relics[k]=(S.relics[k]||0)+1;const[si,ii]=k.split('-');const x=SETS[si].it[ii];floatAt(x[0]);toast('אוצר: '+x[1]+' (אוסף '+SETS[si].n+')')}
+  else if(c.k==='ladder')toast('מצאתם סולם! לחצו עליו כדי לרדת עמוק יותר')}
+  addXP(1)}
+ refresh()}
+
+/* ================= chapters & daily ================= */
+function gProg(g){const[t,a]=g;switch(t){case'st':return S.st[a]||0;case'have':return S.bl.filter(b=>b.t===a&&built(b)).length;case'made':return S.st.made[a]||0;case'lvl':return S.lvl;case'pop':return pop();case'barn':return S.barnLvl;case'zones':return S.zones.length;case'depth':return S.mine.max;case'beauty':return beauty();case'sets':return S.sets.length}return 0}
+function chapter(){if(S.ch<CH.length)return CH[S.ch];
+ if(!S.endless||S.endless.k!==S.ch){const k=S.ch-CH.length+1;const top=Object.keys(R).filter(canMake).slice(-6);if(!top.length)top.push('bread');
+  S.endless={k:S.ch,g:[['st','orders',S.st.orders+40+10*k,'השלימו עוד הזמנות (סה״כ {n})'],['st','trucks',S.st.trucks+5,'מלאו עוד 5 משאיות'],['made',pick(top),0,'ייצרו עוד 15 '],['depth','',S.mine.max+5,'רדו לעומק {n} במכרה'],['st','earned',S.st.earned+20000*k,'הרוויחו מטבעות (סה״כ {n})']]};
+  const g=S.endless.g[2];g[2]=(S.st.made[g[1]]||0)+15;g[3]+=IT[g[1]].n}
+ const k=S.ch-CH.length+1;return{n:'עונה '+k+' בעמק',d:'העמק מלא — אבל תמיד יש עוד מה לעשות. כל עונה מביאה אתגרים חדשים.',g:S.endless.g.map(g=>[g[0],g[1],g[2],g[3].replace('{n}',nf(g[2]))]),r:{coins:5000*k,gems:10}}}
+function chDone(c){return c.g.every(g=>gProg(g)>=g[2])}
+function claimChapter(){const c=chapter();if(!chDone(c))return;S.coins+=c.r.coins||0;S.gems+=c.r.gems||0;for(const[m,n]of Object.entries(c.r.mat||{}))giveMat(m,n);S.ch++;blip(990,.2);
+ modal(`<div class="big-n">📖</div><h2>${c.n} — הושלם!</h2><p>${rewardText(c.r)}</p><p class="mute">הפרק הבא: ${chapter().n}</p><button class="btn hon" data-a="modalClose">ממשיכים</button>`);refresh()}
+function rewardText(r){return[r.coins?'🪙 '+nf(r.coins):'',r.gems?'💎 '+r.gems:'',...Object.entries(r.mat||{}).map(([m,n])=>MAT[m][1]+' '+n)].filter(Boolean).join(' · ')}
+function goalHint(g){const[t,a]=g;
+ if(t==='have'){const d=B[a];if(d.lvl>S.lvl)return'נפתח בשלב '+d.lvl;return'בנייה ← '+({farm:'חקלאות',fac:'מפעלים',house:'בתים',civic:'ציבור',decor:'קישוט'}[d.cat]||'')}
+ if(t==='made')return IT[a].crop?'שותלים בשדה':'מייצרים ב'+srcName(a);
+ if(t==='pop')return'בנו בתים; כשאין מקום — מבנה ציבור';if(t==='zones')return'לחצו על שלט ביער';if(t==='barn')return'מחסן ← שדרוג';if(t==='depth')return'מכרה ← מצאו את הסולם';
+ if(t==='beauty')return'בנייה ← קישוט';if(t==='sets')return'מכרה ← אוצרות';if(t==='lvl')return'כל פעולה נותנת ⭐';
+ return({harvest:'לחצו על שדה מוכן',clear:'לחצו על עץ או סלע',orders:'הזמנות בתחתית המסך',trucks:'המשאית בתחתית המסך',crates:'המשאית בתחתית המסך'}[a]||'')}
+function dailyCheck(){const d=today();if(S.daily&&S.daily.d===d)return;
+ const prev=S.daily;const yest=new Date();yest.setDate(yest.getDate()-1);const y=yest.getFullYear()+'-'+(yest.getMonth()+1)+'-'+yest.getDate();
+ const streak=prev&&prev.d===y?(prev.streak||0)+1:1;
+ const pool=DT.filter(t=>S.lvl>=t[4]);const tasks=[];while(tasks.length<3&&tasks.length<pool.length){const t=pick(pool);if(!tasks.find(x=>x.k===t[0]))tasks.push({k:t[0],n:rnd(t[2],t[3]),base:S.st[t[0]]||0,c:0})}
+ S.daily={d,streak,gift:0,tasks}}
+const dProg=t=>Math.min(t.n,(S.st[t.k]||0)-t.base);
+
+/* ================= sprites ================= */
+const SH='<ellipse cx="54" cy="90" rx="42" ry="8" fill="#000" opacity=".17"/>';
+const WIN=(x,y,w=12,h=11)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="#bfe6ff" stroke="#fff" stroke-width="2"/>`;
+function svHouse(d){if(d.fl){const top=88-d.fl*16;let w='';for(let f=0;f<d.fl;f++)for(let c=0;c<4;c++)w+=WIN(20+c*16,top+6+f*16,9,9);
+ return`${SH}<rect x="14" y="${top}" width="72" height="${88-top}" fill="${d.wall}"/><rect x="64" y="${top}" width="22" height="${88-top}" fill="#000" opacity=".1"/><rect x="10" y="${top-6}" width="80" height="8" rx="2" fill="${d.roof}"/>${w}<rect x="44" y="76" width="12" height="12" fill="#6b4423"/>`}
+ return`${SH}<rect x="64" y="22" width="8" height="18" fill="#8a4b33"/><rect x="18" y="48" width="64" height="40" fill="${d.wall}"/><rect x="62" y="48" width="20" height="40" fill="#000" opacity=".1"/><path d="M8 54 L50 16 L92 54Z" fill="${d.roof}"/><path d="M50 16 L92 54 L50 54Z" fill="#000" opacity=".13"/><path d="M8 54 L50 16" stroke="#fff" stroke-opacity=".4" stroke-width="3"/><rect x="44" y="66" width="13" height="22" rx="2" fill="#6b4423"/>${WIN(24,60)}${WIN(65,60,11)}`}
+function svFac(d){return`${SH}<rect x="14" y="8" width="10" height="36" fill="#9b6a4f"/><rect x="12" y="6" width="14" height="5" fill="#7a5038"/><circle cx="20" cy="-2" r="5" fill="#fff" opacity=".6"/><circle cx="27" cy="-9" r="4" fill="#fff" opacity=".45"/><rect x="10" y="44" width="80" height="44" rx="2" fill="${d.wall}"/><rect x="64" y="44" width="26" height="44" fill="#000" opacity=".1"/><path d="M4 48 L20 26 L80 26 L96 48Z" fill="${d.roof}"/><path d="M50 26 L80 26 L96 48 L50 48Z" fill="#000" opacity=".12"/><path d="M4 48 L20 26 L80 26" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" fill="none"/><rect x="38" y="60" width="24" height="28" rx="3" fill="#7b5233"/><path d="M50 60 V88" stroke="#5a3a22" stroke-width="2"/>${WIN(17,58,14,12)}${WIN(69,58,14,12)}<circle cx="50" cy="38" r="12" fill="#fff" stroke="${d.roof}" stroke-width="2.5"/>`}
+function svPen(d){if(d.look==='pond')return`<ellipse cx="50" cy="54" rx="46" ry="38" fill="#000" opacity=".12"/><ellipse cx="50" cy="50" rx="46" ry="38" fill="#d9c28e"/><ellipse cx="50" cy="50" rx="38" ry="30" fill="#4aa6d6"/><ellipse cx="40" cy="40" rx="16" ry="7" fill="#fff" opacity=".3"/><circle cx="20" cy="22" r="7" fill="#4f9a3a"/><circle cx="82" cy="78" r="6" fill="#4f9a3a"/>`;
+ const extra=d.look==='hive'?`<rect x="60" y="64" width="14" height="16" rx="2" fill="#f2c14e" stroke="#a8741a" stroke-width="2"/><rect x="78" y="64" width="14" height="16" rx="2" fill="#f2c14e" stroke="#a8741a" stroke-width="2"/><circle cx="20" cy="74" r="5" fill="#f5d33a"/><circle cx="30" cy="80" r="5" fill="#f5d33a"/>`:`<rect x="58" y="74" width="30" height="8" rx="3" fill="#8b5a2b"/>`;
+ return`<rect x="5" y="12" width="90" height="82" rx="8" fill="#000" opacity=".12"/><rect x="5" y="8" width="90" height="82" rx="8" fill="var(--pen)"/><rect x="5" y="8" width="90" height="82" rx="8" fill="none" stroke="#8b5a2b" stroke-width="3" stroke-dasharray="7 4"/><rect x="11" y="22" width="28" height="20" fill="#f3e3c3"/><path d="M7 24 L25 10 L43 24Z" fill="${d.roof}"/><rect x="21" y="30" width="8" height="12" fill="#6b4423"/>${extra}`}
+function svCivic(d){
+ if(d.look==='plaza')return`<rect x="5" y="9" width="90" height="86" rx="14" fill="#000" opacity=".1"/><rect x="5" y="5" width="90" height="86" rx="14" fill="#e6d5b3"/><circle cx="50" cy="48" r="30" fill="#cdb88e"/><circle cx="50" cy="48" r="21" fill="#5fb3d9"/><circle cx="44" cy="42" r="6" fill="#fff" opacity=".4"/><circle cx="50" cy="48" r="6" fill="#fff"/><rect x="12" y="78" width="18" height="5" rx="2" fill="#8b5a2b"/><rect x="70" y="78" width="18" height="5" rx="2" fill="#8b5a2b"/><circle cx="14" cy="14" r="7" fill="#4f9a3a"/><circle cx="86" cy="14" r="7" fill="#4f9a3a"/>`;
+ if(d.look==='park')return`<rect x="4" y="4" width="92" height="92" rx="16" fill="#6fbf4f"/><path d="M8 70 C30 50 60 80 92 30" stroke="#e6d5b3" stroke-width="9" fill="none"/>${[[22,24,13],[70,66,12],[78,20,9],[30,82,8],[50,42,7]].map(([x,y,r])=>`<ellipse cx="${x+4}" cy="${y+r}" rx="${r}" ry="${r/3}" fill="#000" opacity=".18"/><circle cx="${x}" cy="${y}" r="${r}" fill="#3f8a32"/><circle cx="${x-r/3}" cy="${y-r/3}" r="${r/3}" fill="#fff" opacity=".18"/>`).join('')}<circle cx="58" cy="78" r="3" fill="#e0442a"/><circle cx="64" cy="83" r="3" fill="#f2c14e"/>`;
+ if(d.look==='stadium')return`<ellipse cx="52" cy="56" rx="46" ry="38" fill="#000" opacity=".15"/><ellipse cx="50" cy="50" rx="46" ry="38" fill="#d8dde3"/><ellipse cx="50" cy="50" rx="38" ry="30" fill="#b03a2e"/><ellipse cx="50" cy="50" rx="30" ry="22" fill="#4fae4a"/><path d="M50 28 V72" stroke="#fff" stroke-width="1.5"/><circle cx="50" cy="50" r="7" fill="none" stroke="#fff" stroke-width="1.5"/>`;
+ return`${SH}<rect x="10" y="44" width="80" height="44" fill="${d.wall}"/><rect x="66" y="44" width="24" height="44" fill="#000" opacity=".08"/><path d="M4 46 L50 18 L96 46Z" fill="${d.roof}"/><path d="M50 18 L96 46 L50 46Z" fill="#000" opacity=".12"/>${[18,30,64,76].map(x=>`<rect x="${x}" y="52" width="6" height="36" fill="#fff" opacity=".85"/>`).join('')}<rect x="42" y="64" width="16" height="24" rx="2" fill="#6b4423"/><rect x="6" y="86" width="88" height="5" fill="#c8b48a"/><circle cx="50" cy="34" r="10" fill="#fff" stroke="${d.roof}" stroke-width="2"/>`}
+const LOOK={
+ hall:()=>`${SH}<rect x="10" y="50" width="80" height="38" fill="#f4ead8"/><rect x="64" y="50" width="26" height="38" fill="#000" opacity=".08"/><path d="M4 54 L50 36 L96 54Z" fill="#2f6f8f"/><rect x="38" y="18" width="24" height="40" fill="#efe2c8"/><rect x="52" y="18" width="10" height="40" fill="#000" opacity=".08"/><path d="M34 20 L50 2 L66 20Z" fill="#2f6f8f"/><path d="M50 2 V-10" stroke="#6b4423" stroke-width="2"/><path d="M50 -10 L62 -6 L50 -2Z" fill="#e0442a"/><circle cx="50" cy="32" r="7" fill="#fff" stroke="#6b4423" stroke-width="2"/><path d="M50 32 V27 M50 32 H54" stroke="#6b4423" stroke-width="1.5"/>${[16,26,68,78].map(x=>`<rect x="${x}" y="58" width="5" height="30" fill="#fff"/>`).join('')}<rect x="44" y="68" width="12" height="20" fill="#6b4423"/>`,
+ barn:()=>`${SH}<rect x="14" y="42" width="72" height="46" fill="#c8402f"/><rect x="62" y="42" width="24" height="46" fill="#000" opacity=".12"/><path d="M8 46 L20 22 L50 10 L80 22 L92 46Z" fill="#8a2a20"/><path d="M50 10 L80 22 L92 46 L50 46Z" fill="#000" opacity=".15"/><path d="M8 46 L20 22 L50 10" stroke="#fff" stroke-opacity=".3" stroke-width="2.5" fill="none"/><rect x="36" y="56" width="28" height="32" fill="#f3e6d0"/><path d="M36 56 L64 88 M64 56 L36 88" stroke="#c8402f" stroke-width="3"/><rect x="43" y="26" width="14" height="12" fill="#f3e6d0"/>`,
+ field:()=>`<rect x="6" y="10" width="88" height="84" rx="10" fill="var(--soil2)"/><rect x="6" y="6" width="88" height="82" rx="10" fill="var(--soil)"/>${[24,42,60,76].map(y=>`<path d="M14 ${y} H86" stroke="var(--soil2)" stroke-width="5" stroke-linecap="round"/>`).join('')}`,
+ tree:()=>`<ellipse cx="56" cy="86" rx="26" ry="7" fill="#000" opacity=".18"/><rect x="46" y="52" width="9" height="34" rx="2" fill="#7a4b2a"/><circle cx="50" cy="40" r="28" fill="#4f9a3a"/><circle cx="62" cy="48" r="16" fill="#000" opacity=".1"/><circle cx="40" cy="30" r="10" fill="#fff" opacity=".17"/>`,
+ wtree:()=>`<ellipse cx="56" cy="86" rx="28" ry="7" fill="#000" opacity=".2"/><rect x="45" y="52" width="10" height="34" rx="2" fill="#6a3f22"/><circle cx="36" cy="44" r="20" fill="#2f6f2a"/><circle cx="62" cy="42" r="22" fill="#357a2f"/><circle cx="50" cy="26" r="20" fill="#3c8636"/><circle cx="42" cy="20" r="7" fill="#fff" opacity=".14"/>`,
+ rock:()=>`<ellipse cx="54" cy="84" rx="36" ry="8" fill="#000" opacity=".2"/><path d="M14 80 L22 48 L44 30 L70 36 L86 60 L82 82Z" fill="#9b9690"/><path d="M44 30 L70 36 L86 60 L82 82 L52 82Z" fill="#000" opacity=".15"/><path d="M22 48 L44 30" stroke="#fff" stroke-opacity=".4" stroke-width="3"/>`,
+ bush:()=>`<ellipse cx="54" cy="84" rx="34" ry="7" fill="#000" opacity=".2"/><circle cx="32" cy="64" r="18" fill="#5c8f2c"/><circle cx="66" cy="62" r="20" fill="#4e7f25"/><circle cx="50" cy="48" r="18" fill="#67a133"/><circle cx="44" cy="54" r="3" fill="#c33"/><circle cx="64" cy="52" r="3" fill="#c33"/>`,
+ pine:()=>`<ellipse cx="54" cy="88" rx="18" ry="5" fill="#000" opacity=".2"/><rect x="46" y="74" width="8" height="14" fill="#7a4b2a"/><path d="M50 6 L70 46 L60 46 L74 78 L26 78 L40 46 L30 46Z" fill="#2f7a3a"/><path d="M50 6 L70 46 L60 46 L74 78 L50 78Z" fill="#000" opacity=".12"/>`,
+ flowers:()=>`<ellipse cx="50" cy="62" rx="40" ry="26" fill="#5a3a22"/><ellipse cx="50" cy="58" rx="38" ry="24" fill="#5fa83c"/>${[[30,52,'#e0442a'],[46,46,'#f5d33a'],[62,54,'#e86bb0'],[38,66,'#fff'],[58,68,'#e0442a'],[72,62,'#f5d33a']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="5" fill="${c}"/><circle cx="${x}" cy="${y}" r="1.8" fill="#f2a516"/>`).join('')}`,
+ bench:()=>`<ellipse cx="52" cy="80" rx="34" ry="6" fill="#000" opacity=".18"/><rect x="18" y="38" width="64" height="8" rx="2" fill="#a0652f"/><rect x="18" y="50" width="64" height="8" rx="2" fill="#a0652f"/><rect x="16" y="60" width="68" height="9" rx="2" fill="#8b5a2b"/><rect x="22" y="68" width="5" height="12" fill="#444"/><rect x="73" y="68" width="5" height="12" fill="#444"/>`,
+ lamp:()=>`<ellipse cx="52" cy="88" rx="12" ry="4" fill="#000" opacity=".2"/><rect x="47" y="26" width="6" height="62" fill="#3d3d45"/><rect x="40" y="10" width="20" height="20" rx="4" fill="#3d3d45"/><rect x="43" y="13" width="14" height="14" rx="2" fill="#ffe27a"/><circle cx="50" cy="20" r="20" fill="#ffe27a" opacity=".22"/>`,
+ fountain:()=>`<ellipse cx="52" cy="82" rx="40" ry="10" fill="#000" opacity=".18"/><ellipse cx="50" cy="70" rx="40" ry="16" fill="#c9c2b4"/><ellipse cx="50" cy="66" rx="32" ry="11" fill="#5fb3d9"/><rect x="45" y="36" width="10" height="30" fill="#c9c2b4"/><ellipse cx="50" cy="36" rx="16" ry="6" fill="#c9c2b4"/><path d="M50 30 C40 10 30 26 34 40 M50 30 C60 10 70 26 66 40" stroke="#8fd3f0" stroke-width="3" fill="none"/>`,
+ statue:()=>`<ellipse cx="52" cy="88" rx="26" ry="6" fill="#000" opacity=".2"/><rect x="28" y="66" width="44" height="22" fill="#b9b2a6"/><rect x="56" y="66" width="16" height="22" fill="#000" opacity=".12"/><circle cx="50" cy="20" r="9" fill="#d9cfa8"/><path d="M38 66 L42 32 L58 32 L62 66Z" fill="#d9cfa8"/><path d="M58 34 L72 18" stroke="#d9cfa8" stroke-width="6" stroke-linecap="round"/>`,
+ gazebo:()=>`<ellipse cx="52" cy="86" rx="36" ry="8" fill="#000" opacity=".18"/><ellipse cx="50" cy="80" rx="36" ry="9" fill="#d8c49a"/>${[20,36,64,80].map(x=>`<rect x="${x-2}" y="40" width="5" height="40" fill="#fff"/>`).join('')}<path d="M10 42 L50 10 L90 42Z" fill="#3f8a6f"/><path d="M50 10 L90 42 L50 42Z" fill="#000" opacity=".13"/>`,
+ windmill:()=>`<ellipse cx="54" cy="90" rx="20" ry="5" fill="#000" opacity=".2"/><path d="M38 90 L44 36 L56 36 L62 90Z" fill="#efe2c8"/><path d="M50 36 L56 36 L62 90 L50 90Z" fill="#000" opacity=".1"/><path d="M40 38 L50 26 L60 38Z" fill="#b5523b"/><g stroke="#8b5a2b" stroke-width="4"><path d="M50 32 L20 8 M50 32 L80 8 M50 32 L22 56 M50 32 L78 56"/></g><circle cx="50" cy="32" r="4" fill="#6b4423"/><rect x="46" y="74" width="8" height="16" fill="#6b4423"/>`};
+const SPC={};
+function sprite(t){if(SPC[t])return SPC[t];const d=B[t];let body;
+ if(LOOK[t])body=LOOK[t]();else if(d.k==='field')body=LOOK.field();else if(d.k==='house')body=svHouse(d);else if(d.k==='fac')body=svFac(d);else if(d.k==='pen')body=svPen(d);else if(d.k==='civic')body=svCivic(d);else body=LOOK[d.look]();
+ return SPC[t]=`<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`+(d.sign?`<span class="sign">${d.sign}</span>`:'')}
+
+/* ================= rendering ================= */
+const world=$('#world'),wrap=$('#mapwrap');
+const pos=(x,y,s,z)=>`left:calc(var(--t)*${x});top:calc(var(--t)*${y});width:calc(var(--t)*${s});height:calc(var(--t)*${s});z-index:${z}`;
+const barH=(st,end)=>`<div class="bar"><i data-s="${st}" data-e="${end}" style="width:${clamp((now()-st)/(end-st)*100,0,100)}%"></i></div>`;
+function bHtml(b){const d=B[b.t],t=now();let ov='';
+ if(b.bt){ov=t<b.bt?`<div class="scaf"></div>`+barH(b.bs,b.bt):`<div class="scaf"></div><div class="bub">🔨</div>`}
+ else if(d.k==='field'&&b.f){const c=IT[b.f.c],p=(t-b.f.st)/(b.f.end-b.f.st);
+  if(p>=1)ov=`<div class="crop">${Array(4).fill(c.e).map(e=>`<span>${e}</span>`).join('')}</div>`;
+  else ov=`<div class="crop ${p<.5?'g1':'g2'}">${Array(4).fill(p<.5?'🌱':c.e).map(e=>`<span>${e}</span>`).join('')}</div>`+barH(b.f.st,b.f.end)}
+ else if(d.k==='pen'){const r=penReady(b);ov=`<div class="anim">${b.an.map(e=>`<span class="${e?'':'z'}">${d.a}</span>`).join('')}</div>`;
+  if(r)ov+=`<div class="bub">${IT[d.out].e}${r>1?`<small>${r}</small>`:''}</div>`;else{const w=b.an.filter(e=>e&&e>t).sort((a,b)=>a-b)[0];if(w)ov+=barH(w-d.sec*1000,w);else if(inv(d.in))ov+=`<div class="bub">${IT[d.in].e}</div>`}}
+ else if(d.k==='fac'){const r=facDone(b);if(r)ov=`<div class="bub">${IT[b.q.find(j=>t>=j.end).r].e}${r>1?`<small>${r}</small>`:''}</div>`;const w=b.q.find(j=>j.end>t);if(w)ov+=barH(w.st,w.end)}
+ else if(d.k==='house'&&rentOf(b)>=d.pp)ov=`<div class="bub">🪙</div>`;
+ return`<div class="b k-${d.k}" data-a="b" data-id="${b.id}" style="${pos(b.x,b.y,d.s,(b.y+d.s)*40+b.x)}">${sprite(b.t)}${ov}</div>`}
+function zonesHtml(){let h='';const zc=zoneCost();
+ for(let zy=0;zy<4;zy++)for(let zx=0;zx<4;zx++){const k=zx+','+zy;if(S.zones.includes(k))continue;
+  const adj=[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>S.zones.includes((zx+a)+','+(zy+b)));
+  h+=`<div class="zone" style="${pos(zx*6,zy*6,6,2000)}">${adj?`<button data-a="zone" data-z="${k}" class="${S.lvl<zc.lvl?'no':''}">${S.lvl<zc.lvl?'🔒 שלב '+zc.lvl:'🪓 הרחבה'}</button>`:''}</div>`}
+ return h}
+function ghostHtml(){const p=ui.placing,g=ui.ghost;if(!p||!g)return'';const s=B[p.t].s;const ok=validPlace(p.t,g.x,g.y,p.move);return`<div class="ghost ${ok?'':'bad'}" style="${pos(g.x,g.y,s,2100)}">${sprite(p.t)}</div>`}
+function renderMap(){occ();world.classList.toggle('placing',!!ui.placing);world.innerHTML=zonesHtml()+S.bl.map(bHtml).join('')+ghostHtml()}
+function renderHUD(){const need=lvlNeed(S.lvl);$('#lvN').textContent=S.lvl;$('#lvX').textContent=nf(S.xp)+'/'+nf(need);$('#lvBtn').style.setProperty('--p',Math.floor(S.xp/need*100));
+ $('#cCoins').textContent=nf(S.coins);$('#cGems').textContent=nf(S.gems);$('#cPop').textContent=pop()+'/'+popCap();
+ const u=barnUsed(),c=barnCap();$('#cBarn').textContent=u+'/'+c;$('#barnChip').classList.toggle('warn',u>=c-2);
+ const can=S.orders.filter(o=>o.items&&canFill(o.items)).length;badge('#bOrd',can);
+ $('#dTruck').disabled=S.lvl<7;$('#dMine').disabled=S.lvl<8;
+ badge('#bTruck',S.truck&&!S.truck.back?S.truck.crates.filter(c=>!c.done&&inv(c.i)>=c.q).length:0);
+ badge('#bMine',S.lvl>=8&&S.mine.picks>=maxPicks()?S.mine.picks:0);
+ badge('#bStory',chDone(chapter())?'!':0);
+ const dl=S.daily;badge('#bMenu',dl&&(!dl.gift||dl.tasks.some(t=>!t.c&&dProg(t)>=t.n))?'!':0);
+ const r=readyCount();const rn=$('#readyN');rn.hidden=!r;rn.textContent=r}
+function badge(s,n){const e=$(s);e.hidden=!n;e.textContent=n}
+function renderGoal(){const c=chapter();const g=c.g.find(g=>gProg(g)<g[2]);
+ if(!g){$('#goalT').innerHTML=`📖 <b>${c.n}</b> הושלם — לחצו לקבלת הפרס!`;$('#goalB').style.width='100%';return}
+ const p=gProg(g);$('#goalT').innerHTML=`<b>${c.n}:</b> ${g[3]} (${nf(Math.min(p,g[2]))}/${nf(g[2])}) <span class="mute">· ${goalHint(g)}</span>`;$('#goalB').style.width=Math.min(100,p/g[2]*100)+'%'}
+let nextEv=Infinity;
+function calcNext(){const t=now();let n=Infinity;const m=v=>{if(v&&v>t&&v<n)n=v};
+ for(const b of S.bl){m(b.bt);if(b.f)m(b.f.end);if(b.an)b.an.forEach(m);if(b.q)b.q.forEach(j=>m(j.end));if(b.r&&B[b.t].k==='house')m(b.r+600000)}
+ S.orders.forEach(o=>m(o.wait));if(S.truck)m(S.truck.back);if(S.mine.picks<maxPicks())m(S.mine.pt+pickRegen());
+ nextEv=n}
+function refresh(){updPicks();dailyCheck();fillOrders();truckCheck();renderHUD();renderMap();renderGoal();if(ui.sheet)drawSheet();calcNext();save();
+ if(pendingLevel.length&&$('#modal').hidden)showLevelUp()}
+
+/* ================= sheets ================= */
+function openSheet(fn){ui.sheet=fn;$('#shade').hidden=false;$('#sheet').hidden=false;drawSheet(true)}
+function drawSheet(reset){if(!reset&&document.activeElement&&document.activeElement.closest('#sheet textarea'))return;const r=ui.sheet();if(!r){closeSheet();return}const sb=$('#shB'),top=reset?0:sb.scrollTop;$('#shT').textContent=r.t;
+ const tb=$('#shTabs');tb.hidden=!r.tabs;tb.innerHTML=r.tabs||'';sb.innerHTML=r.h;sb.scrollTop=top}
+function closeSheet(){ui.sheet=null;$('#shade').hidden=true;$('#sheet').hidden=true}
+const itm=(id,n)=>`<span class="it" title="${IT[id].n}">${IT[id].e}</span>${n!=null?' '+n:''}`;
+const needChip=(id,q)=>{const h=inv(id);return`<span class="need ${h>=q?'ok':'no'}" title="${IT[id].n}">${IT[id].e} ${h}/${q}</span>`};
+const matChip=(id,q)=>{const h=mat(id);return`<span class="need ${h>=q?'ok':'no'}" title="${MAT[id][0]}">${MAT[id][1]} ${h}/${q}</span>`};
+const coinChip=c=>`<span class="need ${S.coins>=c?'ok':'no'}">🪙 ${nf(c)}</span>`;
+function speedBtn(ms,a,id){const g=gemCost(ms);return`<button class="btn gem" data-a="${a}" data-id="${id}" ${S.gems<g?'disabled':''}>⚡ סיימו עכשיו · 💎${g}</button>`}
+
+function priceOf(t){const d=B[t];const n=count(t);if(t==='field')return n<3?0:Math.min(400,5+5*n);if(d.k==='house')return Math.round(d.cost*1.12**n);if(d.k==='decor')return Math.round(d.cost*1.08**n);return d.cost}
+function buildCheck(t){const d=B[t],c=priceOf(t),mats=d.mats?{brick:d.mats,glass:d.mats,slab:d.mats}:null;
+ let why='';if(d.lvl>S.lvl)why='נפתח בשלב '+d.lvl;
+ else if((d.k==='pen'||d.k==='fac'||d.unique)&&count(t))why='כבר נבנה';
+ else if(t==='field'&&count(t)>=maxFields())why='עד '+maxFields()+' שדות בשלב הזה';
+ else if(d.k==='fac'&&pop()<d.pop)why='דרושים '+d.pop+' תושבים';
+ else if(d.k==='house'&&popPending()+d.pp>popCap())why='אין מקום לתושבים — בנו מבנה ציבור';
+ else if(S.coins<c)why='חסרים מטבעות';
+ else if(mats&&!Object.entries(mats).every(([m,q])=>mat(m)>=q))why='חסרים חומרי בנייה';
+ return{ok:!why,why,c,mats}}
+function shopSheet(){const tabs=[['farm','חקלאות'],['fac','מפעלים'],['house','בתים'],['civic','ציבור'],['decor','קישוט']];
+ const list=Object.entries(B).filter(([,d])=>d.cat===ui.tab).sort((a,b)=>a[1].lvl-b[1].lvl);
+ const h=`<div class="grid">${list.map(([t,d])=>{const ck=buildCheck(t);const locked=d.lvl>S.lvl;
+  let info='';if(d.k==='pen')info=`${d.a} ← ${itm(d.out)} · אוכל ${itm(d.in)}`;else if(d.k==='fac')info='מייצר: '+Object.entries(R).filter(([,r])=>r.b===t).map(([i])=>itm(i)).join(' ');else if(d.k==='house')info=`👥 +${d.pp} · שכירות 🪙`;else if(d.k==='civic')info=`מקום ל־${d.cap} תושבים${d.beauty?' · ✨'+d.beauty:''}`;else if(d.k==='decor')info='✨ יופי +'+d.beauty;else if(t==='field')info=`${count(t)}/${maxFields()} שדות`;
+  if(d.k==='fac'&&d.pop)info+=` · 👥${d.pop}`;
+  return`<div class="card ${locked?'lock':''}"><div class="th">${sprite(t)}</div><h3>${d.n}</h3><div class="mute">${info}</div>
+  <div class="row">${ck.c?coinChip(ck.c):'<span class="need ok">חינם</span>'}${ck.mats?Object.entries(ck.mats).map(([m,q])=>matChip(m,q)).join(''):''}${d.t?`<span class="mute">⏱ ${dur(d.t)}</span>`:''}</div>
+  ${ck.ok?`<button class="btn pri" data-a="buy" data-t="${t}">בנו</button>`:`<span class="mute">${locked?'🔒 ':''}${ck.why}</span>`}</div>`}).join('')}</div>`;
+ return{t:'בנייה',tabs:tabs.map(([k,n])=>`<button class="${ui.tab===k?'on':''}" data-a="tab" data-k="${k}">${n}</button>`).join(''),h}}
+function fieldSheet(id){return()=>{const b=byId(id);if(!b)return null;
+ if(b.bt)return conSheet(b);
+ if(b.f){const c=IT[b.f.c],left=b.f.end-now();return{t:'שדה — '+c.n,h:`<p class="big-n" style="text-align:center">${c.e}</p>${left>0?`<p>מוכן בעוד <b data-end="${b.f.end}">${fmt(left)}</b></p>${speedBtn(left,'speedField',id)}`:`<button class="btn pri" data-a="harvest" data-id="${id}">קצרו</button>`}
+  <p class="mute">שתילה חוזרת אוטומטית: ${S.auto?'פועלת':'כבויה'} (בהגדרות)</p><div class="row"><button class="btn" data-a="move" data-id="${id}">הזיזו</button>${left>0?`<button class="btn red" data-a="uproot" data-id="${id}">עקרו</button>`:''}</div>`}}
+ const crops=Object.entries(IT).filter(([,i])=>i.crop).sort((a,b)=>a[1].lvl-b[1].lvl);
+ return{t:'מה שותלים?',h:`<div class="list">${crops.map(([cid,c])=>{const lock=c.lvl>S.lvl;return`<div class="rec ${lock?'lock':''}" style="${lock?'opacity:.5':''}"><span class="big">${c.e}</span><div class="mid"><b>${c.n}</b><span class="mute">⏱ ${dur(c.sec)} · נותן 2 · מחיר ${c.p} למכירה${inv(cid)?' · במחסן '+inv(cid):''}</span></div>
+  ${lock?`<span class="mute">🔒 שלב ${c.lvl}</span>`:`<div class="row"><button class="btn pri" data-a="plant" data-id="${id}" data-c="${cid}">${c.cost?'🪙'+c.cost:'חינם'}</button><button class="btn" data-a="plantEvery" data-c="${cid}" title="בכל השדות הריקים">הכל</button></div>`}</div>`}).join('')}</div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-a="move" data-id="${id}">הזיזו שדה</button><button class="btn" data-a="sellB" data-id="${id}">הסירו שדה</button></div>`}}}
+function conSheet(b){const d=B[b.t],left=b.bt-now();return{t:d.n+' — בבנייה',h:`<div class="card"><div class="th">${sprite(b.t)}</div></div>${left>0?`<p>הבנייה תסתיים בעוד <b data-end="${b.bt}">${fmt(left)}</b></p>${speedBtn(left,'speedBuild',b.id)}`:`<button class="btn pri" data-a="openB" data-id="${b.id}">🎉 פתחו את ${d.n}</button>`}<p class="mute">הבנייה ממשיכה גם כשהמשחק סגור.</p><button class="btn" data-a="move" data-id="${b.id}">הזיזו</button>`}}
+function penSheet(id){return()=>{const b=byId(id);if(!b)return null;if(b.bt)return conSheet(b);const d=B[b.t],t=now();
+ const idle=b.an.filter(e=>!e).length,ready=penReady(b);const maxA=6;const ac=Math.round(d.cost*.3*(b.an.length-2));
+ return{t:d.n,h:`<p>${d.a} אוכלים ${itm(d.in)} (${IT[d.in].n}) ונותנים ${itm(d.out)} כל ${dur(d.sec)}. במחסן: ${needChip(d.in,Math.max(1,idle))}</p>
+ <div class="q">${b.an.map(e=>`<div class="slot ${!e?'':e<=t?'done':'on'}">${!e?'💤':e<=t?IT[d.out].e:d.a}${e&&e>t?`<i data-s="${e-d.sec*1000}" data-e="${e}" style="width:${(1-(e-t)/(d.sec*1000))*100}%"></i>`:''}</div>`).join('')}</div>
+ <div class="row" style="margin-top:10px">${ready?`<button class="btn pri" data-a="penCollect" data-id="${id}">אספו ${ready}</button>`:''}<button class="btn hon" data-a="feed" data-id="${id}" ${idle&&inv(d.in)?'':'disabled'}>האכילו הכל (${Math.min(idle,inv(d.in))})</button>
+ ${b.an.some(e=>e>t)?speedBtn(Math.max(...b.an)-t,'speedPen',id):''}</div>
+ <p class="mute">${IT[d.in].crop?'חמניות גדלות בשדה':'המזון מיוצר ב'+srcName(d.in)}. לחיצה על המבנה כשיש תוצרת אוספת ומאכילה מחדש אוטומטית.</p>
+ ${b.an.length<maxA?`<div class="row"><button class="btn" data-a="buyAnimal" data-id="${id}" ${S.coins<ac?'disabled':''}>הוסיפו ${d.a} · 🪙${nf(ac)}</button></div>`:''}
+ <div class="row" style="margin-top:8px"><button class="btn" data-a="move" data-id="${id}">הזיזו</button></div>`}}}
+function facSheet(id){return()=>{const b=byId(id);if(!b)return null;if(b.bt)return conSheet(b);const d=B[b.t],t=now();
+ const recs=Object.entries(R).filter(([,r])=>r.b===b.t);const upc=Math.round(Math.max(100,d.cost*.5)*(b.sl-1));
+ const done=facDone(b),work=b.q.find(j=>j.end>t);
+ return{t:d.n,h:`<div class="q">${Array.from({length:b.sl},(_,i)=>{const j=b.q[i];if(!j)return'<div class="slot"></div>';const dn=t>=j.end;return`<div class="slot ${dn?'done':'on'}">${IT[j.r].e}${!dn&&j.st<=t?`<i data-s="${j.st}" data-e="${j.end}" style="width:${(t-j.st)/(j.end-j.st)*100}%"></i>`:''}</div>`}).join('')}</div>
+ <div class="row" style="margin:10px 0">${done?`<button class="btn pri" data-a="facCollect" data-id="${id}">אספו ${done}</button>`:''}${work?`<span class="mute">הבא בעוד <b data-end="${work.end}">${fmt(work.end-t)}</b></span>${speedBtn(work.end-t,'speedFac',id)}`:''}</div>
+ <div class="list">${recs.map(([rid,r])=>{const lock=r.lvl>S.lvl,ok=hasAll(r.in);return`<div class="rec" style="${lock?'opacity:.5':''}"><span class="big">${IT[rid].e}</span><div class="mid"><b>${IT[rid].n}${r.q>1?' ×'+r.q:''}</b><div class="row">${Object.entries(r.in).map(([i,q])=>`<button class="need ${inv(i)>=q?'ok':'no'}" data-a="where" data-i="${i}" style="border-style:solid">${IT[i].e} ${inv(i)}/${q}</button>`).join('')}<span class="mute">⏱ ${dur(r.sec)}</span></div></div>
+ ${lock?`<span class="mute">🔒 שלב ${r.lvl}</span>`:`<button class="btn ${ok?'pri':''}" data-a="make" data-id="${id}" data-r="${rid}" ${ok&&b.q.length<b.sl?'':'disabled'}>הכינו</button>`}</div>`}).join('')}</div>
+ <div class="row" style="margin-top:12px">${b.sl<6?`<button class="btn" data-a="slot" data-id="${id}" ${S.coins<upc?'disabled':''}>עוד מקום בתור · 🪙${nf(upc)}</button>`:''}<button class="btn" data-a="move" data-id="${id}">הזיזו</button></div>
+ <p class="mute">אפשר לתור כמה מוצרים — הם מיוצרים אחד אחרי השני, גם כשהמשחק סגור.</p>`}}}
+function infoSheet(id){return()=>{const b=byId(id);if(!b)return null;if(b.bt)return conSheet(b);const d=B[b.t];let h=`<div class="card"><div class="th">${sprite(b.t)}</div></div>`;
+ if(d.k==='house'){const r=rentOf(b);h+=`<p>👥 ${d.pp} תושבים גרים כאן. הם משלמים שכירות: ${d.pp} 🪙 כל 10 דקות (עד 6 שעות).</p><p>נצבר: <b>🪙 ${r}</b></p><button class="btn hon" data-a="rent" data-id="${id}" ${r<1?'disabled':''}>אספו שכירות</button>`}
+ else if(d.k==='hall')h+=`<p>הלב של העמק. נותן מקום ל־${d.cap} תושבים. כדי שיגיעו עוד תושבים — בנו מבני ציבור.</p><p>👥 ${pop()}/${popCap()} · ✨ יופי ${beauty()} (בונוס מטבעות +${Math.round((coinMult()-1)*100)}%)</p>`;
+ else if(d.k==='civic')h+=`<p>מקום ל־${d.cap} תושבים נוספים${d.beauty?' · ✨ יופי '+d.beauty:''}.</p>`;
+ else if(d.k==='decor')h+=`<p>✨ יופי +${d.beauty}. כל נקודת יופי מעלה את המטבעות מהזמנות (עד +30%). כרגע: +${Math.round(Math.min(.3,beauty()*.003)*100)}%.</p>`;
+ h+=`<div class="row" style="margin-top:10px"><button class="btn" data-a="move" data-id="${id}">הזיזו</button>${d.k==='decor'?`<button class="btn" data-a="sellB" data-id="${id}">מכרו (🪙${Math.round(d.cost/2)})</button>`:''}</div>`;
+ return{t:d.n,h}}}
+function obstSheet(id){return()=>{const b=byId(id);if(!b)return null;const d=B[b.t],c=d.cc*(1+Math.floor((S.zones.length-2)/2));
+ return{t:d.n,h:`<div class="card"><div class="th">${sprite(b.t)}</div></div><p>מפנים את המקום לבנייה. לפעמים מוצאים כלים בדרך.</p><button class="btn pri" data-a="clear" data-id="${id}" data-c="${c}" ${S.coins<c?'disabled':''}>נקו · 🪙${c}</button>`}}}
+function barnSheet(){const u=barnUsed(),c=barnCap(),bc=barnCost(),nd=needs();
+ const items=Object.keys(S.inv).sort((a,b)=>(IT[a].crop?0:1)-(IT[b].crop?0:1)||IT[a].lvl-IT[b].lvl);
+ const ok=S.coins>=bc.coins&&MP.barn.every(m=>mat(m)>=bc.m);
+ const extra=items.reduce((a,i)=>a+Math.max(0,inv(i)-Math.max(nd[i]||0,6))*IT[i].p,0);
+ return{t:'המחסן',h:`<div class="pbar h"><i style="width:${Math.min(100,u/c*100)}%"></i></div><p><b>${u}/${c}</b> מקומות תפוסים. כלים וחומרי בנייה לא תופסים מקום.</p>
+ <div class="list">${items.length?items.map(i=>{const n=nd[i]||0;return`<div class="rec"><span class="big">${IT[i].e}</span><div class="mid"><b>${IT[i].n} · ${inv(i)}</b><span class="mute">${n?`<span style="color:var(--ok)">נדרש להזמנות: ${n}</span> · `:''}🪙${IT[i].p} ליחידה</span></div><div class="row"><button class="btn" data-a="sell" data-i="${i}" data-n="1">מכרו 1</button><button class="btn" data-a="sell" data-i="${i}" data-n="all">הכל</button></div></div>`}).join(''):'<p class="mute">המחסן ריק. לכו לקצור!</p>'}</div>
+ ${extra?`<p><button class="btn hon" data-a="sellExtra">מכרו עודפים · 🪙${nf(extra)}</button> <span class="mute">שומר את מה שנדרש להזמנות ועוד 6 מכל סוג</span></p>`:''}
+ <h3>כלים וחומרים</h3><div class="row">${Object.keys(MAT).map(m=>`<span class="need">${MAT[m][1]} ${MAT[m][0]} ${mat(m)}</span>`).join('')}</div>
+ <h3>שדרוג המחסן ← דרגה ${S.barnLvl+1} (+30 מקום)</h3><div class="row">${coinChip(bc.coins)}${MP.barn.map(m=>matChip(m,bc.m)).join('')}</div>
+ <p><button class="btn pri" data-a="barnUp" ${ok?'':'disabled'}>שדרגו</button></p><p class="mute">פטישים, מסמרים וצבע מגיעים מקציר, ממשאית, מהזמנות ומהמכרה. אחרי 20 איסופים בלי מציאה — מובטח כלי.</p>`}}
+function ordersSheet(){const nd=S.orders;
+ return{t:'לוח ההזמנות',h:`<div class="list">${nd.map((o,i)=>{if(o.wait)return`<div class="ord"><span class="mute">לקוח חדש מגיע בעוד <b data-end="${o.wait}">${fmt(o.wait-now())}</b></span></div>`;
+  const can=canFill(o.items);const miss=o.items.reduce((a,[it,q])=>a+Math.max(0,q-inv(it))*IT[it].p,0),mg=Math.max(1,Math.ceil(miss/15));
+  return`<div class="ord ${can?'can':''}"><div class="row">${o.items.map(([it,q])=>`<button class="need ${inv(it)>=q?'ok':'no'}" data-a="where" data-i="${it}" style="border-style:solid">${IT[it].e} ${inv(it)}/${q}</button>`).join('')}</div>
+  <div class="row"><span class="need">🪙 ${nf(o.coins)}</span><span class="need">⭐ ${o.xp}</span>${o.mat?`<span class="need">${MAT[o.mat][1]} בונוס</span>`:''}<span class="hsp" style="flex:1"></span>
+  ${can?`<button class="btn pri" data-a="ship" data-i="${i}">שלחו</button>`:`<button class="btn gem" data-a="buyMiss" data-i="${i}" data-g="${mg}" ${S.gems<mg?'disabled':''}>השלימו · 💎${mg}</button>`}<button class="btn" data-a="skip" data-i="${i}" title="החליפו הזמנה">↻</button></div></div>`}).join('')}</div>
+ <p class="mute">לחצו על מוצר כדי לראות איפה מייצרים אותו. ↻ מחליף הזמנה תוך דקה. הזמנות גדלות עם השלב.</p>`}}
+function truckSheet(){if(S.lvl<7)return{t:'משאית השוק',h:'<p>המשאית מגיעה בשלב 7.</p>'};const tr=S.truck;
+ if(tr.back){const left=tr.back-now();return{t:'משאית השוק',h:`<p class="big-n" style="text-align:center">🚚💨</p><p>המשאית בדרך לשוק. חוזרת בעוד <b data-end="${tr.back}">${fmt(left)}</b>.</p>${speedBtn(left,'speedTruck',0)}`}}
+ return{t:'משאית השוק',h:`<p>מלאו את שלושת הארגזים. כל ארגז נותן מטבעות וכלי; משאית מלאה נותנת 💎 ומכושים.</p><div class="list">${tr.crates.map((c,i)=>{const it=IT[c.i];const rew=Math.round(it.p*c.q*1.3*coinMult());
+  return`<div class="rec" style="${c.done?'opacity:.55':''}"><span class="big">${c.done?'✅':'📦'}</span><div class="mid"><div class="row"><button class="need ${inv(c.i)>=c.q?'ok':'no'}" data-a="where" data-i="${c.i}" style="border-style:solid">${it.e} ${inv(c.i)}/${c.q}</button><span class="mute">${it.n}</span></div><span class="mute">פרס: 🪙${nf(rew)} · ${MAT[c.m][1]} ${MAT[c.m][0]} ×2</span></div>
+  ${c.done?'':`<button class="btn pri" data-a="crate" data-i="${i}" ${inv(c.i)>=c.q?'':'disabled'}>העמיסו</button>`}</div>`}).join('')}</div>`}}
+function mineSheet(){if(S.lvl<8)return{t:'המכרה',h:'<p>המכרה נפתח בשלב 8.</p>'};const m=S.mine;if(!m.grid)m.grid=genMine(m.depth);const mx=maxPicks();
+ const icon=c=>!c?'':c.k==='coins'?'🪙':c.k==='mat'?MAT[c.m][1]:c.k==='gem'?'💎':c.k==='pick'?'⛏️':c.k==='relic'?(c.r?SETS[c.r.split('-')[0]].it[c.r.split('-')[1]][0]:'✨'):c.k==='ladder'?'🪜':'';
+ return{t:'המכרה · עומק '+m.depth,h:`<div class="row"><span class="need">⛏️ ${m.picks}/${mx}</span>${m.picks<mx?`<span class="mute">מכוש חדש בעוד <b data-end="${m.pt+pickRegen()}">${fmt(m.pt+pickRegen()-now())}</b></span>`:''}<span class="mute">שיא: ${m.max}</span></div>
+ <div class="mine" style="margin:10px 0">${m.grid.map((c,i)=>{if(c.o)return`<button class="op" data-a="dig" data-i="${i}" ${c.c&&c.c.k==='ladder'?'':'disabled'} aria-label="נחפר">${icon(c.c)}</button>`;const can=canDig(i);return`<button class="c${c.h} ${can?'dig':''}" data-a="dig" data-i="${i}" ${can?'':'disabled'} aria-label="סלע">${c.h>1?'':''}</button>`}).join('')}</div>
+ <p class="mute">חופרים מלמעלה למטה, רק ליד משבצת פתוחה. אדמה = מכה אחת, אבן = 2–3. מוצאים לבנים, זכוכית, אבן, יהלומים ואוצרות לאוספים. מצאו את 🪜 כדי לרדת עמוק — שם יש יותר מטבעות.</p>`}}
+function storySheet(){const c=chapter(),done=chDone(c);
+ return{t:'הסיפור של העמק',h:`<p class="mute">פרק ${S.ch+1}${S.ch<CH.length?' מתוך '+CH.length:''}</p><h2 style="margin:0">${c.n}</h2><p>${c.d}</p>
+ ${c.g.map(g=>{const p=gProg(g),ok=p>=g[2];return`<div class="goal ${ok?'done':''}"><div class="row"><b style="flex:1">${ok?'✅':'◻️'} ${g[3]}</b><span>${nf(Math.min(p,g[2]))}/${nf(g[2])}</span></div><div class="pbar"><i style="width:${Math.min(100,p/g[2]*100)}%"></i></div>${ok?'':`<span class="mute">${goalHint(g)}</span>`}</div>`}).join('')}
+ <p>פרס: <b>${rewardText(c.r)}</b></p><button class="btn hon" data-a="claimCh" ${done?'':'disabled'}>קבלו פרס ועברו לפרק הבא</button>
+ <details style="margin-top:14px"><summary>כל הפרקים</summary>${CH.map((x,i)=>`<p>${i<S.ch?'✅':i===S.ch?'▶️':'🔒'} ${i+1}. ${x.n}</p>`).join('')}<p class="mute">אחרי הפרק האחרון ממשיכים לעונות בלי סוף.</p></details>`}}
+function levelsSheet(){const need=lvlNeed(S.lvl);const un=l=>[...Object.entries(IT).filter(([,i])=>i.lvl===l).map(([,i])=>i.e+' '+i.n),...Object.values(B).filter(d=>d.lvl===l&&d.k!=='field').map(d=>'🏗️ '+d.n),l===7?'🚚 משאית השוק':'',l===8?'⛏️ המכרה':'',l===5+3*(S.zones.length-2)?'🪓 הרחבה הבאה':''].filter(Boolean);
+ let rows='';for(let l=S.lvl+1;l<=S.lvl+6;l++){const u=un(l);rows+=`<div class="goal"><b>שלב ${l}</b><span>${u.length?u.join(' · '):'<span class="mute">הזמנות גדולות יותר ופרסים</span>'}</span></div>`}
+ return{t:'שלב '+S.lvl,h:`<div class="pbar h"><i style="width:${S.xp/need*100}%"></i></div><p>⭐ ${nf(S.xp)}/${nf(need)} לשלב הבא. נקודות ניסיון מגיעות כמעט מכל דבר: קציר, ייצור, הזמנות, בנייה וחפירה.</p><h3>מה מחכה בהמשך</h3>${rows}`}}
+function zoneSheet(k){return()=>{const zc=zoneCost(),ok=S.lvl>=zc.lvl&&S.coins>=zc.coins&&MP.land.every(m=>mat(m)>=zc.m);
+ return{t:'הרחבת העמק',h:`<p>פותחים חלקה חדשה של 6×6 משבצות. ככל שמרחיבים, ההרחבה הבאה יקרה יותר.</p><div class="row">${S.lvl<zc.lvl?`<span class="need no">שלב ${zc.lvl}</span>`:''}${coinChip(zc.coins)}${MP.land.map(m=>matChip(m,zc.m)).join('')}</div>
+ <p><button class="btn pri" data-a="buyZone" data-z="${k}" ${ok?'':'disabled'}>הרחיבו</button></p><p class="mute">גרזנים, מסורים ושטרי קרקע מגיעים מהמשאית, מניקוי מכשולים, מהזמנות ומהמכרה. פתוחים: ${S.zones.length}/16.</p>`}}}
+function menuSheet(){const tabs=[['daily','יומי'],['sets','אוספים'],['help','איך משחקים'],['set','הגדרות']];const t=ui.menuTab;let h='';
+ if(t==='daily'){dailyCheck();const d=S.daily;const gift={coins:20+S.lvl*5,gems:d.streak%7===0?5:1};
+  h=`<div class="card"><h3>🎁 מתנה יומית · רצף ${d.streak} ימים</h3><p>${rewardText(gift)}${d.streak%7===0?' (בונוס שבועי!)':''}</p><button class="btn hon" data-a="gift" ${d.gift?'disabled':''}>${d.gift?'נאסף היום':'אספו'}</button></div>
+  <h3>משימות היום</h3>${d.tasks.map((x,i)=>{const p=dProg(x),txt=DT.find(z=>z[0]===x.k)[1].replace('{n}',x.n);return`<div class="goal ${x.c?'done':''}"><div class="row"><b style="flex:1">${x.c?'✅ ':''}${txt}</b><span>${p}/${x.n}</span></div><div class="pbar"><i style="width:${p/x.n*100}%"></i></div>${!x.c?`<button class="btn pri" data-a="dtask" data-i="${i}" ${p>=x.n?'':'disabled'}>🪙${30+S.lvl*10}${i===2?' + 💎2':''}</button>`:''}</div>`}).join('')}<p class="mute">משימות חדשות כל יום בחצות.</p>`}
+ if(t==='sets')h=`<p>אוצרים מהמכרה. אוסף שלם נותן בונוס קבוע לכל המשחק.</p><div class="sets">${SETS.map((s,si)=>{const all=s.it.every((x,ii)=>S.relics[si+'-'+ii]);const dup=s.it.reduce((a,x,ii)=>a+Math.max(0,(S.relics[si+'-'+ii]||0)-1),0);
+  return`<div class="card"><h3>${s.n} ${setDone(si)?'✅':''}</h3><div class="relic">${s.it.map((x,ii)=>{const n=S.relics[si+'-'+ii]||0;return`<span class="${n?'':'no'}" title="${x[1]}">${x[0]}${n>1?`<small>${n}</small>`:''}</span>`}).join('')}</div><p class="mute">${s.d}</p>
+  <div class="row">${!setDone(si)?`<button class="btn hon" data-a="claimSet" data-i="${si}" ${all?'':'disabled'}>קבלו בונוס</button>`:''}${dup?`<button class="btn" data-a="sellDup" data-i="${si}">מכרו כפולים · 🪙${dup*60}</button>`:''}</div></div>`}).join('')}</div>`;
+ if(t==='help')h=`<details open><summary>הלולאה של המשחק</summary><ul class="help"><li>🌾 שותלים בשדות וקוצרים.</li><li>🏭 מעבדים במפעלים ומאכילים חיות.</li><li>📋 שולחים הזמנות ומשאיות ← מטבעות ⭐.</li><li>🏡 בונים בתים ← תושבים ← מפעלים חדשים. כשאין מקום — מבנה ציבור.</li><li>🪓 מרחיבים לתוך היער, ⛏️ חופרים במכרה לחומרי בנייה ואוצרות.</li><li>📖 הפס הצהוב למעלה תמיד אומר מה הצעד הבא.</li></ul></details>
+ <details><summary>מה שיפרנו לעומת משחקי חווה רגילים</summary><ul class="help">
+ <li><b>בלי תשלום אמיתי ובלי חסימות.</b> יהלומים מרוויחים רק מהמשחק: שלבים, פרקים, מכרה, משאית ומתנה יומית.</li>
+ <li><b>זמני המתנה קצרים יותר.</b> חיטה 30 שניות, המוצר הכי איטי עד 35 דקות. מבנים נבנים בדקות, לא בימים.</li>
+ <li><b>פחות לחיצות.</b> 🧺 אוסף הכל במכה אחת, 🌱 שותל בכל השדות, שתילה חוזרת אוטומטית, החיות מקבלות אוכל מחדש לבד, ותור במפעלים.</li>
+ <li><b>מחסן הוגן.</b> כלים וחומרי בנייה לא תופסים מקום; ״מכרו עודפים״ שומר מה שצריך להזמנות; וכלים מובטחים אחרי 20 איסופים בלי מזל.</li>
+ <li><b>תמיד ברור מה עושים.</b> 14 פרקי סיפור עם 70 מטרות ורמזים, ואחריהם עונות בלי סוף.</li>
+ <li><b>הזמנות חכמות.</b> מבקשות רק מה שאפשר לייצר, מראות מה חסר ואיפה מייצרים אותו, והחלפת הזמנה לוקחת דקה.</li>
+ <li><b>אוספים בלי תסכול.</b> המכרה מעדיף אוצרות שעוד חסרים לכם, וכפולים נמכרים.</li>
+ <li><b>העולם ממשיך בלעדיכם.</b> שדות, חיות, מפעלים ומשאית עובדים גם כשהמשחק סגור.</li></ul></details>
+ <details><summary>טיפים</summary><ul class="help"><li>בתים משלמים שכירות — אספו אותה עם 🧺.</li><li>קישוטים מעלים יופי ← עד +30% מטבעות מהזמנות.</li><li>שלב 7: משאית. שלב 8: מכרה. שלב 5: הרחבה ראשונה.</li><li>+ ו־− בצד מגדילים ומקטינים את המפה. גוררים כדי לזוז.</li></ul></details>`;
+ if(t==='set'){let code='';try{code=btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){}
+  h=`<div class="list"><div class="rec"><div class="mid"><b>צלילים</b></div><button class="btn" data-a="toggle" data-k="sound">${S.sound?'פועל':'כבוי'}</button></div>
+  <div class="rec"><div class="mid"><b>שתילה חוזרת אוטומטית</b><span class="mute">אחרי קציר, אותו גידול נשתל שוב</span></div><button class="btn" data-a="toggle" data-k="auto">${S.auto?'פועל':'כבוי'}</button></div>
+  <div class="rec"><div class="mid"><b>שמירה</b><span class="mute">נשמר אוטומטית בדפדפן הזה. בענן: ${cloud.st}</span></div></div>
+  <details><summary>קוד שמירה (גיבוי / מכשיר אחר)</summary><p class="mute">העתיקו ושמרו. כדי לשחזר — הדביקו למטה.</p><textarea id="saveOut" readonly>${code}</textarea><p><button class="btn" data-a="copySave">העתיקו</button></p>
+  <textarea id="saveIn" placeholder="הדביקו כאן קוד שמירה"></textarea><p><button class="btn hon" data-a="loadSave">טענו עולם מקוד</button></p></details>
+  <details><summary>התחלה מחדש</summary><p>מוחק את העולם הזה לגמרי.</p><button class="btn red" data-a="reset">התחילו עולם חדש</button></details></div>`}
+ return{t:'עוד',tabs:tabs.map(([k,n])=>`<button class="${t===k?'on':''}" data-a="mtab" data-k="${k}">${n}</button>`).join(''),h}}
+function whereSheet(i){return()=>{const it=IT[i];const r=R[i];let h=`<p class="big-n" style="text-align:center">${it.e}</p><p>במחסן: <b>${inv(i)}</b> · מחיר ${it.p} 🪙</p>`;
+ if(it.crop)h+=`<p>גדל בשדה תוך ${dur(it.sec)}${it.lvl>S.lvl?' · נפתח בשלב '+it.lvl:''}. לחצו על שדה ריק כדי לשתול.</p>`;
+ else if(r)h+=`<p>מייצרים ב<b>${B[r.b].n}</b> מ־${Object.entries(r.in).map(([x,q])=>IT[x].e+' '+q).join(' + ')} תוך ${dur(r.sec)}.${!has(r.b)?' עוד לא בניתם אותו — בנייה ← מפעלים.':''}</p>`;
+ else{const d=B[it.src];h+=`<p>${d.a} ב<b>${d.n}</b> נותנים אותו כשמאכילים אותם ב־${IT[d.in].e} ${IT[d.in].n}.</p>`}
+ const b=S.bl.find(x=>x.t===(it.crop?'field':it.src));if(b)h+=`<button class="btn pri" data-a="goto" data-id="${b.id}">הראו לי על המפה</button>`;
+ return{t:it.n,h}}}
+
+/* ================= modal & feedback ================= */
+function modal(h){$('#modalB').innerHTML=h;$('#modal').hidden=false}
+function modalClose(){$('#modal').hidden=true;if(pendingLevel.length)showLevelUp()}
+function showLevelUp(){const p=pendingLevel.shift();const u=[...Object.values(IT).filter(i=>i.lvl===p.l).map(i=>i.e+' '+i.n),...Object.values(B).filter(d=>d.lvl===p.l&&d.k!=='field').map(d=>'🏗️ '+d.n),p.l===7?'🚚 משאית השוק':'',p.l===8?'⛏️ המכרה':''].filter(Boolean);
+ blip(660,.1);setTimeout(()=>blip(990,.15),120);
+ modal(`<div class="big-n">${p.l}</div><h2>עליתם שלב!</h2><p>💎 ${p.g} · 🪙 ${nf(p.c)} · ⛏️ 3</p>${u.length?`<p><b>חדש:</b> ${u.join(' · ')}</p>`:''}<button class="btn hon" data-a="modalClose">יופי!</button>`)}
+function ask(text,yes,fn){modal(`<h2 style="font-size:24px">${text}</h2><div class="row" style="justify-content:center;margin-top:14px"><button class="btn red" data-a="askYes">${yes}</button><button class="btn" data-a="modalClose">ביטול</button></div>`);ui.askFn=fn}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),2600);while($('#toasts').children.length>3)$('#toasts').firstChild.remove()}
+function floatAt(txt){const f=document.createElement('div');f.className='fl';f.textContent=txt;f.style.left=(ui.lastPt.x-30)+'px';f.style.top=(ui.lastPt.y-30-Math.random()*16)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1000)}
+let AC;function blip(f=660,d=.08){if(!S||!S.sound)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.07,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.1);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d+.12)}catch(e){}}
+
+/* ================= placement ================= */
+function validPlace(t,x,y,move){const s=B[t].s;for(let i=0;i<s;i++)for(let j=0;j<s;j++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=24||Y>=24)return false;if(!S.zones.includes(Math.floor(X/6)+','+Math.floor(Y/6)))return false;const o=OCC.get(X+','+Y);if(o&&o!=move)return false}return true}
+function startPlace(t,move){closeSheet();ui.placing={t,move};ui.ghost=null;$('#placebar').hidden=false;$('#placeT').textContent=(move?'הזיזו: ':'')+B[t].n+' — לחצו על מקום פנוי';$('#placeOk').disabled=true;renderMap()}
+function endPlace(){ui.placing=null;ui.ghost=null;$('#placebar').hidden=true;refresh()}
+function tapTile(x,y){const p=ui.placing;if(!p)return;const s=B[p.t].s;x=clamp(x-Math.floor((s-1)/2),0,24-s);y=clamp(y-Math.floor((s-1)/2),0,24-s);
+ if(ui.ghost&&ui.ghost.x===x&&ui.ghost.y===y&&validPlace(p.t,x,y,p.move)){doPlace();return}
+ ui.ghost={x,y};$('#placeOk').disabled=!validPlace(p.t,x,y,p.move);renderMap()}
+function doPlace(){const p=ui.placing,g=ui.ghost;if(!p||!g||!validPlace(p.t,g.x,g.y,p.move))return;
+ if(p.move){const b=byId(p.move);b.x=g.x;b.y=g.y;blip(500);endPlace();return}
+ const ck=buildCheck(p.t);if(!ck.ok){toast(ck.why);return}const d=B[p.t],t=now();
+ S.coins-=ck.c;if(ck.mats)for(const[m,q]of Object.entries(ck.mats))S.mat[m]-=q;
+ const b={id:S.nid++,t:p.t,x:g.x,y:g.y};
+ if(d.k==='field')b.f=null;if(d.k==='pen')b.an=[0,0,0];if(d.k==='fac'){b.q=[];b.sl=2}if(d.k==='house')b.r=t;
+ if(d.t){b.bs=t;b.bt=t+d.t*1000}else addXP(1);
+ S.bl.push(b);blip(440);floatAt(d.n+'!');
+ if(p.t==='field'&&buildCheck('field').ok){ui.ghost=null;$('#placeOk').disabled=true;$('#placeT').textContent='עוד שדה? לחצו על מקום פנוי';refresh();return}
+ endPlace()}
+
+/* ================= events ================= */
+const ACT={
+ b(d){const b=byId(d.id);if(!b)return;if(ui.placing){tapTile(b.x,b.y);return}const k=B[b.t].k;
+  if(b.bt){if(now()>=b.bt){openBuilt(b);blip(700);refresh()}else openSheet(conSheetFn(b.id));return}
+  if(k==='field'){if(b.f&&now()>=b.f.end){const c=b.f.c,r=harvest(b);if(r>0){floatAt(IT[c].e+' +2');blip(700)}refresh();return}openSheet(fieldSheet(b.id));return}
+  if(k==='pen'){if(penReady(b)){const g=collectPen(b);if(g){floatAt(IT[B[b.t].out].e+' +'+g);blip(720)}refresh();return}
+   if(b.an.some(e=>!e)&&inv(B[b.t].in)){const f=feedPen(b);floatAt(IT[B[b.t].in].e+' ×'+f);blip(560);refresh();return}openSheet(penSheet(b.id));return}
+  if(k==='fac'){if(facDone(b)){const g=collectFac(b);if(g){floatAt('+'+g);blip(720)}refresh();if(!facDone(b))openSheet(facSheet(b.id));return}openSheet(facSheet(b.id));return}
+  if(k==='house'&&rentOf(b)>=B[b.t].pp){floatAt('🪙 +'+collectRent(b));blip(800);refresh();return}
+  if(k==='barn'){openSheet(barnSheet);return}if(k==='obst'){openSheet(obstSheet(b.id));return}
+  openSheet(infoSheet(b.id))},
+ close:closeSheet,shop(){openSheet(shopSheet)},orders(){openSheet(ordersSheet)},truck(){openSheet(truckSheet)},mine(){openSheet(mineSheet)},story(){openSheet(storySheet)},
+ menu(d){if(d.tab)ui.menuTab=d.tab;openSheet(menuSheet)},barn(){openSheet(barnSheet)},levels(){openSheet(levelsSheet)},
+ pop(){const h=S.bl.find(b=>b.t==='hall');openSheet(infoSheet(h.id))},
+ tab(d){ui.tab=d.k;drawSheet(true)},mtab(d){ui.menuTab=d.k;drawSheet(true)},
+ buy(d){startPlace(d.t)},place:doPlace,cancelPlace:endPlace,move(d){const b=byId(d.id);startPlace(b.t,b.id)},
+ collectAll,plantAll,
+ zoom(d){S.zoom=clamp((S.zoom||56)+(+d.d)*8,36,88);const cx=(wrap.scrollLeft+wrap.clientWidth/2)/T,cy=(wrap.scrollTop+wrap.clientHeight/2)/T;setT(S.zoom);wrap.scrollLeft=cx*T-wrap.clientWidth/2;wrap.scrollTop=cy*T-wrap.clientHeight/2;save()},
+ plant(d){const b=byId(d.id);if(plant(b,d.c)){floatAt(IT[d.c].e);blip(600);closeSheet()}refresh()},
+ plantEvery(d){S.lastCrop=d.c;closeSheet();plantAll()},
+ harvest(d){const b=byId(d.id);if(harvest(b)>0)blip(700);closeSheet();refresh()},
+ uproot(d){const b=byId(d.id);b.f=null;refresh()},
+ speedField(d){const b=byId(d.id);const g=gemCost(b.f.end-now());if(S.gems<g)return;S.gems-=g;b.f.end=now();b.f.st=Math.min(b.f.st,now()-1);closeSheet();refresh()},
+ speedBuild(d){const b=byId(d.id);const g=gemCost(b.bt-now());if(S.gems<g)return;S.gems-=g;b.bt=now();refresh()},
+ speedPen(d){const b=byId(d.id);const g=gemCost(Math.max(...b.an)-now());if(S.gems<g)return;S.gems-=g;b.an=b.an.map(e=>e?Math.min(e,now()):0);refresh()},
+ speedFac(d){const b=byId(d.id);const t=now(),w=b.q.find(j=>j.end>t);if(!w)return;const g=gemCost(w.end-t);if(S.gems<g)return;S.gems-=g;const dl=w.end-t;b.q.forEach(j=>{if(j.end>t){j.end-=dl;j.st-=dl}});refresh()},
+ speedTruck(){const g=gemCost(S.truck.back-now());if(S.gems<g)return;S.gems-=g;S.truck.back=now();refresh()},
+ openB(d){openBuilt(byId(d.id));blip(700);closeSheet();refresh()},
+ penCollect(d){const b=byId(d.id);const g=collectPen(b);if(g)blip(720);refresh()},
+ feed(d){if(feedPen(byId(d.id)))blip(560);refresh()},
+ buyAnimal(d){const b=byId(d.id);const c=Math.round(B[b.t].cost*.3*(b.an.length-2));if(S.coins<c||b.an.length>=6)return;S.coins-=c;b.an.push(0);feedPen(b);blip(600);refresh()},
+ facCollect(d){collectFac(byId(d.id));blip(720);refresh()},
+ make(d){if(enqueue(byId(d.id),d.r))refresh()},
+ slot(d){const b=byId(d.id),c=Math.round(Math.max(100,B[b.t].cost*.5)*(b.sl-1));if(S.coins<c)return;S.coins-=c;b.sl++;blip(600);refresh()},
+ rent(d){const c=collectRent(byId(d.id));if(c){floatAt('🪙 +'+c);blip(800)}refresh()},
+ clear(d){const b=byId(d.id),c=+d.c;if(S.coins<c)return;S.coins-=c;S.bl=S.bl.filter(x=>x!==b);S.st.clear++;addXP(3);
+  if(Math.random()<.3){const m=pick(S.lvl<5?MP.barn:[...MP.land,...MP.land,...MP.barn]);giveMat(m);toast('מצאתם '+MAT[m][0]+'!')}blip(400);closeSheet();refresh()},
+ sellB(d){const b=byId(d.id);const dd=B[b.t];if(dd.k==='field'&&b.f){toast('קצרו או עקרו קודם');return}if(dd.k==='decor')addCoins(Math.round(dd.cost/2));S.bl=S.bl.filter(x=>x!==b);closeSheet();refresh()},
+ sell(d){const n=d.n==='all'?inv(d.i):1;if(!n)return;const nd=needs()[d.i]||0;const go=()=>{take({[d.i]:n});addCoins(n*IT[d.i].p);blip(500);refresh()};
+  if(d.n==='all'&&nd)ask(`למכור את כל ה${IT[d.i].n}? יש הזמנות שצריכות ${nd}.`,'מכרו',go);else go()},
+ sellExtra(){const nd=needs();let c=0;for(const i of Object.keys(S.inv)){const k=Math.max(nd[i]||0,6);const x=inv(i)-k;if(x>0){take({[i]:x});c+=x*IT[i].p}}addCoins(c);floatAt('🪙 +'+nf(c));blip(800);refresh()},
+ barnUp(){const bc=barnCost();if(S.coins<bc.coins||!MP.barn.every(m=>mat(m)>=bc.m))return;S.coins-=bc.coins;MP.barn.forEach(m=>S.mat[m]-=bc.m);S.barnLvl++;addXP(10);toast('המחסן גדל ל־'+barnCap()+'!');blip(900,.15);refresh()},
+ ship(d){shipOrder(+d.i)},
+ skip(d){S.orders[+d.i]={wait:now()+60000};refresh()},
+ buyMiss(d){const o=S.orders[+d.i];const g=+d.g;if(!o.items||S.gems<g)return;
+  const add=o.items.reduce((a,[it,q])=>a+Math.max(0,q-inv(it)),0);if(space()<add){barnFull();return}S.gems-=g;for(const[it,q]of o.items)if(inv(it)<q)give(it,q-inv(it));shipOrder(+d.i)},
+ crate(d){const c=S.truck.crates[+d.i];if(c.done||inv(c.i)<c.q)return;take({[c.i]:c.q});c.done=1;const rew=Math.round(IT[c.i].p*c.q*1.3*coinMult());addCoins(rew);giveMat(c.m,2);addXP(IT[c.i].x*c.q);S.st.crates++;floatAt('🪙 +'+nf(rew)+' '+MAT[c.m][1]+'×2');blip(800);
+  if(S.truck.crates.every(x=>x.done)){S.st.trucks++;S.gems++;S.mine.picks+=2;giveMat(pick(matPool()));S.truck.back=now()+12*60000;toast('משאית מלאה! 💎 +1 · ⛏️ +2 · כלי בונוס');blip(990,.2)}refresh()},
+ dig(d){dig(+d.i)},
+ zone(d){openSheet(zoneSheet(d.z))},
+ buyZone(d){const zc=zoneCost();if(S.lvl<zc.lvl||S.coins<zc.coins||!MP.land.every(m=>mat(m)>=zc.m))return;S.coins-=zc.coins;MP.land.forEach(m=>S.mat[m]-=zc.m);S.zones.push(d.z);const[zx,zy]=d.z.split(',').map(Number);genObst(zx,zy,rnd(5,8));addXP(20);toast('העמק גדל!');blip(900,.2);closeSheet();refresh()},
+ claimCh:claimChapter,
+ gift(){const d=S.daily;if(d.gift)return;d.gift=1;addCoins(20+S.lvl*5);S.gems+=d.streak%7===0?5:1;blip(900);refresh()},
+ dtask(d){const x=S.daily.tasks[+d.i];if(x.c||dProg(x)<x.n)return;x.c=1;addCoins(30+S.lvl*10);if(+d.i===2)S.gems+=2;blip(900);refresh()},
+ claimSet(d){const si=+d.i;if(setDone(si)||!SETS[si].it.every((x,ii)=>S.relics[si+'-'+ii]))return;S.sets.push(si);SETS[si].it.forEach((x,ii)=>S.relics[si+'-'+ii]--);toast('בונוס קבוע: '+SETS[si].d);blip(990,.2);refresh()},
+ sellDup(d){const si=+d.i;let c=0;SETS[si].it.forEach((x,ii)=>{const k=si+'-'+ii;const n=(S.relics[k]||0)-1;if(n>0){S.relics[k]=1;c+=n*60}});addCoins(c);refresh()},
+ toggle(d){S[d.k]=!S[d.k];refresh()},
+ copySave(){const t=$('#saveOut');t.select();navigator.clipboard?.writeText(t.value).then(()=>toast('הועתק!'),()=>toast('סמנו והעתיקו ידנית'))},
+ loadSave(){try{const s=JSON.parse(decodeURIComponent(escape(atob($('#saveIn').value.trim()))));if(!s.bl||!s.inv)throw 0;ask('להחליף את העולם הנוכחי בעולם מהקוד?','החליפו',()=>{adopt(s);toast('העולם נטען!')})}catch(e){toast('הקוד לא תקין')}},
+ reset(){ask('למחוק את העולם ולהתחיל מחדש?','מחקו',()=>{newWorld();closeSheet();refresh();centerMap()})},
+ askYes(){const f=ui.askFn;ui.askFn=null;$('#modal').hidden=true;f&&f()},
+ modalClose,
+ where(d){openSheet(whereSheet(d.i))},
+ goto(d){const b=byId(d.id);closeSheet();wrap.scrollTo({left:(b.x+2.5)*T-wrap.clientWidth/2,top:(b.y+2.5)*T-wrap.clientHeight/2,behavior:'smooth'});
+  const el=world.querySelector(`[data-id="${b.id}"]`);if(el){el.style.outline='4px solid #f2a516';el.style.borderRadius='8px';setTimeout(()=>el.style.outline='',1800)}}};
+function conSheetFn(id){return()=>{const b=byId(id);if(!b)return null;if(!b.bt){const k=B[b.t].k;return(k==='fac'?facSheet(id):k==='pen'?penSheet(id):infoSheet(id))()}return conSheet(b)}}
+
+let drag=null,dragged=false;
+document.addEventListener('click',e=>{ui.lastPt={x:e.clientX,y:e.clientY};if(dragged){dragged=false;return}
+ const el=e.target.closest('[data-a]');
+ if(el&&!el.disabled){const f=ACT[el.dataset.a];if(f){f(el.dataset,e);return}}
+ if(ui.placing&&e.target.closest('#world')){const r=world.getBoundingClientRect();tapTile(Math.floor((e.clientX-r.left)/T),Math.floor((e.clientY-r.top)/T))}});
+wrap.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;drag={x:e.clientX,y:e.clientY,l:wrap.scrollLeft,t:wrap.scrollTop};dragged=false});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)dragged=true;if(dragged){wrap.scrollLeft=drag.l-dx;wrap.scrollTop=drag.t-dy}});
+addEventListener('pointerup',()=>{drag=null;setTimeout(()=>dragged=false,0)});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)modalClose();else if(ui.placing)endPlace();else closeSheet()}});
+let T=56;function setT(t){T=t;document.documentElement.style.setProperty('--t',t+'px')}
+function centerMap(){const hb=S.bl.find(b=>b.t==='hall')||{x:12,y:9};wrap.scrollLeft=(hb.x+2+3)*T-wrap.clientWidth/2;wrap.scrollTop=(hb.y+2+2)*T-wrap.clientHeight/2}
+
+/* ================= tick ================= */
+setInterval(()=>{if(!S)return;const t=now();
+ document.querySelectorAll('[data-e]').forEach(i=>{const s=+i.dataset.s,e=+i.dataset.e;i.style.width=clamp((t-s)/(e-s)*100,0,100)+'%'});
+ document.querySelectorAll('[data-end]').forEach(i=>i.textContent=fmt(+i.dataset.end-t));
+ if(t>=nextEv)refresh()},1000);
+
+/* ================= save / load / cloud ================= */
+let saveT=0;
+function save(){ui.dirty=true;clearTimeout(saveT);saveT=setTimeout(()=>{S.savedAt=now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},400)}
+function migrate(s){const d=newWorldShape();for(const k of Object.keys(d))if(s[k]===undefined)s[k]=d[k];for(const k of Object.keys(d.st))if(s.st[k]===undefined)s.st[k]=d.st[k];
+ s.bl=s.bl.filter(b=>B[b.t]);for(const b of s.bl){const k=B[b.t].k;if(k==='pen'&&!b.an)b.an=[0,0,0];if(k==='fac'){b.q=(b.q||[]).filter(j=>R[j.r]);b.sl=b.sl||2}}
+ for(const i of Object.keys(s.inv))if(!IT[i])delete s.inv[i];return s}
+function newWorldShape(){const keep=S;const w=newWorld();S=keep;return w}
+function adopt(s){S=migrate(s);setT(S.zoom||56);closeSheet();refresh();centerMap()}
+function loadLocal(){try{const j=localStorage.getItem(KEY);return j?JSON.parse(j):null}catch(e){return null}}
+async function cloudInit(){
+ try{const c=window.claude;if(!c||!c.use){cloud.st='לא זמין כאן';return}
+  const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user){cloud.st='לא זמין כאן';return}
+  const id=await user.id();if(!id){cloud.st='לא זמין כאן';return}
+  cloud.doc=db.doc('data/users/'+id+'/world');
+  const snap=await cloud.doc.get();
+  if(snap.exists){const d=snap.data();try{const cs=JSON.parse(d.data);if((cs.tx||0)>(S.tx||0)||((cs.tx||0)===(S.tx||0)&&d.savedAt>S.savedAt)){adopt(cs);toast('העולם נטען מהענן ☁️')}}catch(e){}}
+  else if(snap.metadata&&snap.metadata.fromCache){cloud.st='ממתין לחיבור';setTimeout(cloudInit,30000);return}
+  cloud.ok=true;cloud.st='פעיל ☁️';cloudSave();setInterval(cloudSave,20000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudSave()})}
+ catch(e){cloud.st='לא זמין כרגע'}}
+async function cloudSave(){if(!cloud.ok||!cloud.doc||!S)return;const j=JSON.stringify(S);if(j===cloud.lastJson)return;
+ try{await cloud.doc.set({savedAt:now(),tx:S.tx||0,data:j});cloud.lastJson=j;cloud.st='פעיל ☁️'}catch(e){cloud.st='שגיאת שמירה — נשמר בדפדפן'}}
+addEventListener('pagehide',()=>{try{S.savedAt=now();localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}});
+
+function start(hd){
+ const local=loadLocal();let s=local;
+ if(hd&&hd.world&&(!s||(hd.world.tx||0)>=(s.tx||0)))s=hd.world;
+ if(s){S=migrate(s)}else{newWorld();setTimeout(()=>modal(`<div class="big-n">🍯</div><h2>ברוכים הבאים לעמק הדבש</h2><p>העמק נטוש ומחכה לכם. שני שדות חיטה כבר מוכנים — לחצו עליהם כדי לקצור, ואז שתלו שוב.</p><p class="mute">הפס הצהוב למעלה תמיד יגיד לכם מה הצעד הבא. הכל נשמר לבד, והעולם ממשיך לגדול גם כשאתם לא כאן.</p><button class="btn hon" data-a="modalClose">יוצאים לדרך</button>`),300)}
+ setT(S.zoom||56);
+ const away=s&&s.savedAt?now()-s.savedAt:0;
+ refresh();requestAnimationFrame(centerMap);
+ if(away>120000){const r=readyCount();if(r)toast('בזמן שלא הייתם: '+r+' דברים מוכנים לאיסוף 🧺')}
+ window.claude?.hot?.snapshot?.(()=>({world:S}));
+ setTimeout(cloudInit,50)}
+const hot=window.claude?.hot;
+if(hot&&hot.ready)hot.ready(start);else start(hot?.data??{});
+}
+</script>
+</body>
+</html>
