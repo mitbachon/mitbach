@@ -173,6 +173,7 @@ claude-share{display:block;margin-top:10px}
 #story{z-index:10}
 .fl.say{white-space:normal;width:min(280px,72vw);text-align:center;font-size:17px;direction:rtl;background:rgba(40,24,10,.8);border-radius:14px;padding:6px 10px;color:#fff;line-height:1.35}
 .fl.say b{color:var(--gold)}
+.warn{background:#ffe1d6;color:#8a2a10;border:2px solid #e8473b;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700;margin:4px 0;line-height:1.35}
 .fl.say.mad{background:rgba(150,30,20,.86)}.fl.say.mad b{color:#ffd9a0}
 #swap{right:calc(18px + var(--sr,0px));bottom:calc(20px + var(--sb));width:72px;display:none;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0}
 #swap.on{display:flex}
@@ -267,7 +268,7 @@ claude-share{display:block;margin-top:10px}
   <div class="lb">
     <div class="lbh">
       <img class="logo" id="logo" alt="">
-      <div><h1>משק המושבה גדרה</h1><p id="welcome">האחיות אגם ודניאל מחזירות את המשק לתפארתו. ואבי? הוא במשרד.</p></div>
+      <div><h1>משק המושבה גדרה</h1><p id="saveWarn" class="warn" hidden></p><p id="welcome">האחיות אגם ודניאל מחזירות את המשק לתפארתו. ואבי? הוא במשרד.</p></div>
       <div class="pill" id="lbM"><img id="lbMI" alt=""><span></span></div>
     </div>
     <div id="away" class="news" style="display:none"></div>
@@ -974,8 +975,17 @@ function serialize() {
   return S;
 }
 // force: write to the account now (leaving the page, buying, unlocking), otherwise at most every 20 s
-function save(force) { if (resetting) return; try { localStorage.setItem(KEY, JSON.stringify(serialize())); } catch (e) { } cloudPush(force); }
-window.claude?.hot?.snapshot?.(() => (resetting ? {} : { save: serialize() }));
+// Nothing is written before the saved farm has been loaded: leaving the page while it is still loading
+// used to write an empty farm over the real one. A second copy keeps the furthest farm ever reached.
+let booted = false, bakProg = -1;
+const BAK = KEY + '-bak', prog = d => d && d.v === 1 ? (d.stats?.earned || 0) + (d.lvl || 1) + (d.ch === 2 ? 1e12 : 0) : -1;
+function save(force) {
+  if (resetting || !booted) return;
+  try { const d = serialize(), j = JSON.stringify(d); localStorage.setItem(KEY, j); const pr = prog(d); if (pr >= bakProg) { localStorage.setItem(BAK, j); bakProg = pr; } } catch (e) { }
+  cloudPush(force);
+}
+const dropBak = () => { try { localStorage.removeItem(BAK); } catch (e) { } };
+window.claude?.hot?.snapshot?.(() => (resetting || !booted ? {} : { save: serialize() }));
 
 // ---------------------------------------------------------------- account save
 // On claude.ai the farm is kept in the player's own private document (data/users/<id>/farm),
@@ -1027,7 +1037,7 @@ function lateCloud(d) { // the account answered after the game had started
   }
   cloud.ready = true;
 }
-$('cloudYes').onclick = () => { resetting = true; try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); };
+$('cloudYes').onclick = () => { resetting = true; try { localStorage.removeItem(KEY); } catch (e) { } dropBak(); location.reload(); };
 $('cloudNo').onclick = () => { $('cloudq').classList.remove('on'); cloud.hold = false; cloudPush(true); };
 
 // derived stats from upgrades
@@ -3130,7 +3140,7 @@ async function startChapter2() {
   for (const k of ['skins', 'skin', 'char', 'pets', 'ach', 'stats', 'seen', 'mute', 'day', 'streak']) n[k] = S[k];
   Object.assign(n, { ch: 2, money: 200, t: Date.now(), ch1: { lvl: S.lvl } });
   resetting = true;
-  try { localStorage.setItem(KEY, JSON.stringify(n)); sessionStorage.setItem('gf-ch', '2'); } catch (e) { }
+  try { localStorage.setItem(KEY, JSON.stringify(n)); localStorage.setItem(BAK, JSON.stringify(n)); sessionStorage.setItem('gf-ch', '2'); } catch (e) { }
   if (cloud.ref) { try { await Promise.race([cloud.ref.set({ v: 1, t: n.t, lvl: n.lvl, save: JSON.stringify(n) }), wait(5000)]); } catch (e) { } }
   location.reload();
 }
@@ -3246,7 +3256,7 @@ $('codeLoad').onclick = async () => {
   if (!d) { $('codeMsg').textContent = 'הקוד לא תקין. הדביקו קוד שמתחיל ב־GF1:'; codeArm = false; return; }
   if (!codeArm) { codeArm = true; $('codeMsg').textContent = `נמצא משק ברמה ${d.lvl} עם ${fmt(d.money || 0)} מטבעות. לחצו שוב כדי להחליף בו את המשק הנוכחי.`; $('codeLoad').textContent = 'כן, להחליף'; return; }
   resetting = true; d.t = Date.now();
-  try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { }
+  try { localStorage.setItem(KEY, JSON.stringify(d)); localStorage.setItem(BAK, JSON.stringify(d)); } catch (e) { }
   if (cloud.ref) { try { await Promise.race([cloud.ref.set({ v: 1, t: d.t, lvl: d.lvl, save: JSON.stringify(d) }), wait(5000)]); } catch (e) { } }
   location.reload();
 };
@@ -3303,7 +3313,7 @@ function restore(d) {
     const a = $('away'); a.style.display = ''; a.innerHTML = `<p>בזמן שלא הייתם (${mins >= 120 ? Math.round(mins / 60) + ' שעות' : mins + ' דקות'}) הפועלים המשיכו לעבוד${owl ? ' והינשוף שמר על החווה' : ''}. הם הרוויחו:</p><div class="pill" style="display:inline-flex;font-size:30px;min-height:54px"><img src="${iconURL('coin')}" alt="">${fmt(earn)}</div>`;
     $('play').textContent = 'אספו והמשיכו';
     offline = earn;
-  } else if (S.stats.harvested > 0) { $('welcome').textContent = 'המשק מחכה לכם.'; $('play').textContent = 'המשיכו לשחק'; }
+  } else if (S.stats.harvested > 0) { $('welcome').textContent = `ברוכים השבים! המשק נשמר: שלב ${CH}, רמה ${S.lvl}, ${fmt(S.money)} מטבעות.`; $('play').textContent = 'המשיכו לשחק'; }
   // daily gift: a little more each day in a row, up to a week
   const today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
   if (S.stats.harvested > 0 && S.day !== today) {
@@ -3316,6 +3326,15 @@ function restore(d) {
 }
 let daily = null;
 let offline = 0;
+function storeCheck() { // tell the player when this browser will not keep the farm
+  try { navigator.storage?.persist?.().catch(() => { }); } catch (e) { }
+  if (typeof window.claude?.use === 'function') return; // on claude.ai the farm is kept in the account
+  let ok = true; try { localStorage.setItem('gf-test', '1'); ok = localStorage.getItem('gf-test') === '1'; localStorage.removeItem('gf-test'); } catch (e) { ok = false; }
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent);
+  const el = $('saveWarn');
+  if (!ok) { el.textContent = 'הדפדפן הזה לא מאפשר לשמור את המשחק (אולי גלישה בסתר). כדי שההתקדמות תישמר, פתחו את הקישור בדפדפן רגיל, או שמרו קוד גיבוי בלשונית "עוד".'; el.hidden = false; }
+  else if (inApp) { el.textContent = 'פתחתם את המשחק מתוך אפליקציה, ושם ההתקדמות עלולה להימחק כשסוגרים. כדי שהמשחק יישמר, פתחו את הקישור בכרום או בספארי.'; el.hidden = false; }
+}
 function setMuteIcon() { $('sndw').style.display = muted ? 'none' : ''; $('bsnd').setAttribute('aria-pressed', String(!muted)); }
 $('bsnd').onclick = () => { muted = !muted; S.mute = muted; setMuteIcon(); ac(); save(true); };
 $('reset').onclick = () => $('confirm').classList.add('on');
@@ -3323,6 +3342,7 @@ $('no').onclick = () => $('confirm').classList.remove('on');
 $('yes').onclick = async () => {
   resetting = true; $('confirm').classList.remove('on');
   try { localStorage.removeItem(KEY); sessionStorage.removeItem('gf-ch'); } catch (e) { }
+  dropBak();
   if (cloud.ref) { try { await Promise.race([cloud.ref.delete(), wait(5000)]); } catch (e) { } }
   location.reload();
 };
@@ -3353,6 +3373,9 @@ const boot = async hd => {
     if (acct === 'late') p.then(lateCloud);
     else if (acct !== null) { cloud.ready = true; if (acct) best = newest(best, acct); }
   }
+  let bak = null; try { const raw = localStorage.getItem(BAK); if (raw) bak = JSON.parse(raw); } catch (e) { }
+  if (bak && bak.v === 1 && prog(bak) > prog(best)) best = bak; // the main save was lost or overwritten with less: bring the farm back
+  bakProg = prog(bak);
   const bch = best?.ch === 2 ? 2 : 1;
   if (bch !== CH) { // the page was built for the other stage: keep the save here and build again
     let again = false;
@@ -3361,7 +3384,7 @@ const boot = async hd => {
   }
   try { sessionStorage.removeItem('gf-sw'); } catch (e) { }
   bootT = best?.t || 0;
-  restore(best); setTab('stages'); updateCamera(0, true); requestAnimationFrame(t => { last = t; $('fade').style.opacity = 0; setTimeout(() => $('fade').remove(), 600); frame(t); }); };
+  restore(best); booted = true; storeCheck(); setTab('stages'); updateCamera(0, true); requestAnimationFrame(t => { last = t; $('fade').style.opacity = 0; setTimeout(() => $('fade').remove(), 600); frame(t); }); };
 addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
 addEventListener('pagehide', () => save(true));
 document.fonts?.ready?.then(() => { pads.forEach(pd => pd.on && pd.redraw()); });
