@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #money.bump{animation:bump .25s}
 @keyframes bump{50%{transform:scale(1.12)}}
 #lvl{font-size:15px;min-height:34px;padding:3px 12px 3px 10px;gap:8px;pointer-events:auto;cursor:pointer;border:0}
-#lvl b{background:var(--gold);color:var(--ink);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:14px}
+#lvl b{background:var(--gold);color:var(--ink);border-radius:999px;min-width:24px;height:24px;padding:0 7px;direction:ltr;display:grid;place-items:center;font-size:14px}
 #xpbar{width:64px;height:8px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}
 #xpbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 #carry{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
@@ -125,6 +125,64 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tasks .buy{min-width:72px;font-size:15px;padding:6px 8px}
 #menu h2{margin:16px 0 0;font-size:22px}
 claude-share{display:block;margin-top:10px}
+#lobby{inset:0;z-index:8;display:none;background:rgba(30,18,6,.45);padding:calc(10px + var(--st)) 10px calc(10px + var(--sb))}
+#lobby.on{display:grid;place-items:center}
+.lb{width:min(560px,100%);height:min(880px,100%);background:#fff8e6;border:4px solid #3b2412;border-radius:24px;box-shadow:0 8px 0 rgba(59,36,18,.4);display:flex;flex-direction:column;overflow:hidden}
+.lbh{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}
+.lbh .logo{width:62px;height:62px;flex:none}
+.lbh h1{margin:0;font-size:28px;font-weight:900;line-height:1.05}
+.lbh p{margin:2px 0 0;font-size:14px;color:#7a5a36}
+.lbh .pill{margin-inline-start:auto;font-size:20px;min-height:40px;flex:none}
+.news{margin:4px 14px;background:#fff;border:2px solid #e2cfa6;border-radius:14px;padding:4px 10px;font-size:14px;text-align:center}
+.news p{margin:4px 0}
+.news .pill{font-size:22px!important;min-height:40px!important}
+.tabs{display:flex;gap:4px;padding:8px 10px 0;overflow-x:auto;flex:none}
+.tabs button{flex:1 0 auto;padding:8px 10px;border-radius:12px 12px 0 0;background:#ead9b5;font-weight:800;font-size:15px;min-height:44px;position:relative}
+.tabs button[aria-selected=true]{background:#3b2412;color:#fff}
+.tabs button.dot::after{content:"";position:absolute;top:4px;left:6px;width:11px;height:11px;border-radius:50%;background:var(--red);border:2px solid #fff}
+.lbb{flex:1;overflow:auto;position:relative;border-top:4px solid #3b2412;padding:12px 14px;touch-action:pan-y;overscroll-behavior:contain}
+.lb>#play{margin:8px 14px 12px;flex:none}
+.sub{font-size:14px;color:#7a5a36;margin:0 0 10px;line-height:1.45}
+.big.sm{font-size:16px;padding:8px 16px;min-height:44px;margin-top:4px}
+#lobby h2{font-size:19px;margin:16px 0 6px}
+#code{width:100%;font:12px/1.3 monospace;border:2px solid #e2cfa6;border-radius:10px;padding:6px;direction:ltr;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.stages{list-style:none;margin:0;padding:0}
+.stages li{display:flex;gap:12px;align-items:center;position:relative;padding:8px 0}
+.stages li::before{content:"";position:absolute;right:31px;top:0;bottom:0;border-right:4px dashed #d9b07a}
+.stages li:first-child::before{top:50%}
+.stages li:last-child::before{bottom:50%}
+.stages .nd{width:66px;height:66px;flex:none;border-radius:50%;background:#d8ccb4;border:4px solid #3b2412;display:grid;place-items:center;position:relative;font-weight:900}
+.stages .nd img{width:40px;height:40px}
+.stages .nd i{position:absolute;bottom:-6px;left:-6px;background:#3b2412;color:#fff;font-style:normal;font-size:13px;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center}
+.stages li.cur .nd{background:var(--gold);animation:bump 1.4s infinite}
+.stages li.dn .nd,.stages li.claim .nd{background:#9fd88a}
+.stages li.lk{opacity:.55}
+.stages .cd{flex:1;background:#fff;border:2px solid #e2cfa6;border-radius:14px;padding:8px 10px}
+.stages li.cur .cd{border-color:var(--gold);box-shadow:0 3px 0 #e7c35a}
+.stages .cd b{display:block;font-size:17px}
+.stages .cd small{color:#7a5a36;font-size:13px}
+.stages .bar{display:block;height:8px;background:#ead9b5;border-radius:9px;overflow:hidden;margin-top:5px}
+.stages .bar i{display:block;height:100%;background:var(--green)}
+.rws{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px;font-size:13px;font-weight:700;flex-wrap:wrap}
+.stages .rws{justify-content:flex-start}
+.rws span{display:flex;align-items:center;gap:3px;background:#fff3d6;border-radius:999px;padding:1px 8px 1px 3px}
+.rws img{width:26px;height:26px}
+#stg .rws{font-size:16px}#stg .rws img{width:40px;height:40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.sk{background:#fff;border:3px solid #e2cfa6;border-radius:16px;padding:8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.sk.on{border-color:var(--green);background:#eaf8e2}
+.sk>img{width:84px;height:84px}
+.sk b{font-size:15px}
+.sk small{font-size:12px;color:#7a5a36;min-height:2.4em;display:grid;place-items:center}
+.sk .buy{min-width:0;width:100%}
+.plist{display:grid;gap:8px}
+.pt{display:flex;gap:10px;align-items:center;background:#fff;border:3px solid #e2cfa6;border-radius:16px;padding:8px}
+.pt>img{width:58px;height:58px;flex:none}
+.pt .tx{flex:1;font-size:14px;line-height:1.3}
+.pt .tx b{display:block;font-size:16px}
+.pt.own{background:#eaf8e2;border-color:#9fd88a}
+.pt em{font-style:normal;font-weight:900;color:#2b7a3a;font-size:14px;white-space:nowrap}
 #fade{position:fixed;inset:0;background:#7cc04a;z-index:20;display:grid;place-items:center;font-weight:900;font-size:28px;color:#fff;transition:opacity .5s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -137,11 +195,11 @@ claude-share{display:block;margin-top:10px}
 
 <div id="top" class="ui">
   <div id="money" class="pill"><img id="coinimg" alt=""><span id="mv">0</span></div>
-  <button id="lvl" class="pill" aria-label="משימות הרמה"><span>רמה</span><b id="lv">1</b><span id="xpbar"><i></i></span></button>
+  <button id="lvl" class="pill" aria-label="משימות הרמה"><span id="lvS">רמה</span><b id="lv">1</b><span id="xpbar"><i></i></span></button>
   <div id="carry"></div>
 </div>
 <div id="btns" class="ui">
-  <button class="rb" id="bmenu" aria-label="תפריט"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <button class="rb" id="bhome" aria-label="לובי"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5" fill="#fff"/><path d="M10 20v-5h4v5" stroke="#3b2412" fill="#3b2412"/></svg></button>
   <button class="rb" id="bsnd" aria-label="צליל"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path id="sndw" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
   <div id="saved">נשמר ✓</div>
 </div>
@@ -155,17 +213,6 @@ claude-share{display:block;margin-top:10px}
 <div id="shop" class="ui sheet" role="dialog" aria-label="מחסן שדרוגים">
   <h2><span>מחסן שדרוגים</span><button class="rb" id="shopx" aria-label="סגירה" style="background:#3b2412;width:40px;height:40px">✕</button></h2>
   <div class="cards" id="cards"></div>
-</div>
-
-<div id="splash" class="ui modal on">
-  <div class="box">
-    <img class="logo" id="logo" alt="">
-    <h1>חוות הזהב</h1>
-    <p id="welcome">קוצרים, מגדלים ומוכרים. חווה אחת שגדלה בלי סוף.</p>
-    <div id="away" style="display:none"></div>
-    <div id="gift" style="display:none"></div>
-    <button class="big" id="play">שחקו</button>
-  </div>
 </div>
 
 <div id="lvup" class="ui modal">
@@ -187,24 +234,61 @@ claude-share{display:block;margin-top:10px}
     <button class="big" id="lvpX">חזרה למשחק</button>
   </div>
 </div>
-<div id="menu" class="ui modal">
+<div id="stg" class="ui modal">
   <div class="box">
-    <h1 style="font-size:30px">החווה שלי</h1>
-    <div class="stats" id="stats"></div>
-    <p id="savest" style="font-size:14px;color:#7a5a36"></p>
-    <h2>הישגים</h2>
-    <ul class="tasks" id="ach"></ul>
-    <h2>איך משחקים</h2>
-    <ul class="how">
-      <li>הולכים עם גרירה על המסך, או עם החצים / WASD. הכפתור הצהוב (או רווח) נותן ריצה מהירה.</li>
-      <li>נכנסים לשדה כדי לקצור. הערימה על הגב גדלה.</li>
-      <li>עומדים על משטח כדי להניח או לאסוף. עומדים בעיגול מחיר כדי לשלם ולפתוח.</li>
-      <li>משאית ההזמנות משלמת פי 2.5, אבל רק עד שהזמן נגמר.</li>
-      <li>פועלים קוצרים ומובילים לבד. גם כשאתם לא במשחק, החווה ממשיכה להרוויח.</li>
-    </ul>
-    <button class="big" id="menux">חזרה למשחק</button><br>
-    <claude-share></claude-share>
-    <button class="ghost" id="reset">התחלה מחדש</button>
+    <img id="stgI" alt="" style="width:110px;height:110px;display:block;margin:0 auto">
+    <h1 id="stgT" style="font-size:32px"></h1>
+    <p id="stgN"></p>
+    <div id="stgR" class="rws"></div>
+    <button class="big" id="stgB">אספו את הפרסים</button>
+  </div>
+</div>
+<div id="lobby" class="ui on" role="dialog" aria-label="לובי">
+  <div class="lb">
+    <div class="lbh">
+      <img class="logo" id="logo" alt="">
+      <div><h1>חוות הזהב</h1><p id="welcome">קוצרים, מגדלים ומוכרים. חווה אחת שגדלה בלי סוף.</p></div>
+      <div class="pill" id="lbM"><img id="lbMI" alt=""><span></span></div>
+    </div>
+    <div id="away" class="news" style="display:none"></div>
+    <div id="gift" class="news" style="display:none"></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-t="stages" aria-selected="true">שלבים</button>
+      <button role="tab" data-t="skins" aria-selected="false">סקינים</button>
+      <button role="tab" data-t="pets" aria-selected="false">חיות</button>
+      <button role="tab" data-t="ach" aria-selected="false">הישגים</button>
+      <button role="tab" data-t="more" aria-selected="false">עוד</button>
+    </div>
+    <div class="lbb" id="lbb">
+      <section data-p="stages"><ol id="stages" class="stages"></ol></section>
+      <section data-p="skins" hidden><p class="sub">בוחרים איך החוואי נראה. חלק מהסקינים נפתחים בסוף שלבים.</p><div class="grid" id="skins"></div></section>
+      <section data-p="pets" hidden><p class="sub">כל חיה עוזרת בדרך אחרת ומלווה אתכם בחווה.</p><div class="plist" id="pets"></div></section>
+      <section data-p="ach" hidden><ul class="tasks" id="ach"></ul></section>
+      <section data-p="more" hidden>
+        <div class="stats" id="stats"></div>
+        <p id="savest" class="sub"></p>
+        <h2>שתפו את המשחק</h2>
+        <p class="sub" id="shareT"></p>
+        <button class="big sm" id="shareB">העתיקו קישור</button>
+        <claude-share></claude-share>
+        <h2>קוד שמירה</h2>
+        <p class="sub">גיבוי של כל ההתקדמות. מעתיקים אותו ושומרים, ואפשר להדביק אותו כאן כדי לשחזר או להעביר למכשיר אחר.</p>
+        <textarea id="code" rows="3" spellcheck="false" aria-label="קוד שמירה"></textarea>
+        <div class="row"><button class="big sm" id="codeCopy">העתיקו קוד</button><button class="big sm" id="codeLoad">טענו את הקוד שהודבק</button></div>
+        <p class="sub" id="codeMsg"></p>
+        <h2>איך משחקים</h2>
+        <ul class="how">
+          <li>הולכים עם גרירה על המסך, או עם החצים / WASD. הכפתור הצהוב (או רווח) נותן ריצה מהירה.</li>
+          <li>נכנסים לשדה כדי לקצור. הערימה על הגב גדלה.</li>
+          <li>עומדים על משטח כדי להניח או לאסוף. עומדים בעיגול מחיר כדי לשלם ולפתוח.</li>
+          <li>עיגולים סגולים ליד שדות ומבנים משדרגים אותם: יבול גדול ומהיר יותר.</li>
+          <li>משאית ההזמנות משלמת פי 2.5, אבל רק עד שהזמן נגמר.</li>
+          <li>פועלים קוצרים ומובילים לבד. גם כשאתם לא במשחק, החווה ממשיכה להרוויח.</li>
+        </ul>
+        <button class="ghost" id="reset">התחלה מחדש</button>
+      </section>
+    </div>
+    <button class="big" id="play">שחקו</button>
   </div>
 </div>
 <div id="confirm" class="ui modal">
@@ -247,6 +331,7 @@ function ic(c, type, x, y, s, col) {
   const el = (x, y, rx, ry, r = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, r, 0, Math.PI * 2); };
   const poly = (pts) => { c.beginPath(); pts.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); };
   const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+  const eye = (x, y, r) => { el(x, y, r, r); c.fillStyle = '#2b1a10'; c.fill(); };
   switch (type) {
     case 'wheat':
       for (const k of [-1, 1, 0]) {
@@ -354,6 +439,53 @@ function ic(c, type, x, y, s, col) {
       c.lineWidth = 9; c.beginPath(); c.arc(-30, -24, 14, Math.PI * .5, Math.PI * 1.5); c.stroke(); c.beginPath(); c.arc(30, -24, 14, -Math.PI * .5, Math.PI * .5); c.stroke(); c.lineWidth = 6;
       c.beginPath(); c.moveTo(-32, -44); c.lineTo(32, -44); c.lineTo(28, -8); c.bezierCurveTo(24, 12, -24, 12, -28, -8); c.closePath(); F('#ffc93a');
       rr(-8, 8, 16, 20, 3); F('#e7a512'); rr(-26, 28, 52, 16, 4); F('#8a5a2b');
+      break;
+    case 'up':
+      el(0, 0, 44, 44); F('#5cc152');
+      poly([[0, -32], [28, 2], [12, 2], [12, 30], [-12, 30], [-12, 2], [-28, 2]]); F('#fff');
+      break;
+    case 'pet_dog':
+      el(-32, -6, 13, 24, .3); F('#7a4a26'); el(32, -6, 13, 24, -.3); F('#7a4a26');
+      el(0, 4, 34, 32); F('#c98a4a'); el(0, 22, 18, 13); F('#e8c39a'); el(0, 14, 7, 5); F('#2b1a10');
+      eye(-13, -4, 5); eye(13, -4, 5);
+      break;
+    case 'pet_rabbit':
+      el(-14, -32, 10, 26, -.15); F('#f4f1ea'); el(14, -32, 10, 26, .15); F('#f4f1ea');
+      el(-14, -30, 4, 17, -.15); c.fillStyle = '#ffb0c0'; c.fill(); el(14, -30, 4, 17, .15); c.fill();
+      el(0, 16, 32, 28); F('#f4f1ea'); eye(-12, 10, 5); eye(12, 10, 5); el(0, 22, 5, 4); F('#ff8fa0');
+      break;
+    case 'pet_cat':
+      poly([[-34, -10], [-26, -44], [-6, -24]]); F('#f0973a'); poly([[34, -10], [26, -44], [6, -24]]); F('#f0973a');
+      el(0, 8, 38, 32); F('#f0973a');
+      c.beginPath(); c.moveTo(-8, -22); c.lineTo(-8, -10); c.moveTo(8, -22); c.lineTo(8, -10); c.moveTo(0, -24); c.lineTo(0, -12); c.strokeStyle = '#c86a14'; c.lineWidth = 5; c.stroke(); c.strokeStyle = '#3b2412';
+      eye(-13, 4, 5); eye(13, 4, 5); poly([[-5, 14], [5, 14], [0, 20]]); F('#ff8fa0');
+      c.beginPath(); for (const s of [-1, 1]) { c.moveTo(s * 14, 20); c.lineTo(s * 40, 16); c.moveTo(s * 14, 24); c.lineTo(s * 40, 28); } c.lineWidth = 3; c.stroke(); c.lineWidth = 6;
+      break;
+    case 'pet_parrot':
+      el(4, 22, 26, 28); F('#2fb64a'); el(16, 24, 12, 22, -.3); F('#2f7ad8');
+      el(-2, -16, 24, 22); F('#e8473b'); poly([[-24, -14], [-44, -4], [-24, 2]]); F('#ffc21a');
+      eye(-8, -20, 5);
+      break;
+    case 'pet_duck':
+      el(8, 22, 36, 22); F('#ffe04a'); el(16, 20, 16, 10, -.3); F('#f2c430');
+      el(-12, -14, 24, 22); F('#ffe04a'); el(-38, -8, 16, 7); F('#ff9c1a'); eye(-16, -20, 5);
+      break;
+    case 'pet_pig':
+      poly([[-36, -14], [-30, -42], [-12, -26]]); F('#ff8fa8'); poly([[36, -14], [30, -42], [12, -26]]); F('#ff8fa8');
+      el(0, 6, 38, 32); F('#ffaec0'); el(0, 16, 17, 12); F('#ff8fa8');
+      el(-6, 16, 3, 5); c.fillStyle = '#8a3a50'; c.fill(); el(6, 16, 3, 5); c.fill(); eye(-15, -6, 5); eye(15, -6, 5);
+      break;
+    case 'pet_horse':
+      poly([[-18, -34], [-12, -48], [-4, -34]]); F('#9c6233'); poly([[18, -34], [12, -48], [4, -34]]); F('#9c6233');
+      rr(-22, -38, 44, 84, 22); F('#9c6233'); rr(-14, 18, 28, 26, 12); F('#c58a55');
+      rr(-6, -46, 12, 34, 5); F('#3b2412'); eye(-12, -10, 5); eye(12, -10, 5);
+      el(-6, 34, 3, 4); c.fillStyle = '#3b2412'; c.fill(); el(6, 34, 3, 4); c.fill();
+      break;
+    case 'pet_owl':
+      poly([[-28, -26], [-30, -46], [-12, -32]]); F('#6d4122'); poly([[28, -26], [30, -46], [12, -32]]); F('#6d4122');
+      el(0, 6, 36, 42); F('#8a5a2b'); el(0, 20, 22, 20); F('#e8c39a');
+      el(-14, -8, 14, 14); F('#fff'); el(14, -8, 14, 14); F('#fff'); eye(-14, -8, 7); eye(14, -8, 7);
+      poly([[-5, 2], [5, 2], [0, 12]]); F('#ffb02e');
       break;
     case 'logo':
       el(0, 0, 48, 48); F('#ffc93a');
@@ -560,6 +692,14 @@ function makeChar(o) {
   if (o.hat === 'cap') hat.push(part(G.sph(.19, 10, 6), o.capc || 0x2f6fd0, [0, 1.47, 0], 0, [1, .6, 1]), part(G.box(.3, .03, .2), o.capc || 0x2f6fd0, [0, 1.46, .16]));
   if (o.hat === 'crown') hat.push(part(G.cyl(.17, .17, .16, 8), 0xffc21a, [0, 1.6, 0]), ...[0, 1, 2, 3, 4].map(i => part(G.cone(.05, .12, 4), 0xffc21a, [Math.sin(i * 1.256) * .15, 1.73, Math.cos(i * 1.256) * .15])));
   if (o.hat === 'bun') hat.push(part(G.sph(.1, 7, 5), o.hair, [0, 1.6, -.1]));
+  if (o.hat === 'flower') hat.push(part(G.cyl(.34, .34, .035, 14), 0xf6d9a0, [0, 1.53, 0]), part(G.cyl(.17, .2, .16, 12), 0xf9e2b0, [0, 1.62, 0]), part(G.cyl(.205, .205, .05, 12), 0xe85d75, [0, 1.57, 0]), part(G.sph(.075, 6, 5), 0xff8fb1, [.17, 1.6, .1]), part(G.sph(.035, 5, 4), 0xffd23f, [.2, 1.62, .15]), part(G.sph(.09, 6, 5), o.hair, [-.2, 1.24, -.06]), part(G.sph(.09, 6, 5), o.hair, [.2, 1.24, -.06]));
+  if (o.hat === 'cowboy') hat.push(part(G.cyl(.44, .44, .035, 16), 0x8a5a2b, [0, 1.52, 0], 0, [1, 1, .82]), part(G.cyl(.16, .2, .25, 12), 0x8a5a2b, [0, 1.65, 0]), part(G.cyl(.205, .205, .05, 12), 0x3b2412, [0, 1.56, 0]));
+  if (o.hat === 'beanie') hat.push(part(G.sph(.205, 12, 8), o.capc || 0xe74c3c, [0, 1.44, -.02], 0, [1, .85, 1]), part(G.cyl(.21, .21, .07, 12), 0xffffff, [0, 1.43, -.02]), part(G.sph(.07, 7, 5), 0xffffff, [0, 1.63, -.02]));
+  if (o.hat === 'chef') hat.push(part(G.cyl(.19, .18, .14, 12), 0xffffff, [0, 1.53, 0]), part(G.sph(.23, 10, 7), 0xffffff, [0, 1.69, 0], 0, [1, .75, 1]));
+  if (o.hat === 'pirate') hat.push(part(G.sph(.2, 10, 6), 0x22252b, [0, 1.5, -.02], 0, [1, .6, 1]), part(G.box(.58, .06, .3), 0x22252b, [0, 1.5, 0]), part(G.box(.07, .07, .02), 0xffffff, [0, 1.55, .16]), part(G.box(.1, .07, .02), 0x111111, [.065, 1.34, .18]), part(G.box(.36, .02, .02), 0x111111, [0, 1.39, .17], [0, 0, -.3]));
+  if (o.hat === 'ninja') hat.push(part(G.cyl(.195, .195, .07, 12), 0xd9473b, [0, 1.42, 0]), part(G.box(.1, .04, .03), 0xd9473b, [.04, 1.42, -.21], [0, 0, .4]), part(G.box(.3, .12, .07), 0x2a2d35, [0, 1.27, .15]));
+  if (o.hat === 'gold') hat.push(part(G.cyl(.17, .17, .16, 8), 0xffd23f, [0, 1.6, 0]), ...[0, 1, 2, 3, 4].map(i => part(G.cone(.05, .14, 4), 0xffd23f, [Math.sin(i * 1.256) * .15, 1.74, Math.cos(i * 1.256) * .15])), part(G.sph(.04, 6, 4), 0xe8473b, [0, 1.62, .17]), part(G.sph(.035, 6, 4), 0x3a8fd8, [.12, 1.62, .12]), part(G.sph(.035, 6, 4), 0x4fb54a, [-.12, 1.62, .12]));
+  if (o.cape) hat.push(part(G.box(.42, .6, .04), o.cape, [0, .86, -.23], [.12, 0, 0]));
   const body = new THREE.Mesh(merge([
     part(G.cyl(.19, .24, .55, 9), o.shirt, [0, .85, 0]),
     part(G.box(.36, .1, .3), o.pants, [0, .6, 0]),
@@ -722,11 +862,14 @@ const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (
 // ---------------------------------------------------------------- save state
 const KEY = 'golden-farm-save-v1';
 let resetting = false;
-const DEF = () => ({ v: 1, money: 0, lvl: 1, L: null, up: { cap: 0, speed: 0, reach: 0, grow: 0, price: 0, crew: 0, shelf: 0 }, un: [], paid: {}, hints: [], hintDone: [], stats: { sold: 0, earned: 0, harvested: 0, stocked: 0, collected: 0, customers: 0, upgrades: 0, vips: 0, golds: 0, orders: 0, bestCombo: 0, byItem: {} }, rate: 0, t: Date.now(), p: [0, 2], carry: [], counter: [], cash: 0, shelf: {}, scash: {}, st: {}, mute: false, signs: 0, day: '', streak: 0, truck: null, truckCd: 25, ach: [], seen: {} });
+const DEF = () => ({ v: 1, money: 0, lvl: 1, L: null, up: { cap: 0, speed: 0, reach: 0, grow: 0, price: 0, crew: 0, shelf: 0 }, un: [], paid: {}, hints: [], hintDone: [], stats: { sold: 0, earned: 0, harvested: 0, stocked: 0, collected: 0, customers: 0, upgrades: 0, vips: 0, golds: 0, orders: 0, bestCombo: 0, fups: 0, treasure: 0, byItem: {} }, rate: 0, t: Date.now(), p: [0, 2], carry: [], counter: [], cash: 0, shelf: {}, scash: {}, st: {}, mute: false, signs: 0, day: '', streak: 0, truck: null, truckCd: 25, ach: [], seen: {}, flv: {}, fpaid: {}, skin: 'classic', skins: ['classic'], pets: [], stageClaim: [] });
 let S = DEF();
 function loadSave(d) {
   if (d && d.v === 1) {
     const base = DEF(); S = Object.assign(base, d); S.up = Object.assign(DEF().up, d.up); S.stats = Object.assign(DEF().stats, d.stats); S.stats.byItem = Object.assign({}, d.stats?.byItem);
+    S.flv = Object.assign({}, d.flv); S.fpaid = Object.assign({}, d.fpaid); S.seen = Object.assign({}, d.seen);
+    for (const k of ['skins', 'pets', 'stageClaim', 'ach', 'un', 'hints', 'hintDone']) if (!Array.isArray(S[k])) S[k] = DEF()[k];
+    if (!S.skins.includes('classic')) S.skins.unshift('classic');
     if (d.stats && d.stats.upgrades === undefined) S.stats.upgrades = Object.values(S.up).reduce((a, b) => a + b, 0);
     if (!d.L && d.xp !== undefined) { // save from the XP version: start at the first level whose buildings are not all open yet
       let L = 2; while (L <= PLAN.length && PLAN[L - 1].every(([k, a]) => k !== 'unlock' || S.un.includes(a))) L++;
@@ -978,13 +1121,13 @@ function enableField(f, anim) {
 function fieldMatrices(f) {
   f.plants.forEach((p, i) => {
     const g = clamp(p.g, 0, 1), e = g >= 1 ? 1 : 1 - (1 - g) ** 2;
-    if (f.crop === 'apple') { const s = g >= 1 ? 1 : e * .8; _o.position.set(p.x, p.y, p.z); _o.rotation.set(0, 0, 0); _o.scale.setScalar(Math.max(s, .001)); }
-    else { const s = (.14 + .86 * e) * p.s; _o.position.set(p.x, 0, p.z); _o.rotation.set(0, p.ry, 0); _o.scale.set(p.s, s, p.s); if (p.g <= 0 && p.cut === undefined) _o.scale.set(.01, .01, .01); }
+    if (f.crop === 'apple') { const s = (g >= 1 ? 1 : e * .8) * (f.big || 1); _o.position.set(p.x, p.y, p.z); _o.rotation.set(0, 0, 0); _o.scale.setScalar(Math.max(s, .001)); }
+    else { const b = f.big || 1, s = (.14 + .86 * e) * p.s * b; _o.position.set(p.x, 0, p.z); _o.rotation.set(0, p.ry, 0); _o.scale.set(p.s * b, s, p.s * b); if (p.g <= 0 && p.cut === undefined) _o.scale.set(.01, .01, .01); }
     _o.updateMatrix(); f.inst.setMatrixAt(i, _o.matrix);
   });
   f.inst.instanceMatrix.needsUpdate = true; f.dirty = false;
 }
-function growTime(f) { return (f.crop === 'apple' ? 9 : f.crop === 'carrot' ? 7 : 5.5) * UP.grow() / (ev === 'rain' ? 3 : 1); }
+function growTime(f) { return (f.crop === 'apple' ? 9 : f.crop === 'carrot' ? 7 : 5.5) * UP.grow() * Math.pow(.84, flv(f.id) - 1) / (ev === 'rain' ? 3 : 1); }
 function updateFields(dt) {
   for (const f of fields) if (f.on) {
     const gt = growTime(f);
@@ -1003,6 +1146,7 @@ function harvest(f, x, z, r, box, cap, max) {
     p.g = 0; p.cut = 1; f.dirty = true; n++;
     const it = newItem(f.crop, p.x, f.crop === 'apple' ? p.y : .6, p.z);
     moveItem(it, box, .32);
+    if (box.items.length < cap && Math.random() < .07 * (flv(f.id) - 1)) { const it2 = newItem(f.crop, p.x, .9, p.z); moveItem(it2, box, .42); n++; }
     burst(p.x, .6, p.z, f.crop === 'wheat' ? [0xf5c542, 0xe0a82e] : f.crop === 'carrot' ? [0x5cc152, 0xf07a1f] : [0x5fb04a, 0xe0392d], 3, 1.6, .8, 9, 2);
     if (i === f.golden) { f.golden = -1; goldBonus(p.x, p.z); }
   }
@@ -1036,7 +1180,7 @@ function updateStations(dt) {
     for (const [t, n] of Object.entries(r.in)) if (st.ins[t].box.items.length < n) ok = false;
     st.working = ok;
     if (ok) {
-      st.timer += dt / UP.grow();
+      st.timer += dt / UP.grow() * stSpeed(st);
       if (st.timer >= r.t) {
         st.timer = 0;
         for (const [t, n] of Object.entries(r.in)) for (let k = 0; k < n; k++) { const b = st.ins[t].box, it = b.items[b.items.length - 1]; moveItem(it, st.sink, .35); }
@@ -1046,7 +1190,7 @@ function updateStations(dt) {
       }
     }
     // squash/stretch
-    if (st.g && st.pop === undefined) { st.squash = Math.max(0, st.squash - dt * 3); const s = ok ? 1 + Math.sin(performance.now() / 140) * .015 : 1; st.g.scale.set(s + st.squash * .06, s - st.squash * .08, s + st.squash * .06); }
+    if (st.g && st.pop === undefined) { st.squash = Math.max(0, st.squash - dt * 3); const b = st.big || 1, s = ok ? 1 + Math.sin(performance.now() / 140) * .015 : 1; st.g.scale.set((s + st.squash * .06) * b, (s - st.squash * .08) * b, (s + st.squash * .06) * b); }
     if (st.pets) for (const a of st.pets) {
       a.t -= dt;
       if (a.t <= 0) { a.t = rnd(1, 3.5); if (!a.cow) { a.tx = st.x + 3.2 + rnd(-.7, .7); a.tz = st.z + 1 + rnd(-.7, .7); } else { a.tx = a.x + rnd(-.3, .3); a.tz = a.z; } }
@@ -1112,7 +1256,16 @@ function endless(k) {
   if (k % 2 === 0 && workers.filter(w => w.kind === 'carry').length < 6) return { id, n: 'שליח נוסף', cost, x: ENDLESS_PAD[0], z: ENDLESS_PAD[1], icon: 'crew', worker: ['carry'] };
   return { id, n: 'שלט פרסום: מחירים +15%', cost, x: -16, z: 7.4, icon: 'tag', sign: true };
 }
-const unlockList = k => k < UNL.length ? UNL[k] : endless(k - UNL.length);
+// after the story the farm grows by upgrading what is there: second workers, couriers and signs, never new fields
+// (saves from before kept their 'e' entries, which still build the extra fields they paid for)
+const SECOND = [['wheat1', -2.6, -4, 'פועל שני לשדה החיטה'], ['carrot1', -2.6, -15, 'פועל שני לשדה הגזר'], ['wheat2', -2.6, -27.3, 'פועל שני לשדה החיטה השני'], ['orchard', 13, -30.8, 'פועל שני למטע']];
+function endless2(k) {
+  const cost = Math.round(4200 * Math.pow(1.38, k) / 10) * 10, id = 'g' + k;
+  if (k < SECOND.length) { const [f, x, z, n] = SECOND[k]; return { id, n, cost, x, z, icon: 'crew', worker: ['harvest', f] }; }
+  if (k < SECOND.length + 8 && (k - SECOND.length) % 2 === 0) return { id, n: 'שליח נוסף', cost, x: ENDLESS_PAD[0], z: ENDLESS_PAD[1], icon: 'crew', worker: ['carry'] };
+  return { id, n: 'שלט פרסום: מחירים +15%', cost, x: -16, z: 7.4, icon: 'tag', sign: true };
+}
+const unlockList = k => k < UNL.length ? UNL[k] : endless2(k - UNL.length);
 const unlockPads = new Map(); // id -> pad
 function makeUnlockPad(u) {
   const pd = makePad({ kind: 'unlock', x: u.x, z: u.z, w: 2.6, d: 2.6, u });
@@ -1303,7 +1456,7 @@ function chooseStand() {
 }
 function spawnCustomer() {
   const s = chooseStand(); if (!s) return;
-  const vip = S.lvl >= 4 && S.stats.customers > 8 && Math.random() < .1;
+  const vip = S.lvl >= 4 && S.stats.customers > 8 && Math.random() < (hasPet('parrot') ? .18 : .1);
   const c = makeChar({ shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: vip ? 'crown' : Math.random() < .35 ? 'bun' : '' });
   const side = Math.random() < .5 ? -1 : 1;
   c.g.position.set(firstCust ? s.x - 9 : side * 32, 0, 15.3); firstCust = false;
@@ -1324,7 +1477,7 @@ function leave(cu, happy) {
 function updateCustomers(dt) {
   const act = activeStands();
   spawnT -= dt;
-  const interval = clamp(5 - act.length * .4 - workers.length * .1, 1.1, 5.5) / (ev === 'rush' ? 2.6 : 1);
+  const interval = clamp(5 - act.length * .4 - workers.length * .1, 1.1, 5.5) / (ev === 'rush' ? 2.6 : 1) / (hasPet('parrot') ? 1.3 : 1);
   const open = S.stats.stocked > 0 || S.lvl > 1;
   if (spawnT <= 0) { spawnT = interval * rnd(.8, 1.2); if (open && customers.filter(c => c.st !== 'leave').length < act.length * QMAX) spawnCustomer(); }
   const fast = S.un.includes('register2');
@@ -1537,7 +1690,7 @@ function updateEvents(dt) {
     else if (Math.ceil(evLeft) !== evSec) { evSec = Math.ceil(evLeft); $('ev').querySelector('b').textContent = evSec; }
   } else if (started && S.lvl >= 2) {
     evT -= dt;
-    if (evT <= 0) { evT = rnd(100, 160); startEvent(pick(activeStands().length >= 2 ? ['rush', 'fair', 'rain'] : ['rain', 'rush'])); }
+    if (evT <= 0) { evT = hasPet('duck') ? rnd(60, 100) : rnd(100, 160); startEvent(pick(activeStands().length >= 2 ? ['rush', 'fair', 'rain'] : ['rain', 'rush'])); }
   }
   rainK = lerp(rainK, ev === 'rain' ? 1 : 0, damp(1.2, dt));
   updateRain(dt);
@@ -1562,17 +1715,17 @@ function updateRain(dt) {
 const BOOST = 10, BOOST_CD = 35;
 let boostT = 0, boostCd = 0, trailT = 0;
 function useBoost() {
-  if (!started || S.lvl < 2 || boostCd > 0) return;
+  if (!started || lobbyOn || S.lvl < 2 || boostCd > 0) return;
   boostT = BOOST; boostCd = BOOST + BOOST_CD; ac(); SFX.whoosh(); buzz(15);
   const p = player.g.position; floatText('ריצה!', new V3(p.x, 2.6, p.z), '#ffd23f');
 }
 $('boost').onclick = useBoost;
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); useBoost(); } });
 function updateBoost(dt) {
-  const show = S.lvl >= 2 && started;
+  const show = S.lvl >= 2 && started && !lobbyOn;
   $('boost').classList.toggle('on', show);
   if (show && !S.seen.boost) { S.seen.boost = 1; setTimeout(() => toast('חדש: ריצה מהירה', 'הכפתור הצהוב או מקש רווח'), 2600); }
-  boostT = Math.max(0, boostT - dt); boostCd = Math.max(0, boostCd - dt);
+  boostT = Math.max(0, boostT - dt); boostCd = Math.max(0, boostCd - dt * (boostT <= 0 && hasPet('horse') ? 2 : 1));
   $('boost').style.setProperty('--p', boostT > 0 ? boostT / BOOST : 1 - boostCd / (BOOST + BOOST_CD));
   $('boost').classList.toggle('go', boostT > 0);
   if (boostT > 0 && (trailT -= dt) <= 0) { trailT = .05; const p = player.g.position; burst(p.x, .2, p.z, [0xffd23f, 0xffffff], 2, .8, .9, 3, 1); }
@@ -1593,6 +1746,7 @@ const dog = { on: false, x: 0, z: 4, h: 0, ph: 0, barkT: 2 };
 }
 function updateDog(dt) {
   const want = S.lvl >= 2;
+  if (want && !hasPet('dog')) S.pets.push('dog');
   if (want && !dog.on) {
     dog.on = true; dog.g.visible = true; const p = player.g.position; dog.x = p.x + 1.2; dog.z = p.z + .6;
   }
@@ -1631,6 +1785,10 @@ const ACH = [
   ['up30', 'קנו 30 שדרוגים', 'sickle', () => S.stats.upgrades, 30],
   ['lvl20', 'הגיעו לרמה 20', 'trophy', () => S.lvl, 20],
   ['earn100k', 'הרוויחו 100K בסך הכול', 'coin', () => S.stats.earned, 1e5],
+  ['fup10', 'שדרגו את החווה 10 פעמים', 'up', () => S.stats.fups, 10],
+  ['pets3', 'אמצו 3 חיות', 'pet_rabbit', () => S.pets.length, 3],
+  ['pig5', 'החזיר מצא 5 אוצרות', 'pet_pig', () => S.stats.treasure || 0, 5],
+  ['fup40', 'שדרגו את החווה 40 פעמים', 'up', () => S.stats.fups, 40],
 ];
 const achReward = i => Math.round(60 * Math.pow(1.5, i) / 10) * 10;
 const achReady = a => !S.ach.includes(a[0]) && a[3]() >= a[4];
@@ -1638,10 +1796,10 @@ let achT = 0, achKnown = null;
 function updateAch(dt) {
   if ((achT -= dt) > 0) return; achT = 1;
   const ready = ACH.filter(achReady).map(a => a[0]);
-  $('bmenu').classList.toggle('dot', ready.length > 0);
+  $('bhome').classList.toggle('dot', ready.length > 0 || stageReady() >= 0);
   if (!achKnown) { achKnown = new Set(ready); return; } // no fanfare for what was already waiting at load
   const fresh = ready.filter(id => !achKnown.has(id));
-  if (fresh.length && started) { const a = ACH.find(x => x[0] === fresh[0]); toast('הישג חדש!', a[1] + ' · אספו בתפריט'); SFX.level(); }
+  if (fresh.length && started) { const a = ACH.find(x => x[0] === fresh[0]); toast('הישג חדש!', a[1] + ' · אספו בלובי (כפתור הבית)'); SFX.level(); }
   fresh.forEach(id => achKnown.add(id));
 }
 function renderAch() {
@@ -1655,7 +1813,7 @@ $('ach').addEventListener('click', e => {
   const b = e.target.closest('.buy'); if (!b) return;
   const i = ACH.findIndex(a => a[0] === b.dataset.a); if (i < 0 || !achReady(ACH[i])) return;
   const r = achReward(i); S.ach.push(ACH[i][0]); addMoney(r, false, true); SFX.gold(); buzz(20);
-  renderAch(); achT = 0; save(true);
+  renderAch(); achT = 0; save(true); if (lobbyOn) renderLobby();
 });
 
 // ---------------------------------------------------------------- levels: a few tasks per level, a reward at the end
@@ -1730,11 +1888,11 @@ function updateLevel() {
   }
   if (all && !lvShown && started) { lvShown = true; showLevelUp(); }
   const n = S.L.tasks.filter(t => t.done).length;
-  if (n !== lvBarN) { lvBarN = n; $('xpbar').firstElementChild.style.width = (100 * n / S.L.tasks.length) + '%'; $('lv').textContent = S.lvl; }
+  if (n !== lvBarN) { lvBarN = n; $('xpbar').firstElementChild.style.width = (100 * n / S.L.tasks.length) + '%'; const st = stageOf(S.lvl); $('lvS').textContent = `שלב ${st.i + 1}`; $('lv').textContent = `${S.lvl - st.start + 1}/${st.len}`; }
 }
 let lvBarN = -1;
 function showLevelUp() {
-  $('lvupT').textContent = `רמה ${S.lvl} הושלמה!`;
+  const st = stageOf(S.lvl); $('lvupT').textContent = S.lvl === st.end ? `השלב הושלם!` : `רמה ${S.lvl - st.start + 1}/${st.len} הושלמה!`;
   $('lvupR').textContent = fmt(levelReward(S.lvl));
   $('lvup').classList.add('on'); SFX.level(); buzz([20, 40, 20]);
   const p = player.g.position; burst(p.x, 2, p.z, [0xffd23f, 0xff6b5a, 0x5cc152, 0x3a8fd8, 0xffffff], 60, 5, 1.3, 8, 7);
@@ -1742,13 +1900,17 @@ function showLevelUp() {
 $('lvupB').onclick = () => {
   const r = levelReward(S.lvl);
   addMoney(r, false, true);
+  const was = stageOf(S.lvl);
   S.lvl++; genLevel(S.lvl); lvShown = false; lvBarN = -1;
   $('lvup').classList.remove('on');
   floatText(`+${fmt(r)}`, new V3(player.g.position.x, 2.6, player.g.position.z), '#ffd23f');
-  toast(`רמה ${S.lvl}`, 'משימות חדשות · המחירים עלו ב־2%'); save(true);
+  const st = stageOf(S.lvl);
+  if (st.i !== was.i) { showStage(was.i); toast(`שלב ${st.i + 1}: ${st.name}`, `${st.len} רמות חדשות`); }
+  else toast(`רמה ${S.lvl - st.start + 1}/${st.len}`, 'משימות חדשות · המחירים עלו ב־2%');
+  save(true);
 };
 function renderLevelPanel() {
-  $('lvpT').textContent = `רמה ${S.lvl}`;
+  const st = stageOf(S.lvl); $('lvpT').textContent = `שלב ${st.i + 1} · רמה ${S.lvl - st.start + 1}/${st.len}`;
   $('lvpR').textContent = fmt(levelReward(S.lvl));
   $('lvpL').innerHTML = S.L.tasks.map(t => {
     const x = taskText(t), p = taskProg(t);
@@ -1875,7 +2037,7 @@ function updateGoal(dt) {
 const UPG = [
   { id: 'cap', icon: 'bag', n: 'תיק גדול יותר', d: () => `נושאים ${UP.cap()} → ${UP.cap() + 5}`, base: 25, m: 1.62, max: 14 },
   { id: 'speed', icon: 'boot', n: 'מגפי ריצה', d: () => `מהירות +9%`, base: 40, m: 1.7, max: 10 },
-  { id: 'reach', icon: 'sickle', n: 'מגל רחב', d: () => `קוצרים בטווח רחב יותר`, base: 55, m: 1.75, max: 8 },
+  { id: 'reach', icon: 'sickle', n: 'כלי קציר', d: () => { const a = toolTier(), b = toolTier(S.up.reach + 1); return b !== a ? `טווח רחב יותר · כלי חדש: ${TOOLS[b].n}` : `טווח רחב יותר · ביד: ${TOOLS[a].n}`; }, base: 55, m: 1.75, max: 8 },
   { id: 'grow', icon: 'sprout', n: 'דשן ותנורים', d: () => `צמיחה וייצור מהירים ב־14%`, base: 90, m: 1.8, max: 12 },
   { id: 'shelf', icon: 'register', n: 'מדפים גדולים', d: () => `כל דוכן מחזיק ${UP.shelf()} → ${UP.shelf() + 6}`, base: 70, m: 1.7, max: 10 },
   { id: 'price', icon: 'tag', n: 'דוכנים מעוצבים', d: () => `מחירי מכירה +10%`, base: 140, m: 1.85, max: 99 },
@@ -1897,6 +2059,7 @@ $('cards').addEventListener('click', e => {
   if (S.money < c) return;
   S.money -= c; S.up[u.id]++; S.stats.upgrades++; moneyDirty = true; SFX.buy(); buzz(15);
   for (const st of Object.values(stands)) { st.pad.cap = UP.shelf(); if (st.on) st.pad.redraw(); }
+  if (u.id === 'reach' && toolTier() !== toolNow) { buildTool(); toast('כלי חדש ביד!', TOOLS[toolNow].n); }
   const p = player.g.position; burst(p.x, 1.5, p.z, [0xffd23f, 0x5cc152, 0xffffff], 18, 3);
   renderShop(); save(true);
 });
@@ -1953,7 +2116,7 @@ function updatePlayer(dt) {
   let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
   if (joy.active) { ix = joy.x; iz = joy.y; }
   let m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; m = 1; }
-  const sp = UP.speed() * (boostT > 0 ? 1.55 : 1), p = player.g.position;
+  const sp = UP.speed() * (boostT > 0 ? 1.55 : 1) * (hasPet('horse') ? 1.2 : 1), p = player.g.position;
   const tv = _v.set(ix * sp, 0, iz * sp);
   vel.lerp(tv, damp(m > .05 ? 14 : 18, dt));
   p.x += vel.x * dt; p.z += vel.z * dt;
@@ -1962,12 +2125,13 @@ function updatePlayer(dt) {
   if (m > .1) heading = lerpAngle(heading, Math.atan2(ix, iz), damp(14, dt));
   player.g.rotation.y = heading;
   animChar(player, spd, dt, false);
+  animTool(dt, spd > .5);
   // harvest
   harvestT -= dt;
   if (harvestT <= 0) {
     const cap = UP.cap(); let n = 0;
     for (const f of fields) if (f.on && playerBox.items.length < cap) n += harvest(f, p.x, p.z, UP.reach() * (boostT > 0 ? 1.5 : 1), playerBox, cap, 2);
-    if (n) { harvestT = .045; S.stats.harvested += n; SFX.pick(); }
+    if (n) { harvestT = .045; S.stats.harvested += n; SFX.pick(); if (swing < .3) swing = 1; }
   }
   // pads
   padT -= dt;
@@ -1995,6 +2159,8 @@ function usePad(pd) {
     while (cb.items.length && k < 3) { moveItem(cb.items[cb.items.length - 1], walletSink, .25); k++; }
     if (!cb.items.length && s.pend > 0) { addMoney(s.pend); s.pend = 0; k++; }
     if (k) { S.stats.collected++; padT = .03; }
+  } else if (pd.kind === 'fup') {
+    if (padStay >= .3) payFup(pd);
   } else if (pd.kind === 'unlock') {
     if (padStay < .3) return; // crossing a price circle doesn't spend money
     const u = pd.u, paid = S.paid[u.id] || 0, rem = u.cost - paid;
@@ -2059,13 +2225,465 @@ function updatePops(dt) {
   for (const pd of unlockPads.values()) if (pd.pop === undefined) pd.g.scale.setScalar(s);
 }
 
+// ---------------------------------------------------------------- farm upgrades: every field and building grows in place
+const FUP = [
+  { id: 'wheat1', n: 'שדה החיטה', icon: 'wheat', x: -2.6, z: 1.8, base: 80 },
+  { id: 'coop', n: 'הלול', icon: 'egg', x: 4.6, z: -2.6, base: 120 },
+  { id: 'carrot1', n: 'שדה הגזר', icon: 'carrot', x: -2.6, z: -10, base: 300 },
+  { id: 'bakery', n: 'המאפייה', icon: 'pie', x: 4.2, z: -11.2, base: 400 },
+  { id: 'barn', n: 'הרפת', icon: 'milk', x: -15.2, z: -3.4, base: 800 },
+  { id: 'wheat2', n: 'שדה החיטה השני', icon: 'wheat', x: -2.6, z: -21.5, base: 1400 },
+  { id: 'dairy', n: 'המחלבה', icon: 'cheese', x: -17.6, z: -13.4, base: 1500 },
+  { id: 'orchard', n: 'המטע', icon: 'apple', x: 4, z: -16.8, base: 1900 },
+  { id: 'press', n: 'המסחטה', icon: 'juice', x: 20, z: -25, base: 2600 },
+];
+const FMAX = 10;
+const flv = id => (S.flv && S.flv[id]) || 1;
+const fupCost = u => Math.round(u.base * Math.pow(1.9, flv(u.id) - 1) / 5) * 5;
+const fupTarget = u => F(u.id) || stations.find(s => s.id === u.id);
+const stSpeed = st => 1 / Math.pow(.84, flv(st.id) - 1);
+const fupPads = new Map();
+for (const u of FUP) {
+  const pd = makePad({ kind: 'fup', x: u.x, z: u.z, w: 2.1, d: 2.1, u });
+  pd.g.clear();
+  const tc = texCanvas(256, 256);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), new THREE.MeshBasicMaterial({ map: tc.t, transparent: true, depthWrite: false }));
+  lab.rotation.x = -HP; lab.position.y = .06; pd.g.add(lab);
+  pd.redraw = () => {
+    const c = tc.ctx, L = flv(u.id), max = L >= FMAX, cost = fupCost(u), paid = S.fpaid[u.id] || 0, f = max ? 1 : clamp(paid / cost, 0, 1);
+    c.clearRect(0, 0, 256, 256);
+    c.fillStyle = 'rgba(74,32,128,.58)'; c.beginPath(); c.arc(128, 128, 116, 0, 7); c.fill();
+    c.lineWidth = 12; c.strokeStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.arc(128, 128, 112, 0, 7); c.stroke();
+    if (f > 0) { c.strokeStyle = max ? '#ffd23f' : '#c99bff'; c.lineWidth = 16; c.beginPath(); c.arc(128, 128, 112, -HP, -HP + f * Math.PI * 2); c.stroke(); }
+    ic(c, u.icon, 98, 82, 66); ic(c, 'up', 162, 78, 56);
+    if (max) strokeText(c, 'MAX', 128, 160, 50, '#ffd23f', 9);
+    else {
+      const price = fmt(cost - paid), fs = price.length > 5 ? 40 : 46; c.font = `900 ${fs}px Rubik,Arial`;
+      const tw = c.measureText(price).width, x0 = 128 - (tw + 46) / 2; ic(c, 'coin', x0 + 18, 158, 36); strokeText(c, price, x0 + 46 + tw / 2, 160, fs, '#fff', 9);
+    }
+    strokeText(c, max ? `רמה ${L}` : `רמה ${L} ← ${L + 1}`, 128, 214, 30, '#fff', 7);
+    tc.t.needsUpdate = true;
+  };
+  fupPads.set(u.id, pd);
+}
+// a level badge over each upgraded field or building
+function setBadge(u, t, L) {
+  if (L < 2) return;
+  if (!t.badge) {
+    const tc = texCanvas(128, 64), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tc.t, depthWrite: false, transparent: true }));
+    sp.scale.set(1.5, .75, 1); t.badge = { tc, sp }; scene.add(sp);
+    if (t.plants) sp.position.set((t.x0 + t.x1) / 2, t.crop === 'apple' ? 4.9 : 2.2, t.z0 - .2);
+    else sp.position.set(t.x, (t.h || 3) + 1.5, t.z);
+  }
+  const c = t.badge.tc.ctx; c.clearRect(0, 0, 128, 64);
+  c.fillStyle = L >= FMAX ? '#ffc21a' : '#6b3fb0'; c.strokeStyle = '#3b2412'; c.lineWidth = 5; c.beginPath(); c.roundRect(4, 6, 120, 52, 24); c.fill(); c.stroke();
+  strokeText(c, '★ ' + L, 64, 34, 34, '#fff', 0); t.badge.tc.t.needsUpdate = true;
+}
+function applyFup(u) {
+  const t = fupTarget(u), L = flv(u.id); if (!t) return;
+  if (t.plants) { t.big = 1 + .06 * (L - 1); t.dirty = true; }
+  else { const cap = 20 + 5 * (L - 1); t.out.cap = cap; Object.values(t.ins).forEach(pd => { pd.cap = cap; pd.redraw(); }); t.out.redraw(); t.big = 1 + .035 * (L - 1); }
+  setBadge(u, t, L);
+  fupPads.get(u.id).redraw();
+}
+let fupT = 0;
+function updateFarmUp(dt) {
+  if ((fupT -= dt) > 0) return; fupT = .5;
+  for (const u of FUP) {
+    const pd = fupPads.get(u.id), t = fupTarget(u);
+    if (!pd.on && t && t.on && S.lvl >= 3) { showPad(pd, started); if (started && !S.seen.fup) { S.seen.fup = 1; toast('חדש: שדרוג חוות', 'עיגולים סגולים משדרגים שדות ומבנים'); } }
+  }
+}
+function payFup(pd) {
+  const u = pd.u; if (flv(u.id) >= FMAX) return;
+  const cost = fupCost(u), paid = S.fpaid[u.id] || 0, rem = cost - paid;
+  if (S.money < 1 || rem <= 0) return;
+  const step = Math.min(S.money, rem, Math.max(1, Math.ceil(cost / 30)));
+  S.money -= step; S.fpaid[u.id] = paid + step; moneyDirty = true; pd.redraw(); SFX.pay(); padT = .04;
+  const p = player.g.position, it = newItem('cash', p.x, 1.4, p.z); moveItem(it, payInSink(pd), .3);
+  if (S.fpaid[u.id] >= cost) {
+    S.flv[u.id] = flv(u.id) + 1; delete S.fpaid[u.id]; S.stats.fups++;
+    applyFup(u);
+    const t = fupTarget(u), L = flv(u.id);
+    toast(`${u.n} שודרג לרמה ${L}!`, t.plants ? 'צומח מהר יותר, וחלק מהיבולים כפולים' : 'עובד מהר יותר ומחזיק יותר');
+    SFX.unlock(); buzz([20, 40, 20]); shake = .25;
+    const cx = t.plants ? (t.x0 + t.x1) / 2 : t.x, cz = t.plants ? (t.z0 + t.z1) / 2 : t.z;
+    burst(cx, 2, cz, [0xc99bff, 0xffd23f, 0xffffff, 0x5cc152], 50, 5, 1.2, 8, 6);
+    save(true);
+  }
+}
+
+// ---------------------------------------------------------------- the tool in your hand: a new one as the harvest upgrade grows
+const TOOLS = [
+  { n: 'מגל קטן', blade: 0xb9c4cc, handle: 0x8a5a2b, s: 1.15, long: false },
+  { n: 'מגל גדול', blade: 0xdfe8ee, handle: 0x8a5a2b, s: 1.45, long: false },
+  { n: 'חרמש', blade: 0xdfe8ee, handle: 0x7a4a26, s: 1, long: true },
+  { n: 'חרמש פלדה', blade: 0x8fb0d0, handle: 0x3b3b48, s: 1.12, long: true },
+  { n: 'חרמש זהב', blade: 0xffc93a, handle: 0x8a5a2b, s: 1.24, long: true, glow: 0xffe066 },
+  { n: 'חרמש יהלום', blade: 0x7fe8ff, handle: 0x5a3a8a, s: 1.36, long: true, glow: 0xb8f6ff },
+];
+const toolTier = r => [0, 1, 1, 2, 2, 3, 3, 4, 5][Math.min(8, r ?? S.up.reach)];
+let tool = null, toolNow = -1, swing = 0, sparkT = 0;
+function buildTool() {
+  const t = toolTier(), d = TOOLS[t], s = d.s;
+  if (tool) { tool.parent?.remove(tool); tool.geometry.dispose(); }
+  const a = d.long ? .95 : .85, len = d.long ? 1.3 * s : .36 * s, back = d.long ? .3 : .06;
+  const dir = [0, Math.cos(a), Math.sin(a)], at = k => dir.map(v => v * k);
+  const tip = at(len - back), R = (d.long ? .3 : .17) * s;
+  const ps = [
+    part(G.cyl(.03, .034, len, 6), d.handle, at(len / 2 - back), [a, 0, 0]),
+    part(G.cyl(.045, .045, .12, 6), 0x3b2412, [0, 0, 0], [a, 0, 0]),
+    part(new THREE.TorusGeometry(R, .04 * s, 4, 12, Math.PI * .95), d.blade, [tip[0] - R, tip[1], tip[2]], [HP, 0, 0], [1, 1, .4]),
+    part(G.cyl(.05, .05, .08, 6), t >= 3 ? d.blade : d.handle, tip, [a, 0, 0]),
+  ];
+  if (d.glow) ps.push(part(G.sph(.07, 7, 5), d.glow, at(-back + .02)), part(G.sph(.06, 6, 4), d.glow, [tip[0] - R, tip[1] + .02, tip[2] + R]));
+  tool = new THREE.Mesh(merge(ps), matFlat); tool.castShadow = true; tool.position.set(0, -.43, .02);
+  const tp = new THREE.Object3D(); tp.position.set(tip[0] - R, tip[1], tip[2] + R); tool.add(tp); tool.userData.tip = tp;
+  player.aR.add(tool); toolNow = t;
+}
+const _tp = new V3();
+function animTool(dt, moving) {
+  swing = Math.max(0, swing - dt * 4.5);
+  const k = Math.sin(swing * Math.PI);
+  player.aR.rotation.x = player.aR.rotation.x * .35 - .3 - k * 1.15;
+  player.aR.rotation.y = k * .7;
+  const d = TOOLS[toolNow];
+  if (d && d.glow && (sparkT -= dt) <= 0) { sparkT = moving || swing ? .1 : .35; tool.userData.tip.getWorldPosition(_tp); burst(_tp.x, _tp.y, _tp.z, [d.glow, 0xffffff], 1, .5, .6, -1, .4); }
+}
+
+// ---------------------------------------------------------------- skins
+const SKN = [
+  { id: 'classic', n: 'חוואי קלאסי', o: { shirt: 0xe04b3a, pants: 0x2f5aa0, skin: 0xf2c29b, hair: 0x5a3a22, hat: 'straw' }, cost: 0 },
+  { id: 'farmgirl', n: 'חוואית', o: { shirt: 0xe85d75, pants: 0x3f7fd0, skin: 0xf7d6b8, hair: 0xd9a441, hat: 'flower' }, cost: 250 },
+  { id: 'gardener', n: 'גנן', o: { shirt: 0x4caf50, pants: 0x6d4c41, skin: 0xc68863, hair: 0x1e1410, hat: 'cap', capc: 0x2e7d32 }, cost: 600 },
+  { id: 'cowboy', n: 'קאובוי', o: { shirt: 0xc0782f, pants: 0x2e4053, skin: 0xe0a97e, hair: 0x3b2412, hat: 'cowboy' }, cost: 1500 },
+  { id: 'winter', n: 'חורף', o: { shirt: 0x3f8fd8, pants: 0x34495e, skin: 0xf2c29b, hair: 0x6b3e1e, hat: 'beanie', capc: 0xe74c3c }, cost: 3000 },
+  { id: 'chef', n: 'שף', o: { shirt: 0xffffff, pants: 0x2b2b2b, skin: 0xf2c29b, hair: 0x3b2412, hat: 'chef' }, stage: 2 },
+  { id: 'pirate', n: 'פיראט', o: { shirt: 0xf3efe2, pants: 0x2b2b2b, skin: 0xe0a97e, hair: 0x1e1410, hat: 'pirate' }, cost: 6000 },
+  { id: 'ninja', n: 'נינג׳ה', o: { shirt: 0x2a2d35, pants: 0x2a2d35, skin: 0xe0a97e, hair: 0x111111, hat: 'ninja' }, cost: 12000 },
+  { id: 'king', n: 'מלך החווה', o: { shirt: 0x8e44ad, pants: 0x5b2c6f, skin: 0xf2c29b, hair: 0x6b3e1e, hat: 'crown', cape: 0xc0392b }, stage: 4 },
+  { id: 'gold', n: 'חוואי הזהב', o: { shirt: 0xffc21a, pants: 0xd39b12, skin: 0xf2c29b, hair: 0xb87a10, hat: 'gold', cape: 0xfff3a0 }, stage: 6 },
+];
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+function drawSkin(c, o) {
+  c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 5; c.strokeStyle = '#3b2412';
+  const F = f => { c.fillStyle = f; c.fill(); c.stroke(); };
+  const el = (x, y, rx, ry) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); };
+  const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+  if (o.cape) { rr(26, 70, 60, 40, 10); F(hex(o.cape)); }
+  rr(30, 78, 52, 40, 18); F(hex(o.shirt));
+  if (o.hat === 'flower') { el(36, 58, 9, 11); F(hex(o.hair)); el(76, 58, 9, 11); F(hex(o.hair)); }
+  el(56, 54, 24, 24); F(hex(o.skin));
+  c.beginPath(); c.ellipse(56, 44, 25, 17, 0, Math.PI, 0); c.closePath(); F(hex(o.hair));
+  c.fillStyle = '#2b1a10'; el(47, 56, 3, 4); c.fill(); el(65, 56, 3, 4); c.fill();
+  c.beginPath(); c.arc(56, 63, 6, .2, Math.PI - .2); c.lineWidth = 3; c.stroke(); c.lineWidth = 5;
+  switch (o.hat) {
+    case 'straw': case 'flower':
+      el(56, 36, 36, 8); F(o.hat === 'flower' ? '#f6d9a0' : '#f0d27a'); rr(40, 18, 32, 18, 8); F(o.hat === 'flower' ? '#f9e2b0' : '#f3da86');
+      c.fillStyle = o.hat === 'flower' ? '#e85d75' : '#d9473b'; c.fillRect(41, 29, 30, 6);
+      if (o.hat === 'flower') { el(78, 30, 8, 8); F('#ff8fb1'); el(78, 30, 3, 3); c.fillStyle = '#ffd23f'; c.fill(); }
+      break;
+    case 'cap': c.beginPath(); c.ellipse(56, 36, 24, 15, 0, Math.PI, 0); c.closePath(); F(hex(o.capc)); rr(56, 32, 30, 7, 3); F(hex(o.capc)); break;
+    case 'cowboy':
+      c.beginPath(); c.moveTo(14, 30); c.quadraticCurveTo(56, 48, 98, 30); c.quadraticCurveTo(56, 40, 14, 30); F('#8a5a2b');
+      c.beginPath(); c.moveTo(38, 36); c.lineTo(42, 12); c.quadraticCurveTo(56, 18, 70, 12); c.lineTo(74, 36); c.closePath(); F('#8a5a2b');
+      c.fillStyle = '#3b2412'; c.fillRect(39, 28, 34, 5); break;
+    case 'beanie': c.beginPath(); c.ellipse(56, 42, 26, 24, 0, Math.PI, 0); c.closePath(); F(hex(o.capc)); rr(29, 36, 54, 10, 5); F('#fff'); el(56, 16, 7, 7); F('#fff'); break;
+    case 'chef': rr(38, 24, 36, 16, 4); F('#fff'); el(56, 14, 22, 14); F('#fff'); break;
+    case 'pirate':
+      c.beginPath(); c.moveTo(16, 36); c.quadraticCurveTo(56, 4, 96, 36); c.quadraticCurveTo(56, 26, 16, 36); F('#22252b');
+      el(56, 24, 5, 5); c.fillStyle = '#fff'; c.fill(); rr(60, 51, 12, 9, 3); F('#111'); break;
+    case 'ninja':
+      c.beginPath(); c.ellipse(56, 46, 26, 25, 0, Math.PI, 0); c.closePath(); F('#2a2d35'); c.fillStyle = '#d9473b'; c.fillRect(30, 38, 52, 7);
+      rr(34, 60, 44, 18, 8); F('#2a2d35'); break;
+    case 'crown': case 'gold':
+      c.beginPath(); c.moveTo(36, 36); c.lineTo(36, 16); c.lineTo(46, 26); c.lineTo(56, 12); c.lineTo(66, 26); c.lineTo(76, 16); c.lineTo(76, 36); c.closePath(); F('#ffc21a');
+      if (o.hat === 'gold') { el(56, 29, 4, 4); c.fillStyle = '#e8473b'; c.fill(); el(44, 31, 3, 3); c.fillStyle = '#3a8fd8'; c.fill(); el(68, 31, 3, 3); c.fillStyle = '#4fb54a'; c.fill(); }
+      break;
+  }
+}
+const skinCache = {};
+function skinURL(k) { if (!skinCache[k.id]) { const cv = document.createElement('canvas'); cv.width = cv.height = 112; drawSkin(cv.getContext('2d'), k.o); skinCache[k.id] = cv.toDataURL(); } return skinCache[k.id]; }
+function wearSkin(id) {
+  const k = SKN.find(x => x.id === id) || SKN[0];
+  const pos = player.g.position.clone(), ry = player.g.rotation.y;
+  if (tool) tool.geometry.dispose();
+  player.dispose(); Object.assign(player, makeChar(k.o));
+  player.g.position.copy(pos); player.g.rotation.y = ry; tool = null; buildTool();
+  S.skin = k.id;
+}
+
+// ---------------------------------------------------------------- pets: each one helps in its own way
+const PETS = [
+  { id: 'dog', n: 'כלב', d: 'מריח חיטת זהב, רץ אליה ונובח כדי שתמצאו אותה.', cost: 0 },
+  { id: 'rabbit', n: 'ארנב', d: 'קופץ לידכם וקוצר יבולים בשבילכם.', cost: 350, stage: 1 },
+  { id: 'cat', n: 'חתול', d: 'אוסף כסף מהדוכנים ומוצא מטבעות אבודים.', cost: 600 },
+  { id: 'parrot', n: 'תוכי', d: 'קורא לקונים: לקוחות מגיעים מהר יותר, ויותר VIP.', cost: 1200, stage: 3 },
+  { id: 'duck', n: 'ברווז', d: 'מביא מזל: אירועים מיוחדים קורים בערך פי 1.6 יותר.', cost: 1600 },
+  { id: 'pig', n: 'חזיר', d: 'חופר באדמה ומוצא אוצר מטבעות כל דקה בערך.', cost: 2200, stage: 5 },
+  { id: 'horse', n: 'סוס', d: 'אתם מהירים ב־20%, והריצה המהירה נטענת פי 2.', cost: 3500 },
+  { id: 'owl', n: 'ינשוף', d: 'שומר על החווה: רווחים כשלא משחקים ×2, עד 6 שעות.', cost: 5000 },
+];
+const hasPet = id => S.pets.includes(id);
+const SLOTS = [[-1, 1.3], [1, 1.3], [-1.6, 2.4], [1.6, 2.4], [0, 2.9], [-2, 3.6], [2, 3.6]];
+const petObjs = [];
+function petMesh(id) {
+  const eyes = (y, z, x = .06, r = .025) => [part(G.sph(r, 5, 4), 0x2b1a10, [-x, y, z]), part(G.sph(r, 5, 4), 0x2b1a10, [x, y, z])];
+  let ps = [], wing = null, fly = false, y0 = 0;
+  switch (id) {
+    case 'rabbit': ps = [part(G.sph(.2, 8, 6), 0xf4f1ea, [0, .2, 0], 0, [1, .9, 1.2]), part(G.sph(.14, 8, 6), 0xf4f1ea, [0, .38, .18]),
+      part(G.box(.07, .24, .04), 0xf4f1ea, [-.05, .6, .15], [-.2, 0, -.15]), part(G.box(.07, .24, .04), 0xf4f1ea, [.05, .6, .15], [-.2, 0, .15]),
+      part(G.box(.035, .16, .02), 0xffb0c0, [-.05, .6, .175], [-.2, 0, -.15]), part(G.box(.035, .16, .02), 0xffb0c0, [.05, .6, .175], [-.2, 0, .15]),
+      part(G.sph(.07, 6, 5), 0xffffff, [0, .22, -.25]), ...eyes(.41, .3), part(G.sph(.025, 5, 4), 0xff8fa0, [0, .37, .32])]; break;
+    case 'cat': ps = [part(G.box(.22, .2, .42), 0xf0973a, [0, .26, 0]), part(G.box(.25, .22, .22), 0xf0973a, [0, .42, .27]),
+      part(G.cone(.065, .13, 4), 0xf0973a, [-.08, .58, .27]), part(G.cone(.065, .13, 4), 0xf0973a, [.08, .58, .27]),
+      part(G.box(.045, .045, .02), 0x2b1a10, [-.06, .45, .385]), part(G.box(.045, .045, .02), 0x2b1a10, [.06, .45, .385]), part(G.box(.05, .03, .02), 0xff8fa0, [0, .39, .385]),
+      part(G.cyl(.03, .03, .38, 5), 0xd97a20, [0, .44, -.3], [-.5, 0, 0]), part(G.box(.23, .04, .08), 0xd97a20, [0, .37, -.06]), part(G.box(.23, .04, .08), 0xd97a20, [0, .37, .1]),
+      ...[[-.07, .14], [.07, .14], [-.07, -.14], [.07, -.14]].map(([x, z]) => part(G.box(.06, .16, .06), 0xd97a20, [x, .08, z]))]; break;
+    case 'parrot': fly = true; y0 = 2; ps = [part(G.sph(.15, 8, 6), 0x2fb64a, [0, 0, 0], 0, [1, 1.1, 1.25]), part(G.sph(.11, 8, 6), 0xe8473b, [0, .14, .13]),
+      part(G.cone(.045, .11, 5), 0xffc21a, [0, .11, .26], [HP, 0, 0]), ...eyes(.18, .22, .06, .02), part(G.box(.08, .03, .3), 0xe8473b, [0, -.05, -.26], [.35, 0, 0])];
+      wing = 0x2f7ad8; break;
+    case 'duck': ps = [part(G.sph(.2, 8, 6), 0xffe04a, [0, .22, 0], 0, [1, .8, 1.25]), part(G.sph(.13, 8, 6), 0xffe04a, [0, .44, .16]),
+      part(G.box(.12, .04, .12), 0xff9c1a, [0, .41, .31]), ...eyes(.48, .27), part(G.box(.06, .03, .1), 0xff9c1a, [-.08, .02, .04]), part(G.box(.06, .03, .1), 0xff9c1a, [.08, .02, .04]),
+      part(G.box(.08, .1, .16), 0xf2c430, [-.18, .25, 0]), part(G.box(.08, .1, .16), 0xf2c430, [.18, .25, 0]), part(G.cone(.07, .14, 4), 0xffe04a, [0, .3, -.26], [-1.2, 0, 0])]; break;
+    case 'pig': ps = [part(G.sph(.26, 9, 7), 0xffaec0, [0, .3, 0], 0, [1, .85, 1.3]), part(G.sph(.18, 8, 6), 0xffaec0, [0, .38, .3]),
+      part(G.cyl(.08, .08, .07, 10), 0xff8fa8, [0, .35, .47], [HP, 0, 0]), part(G.sph(.018, 4, 3), 0x8a3a50, [-.03, .35, .51]), part(G.sph(.018, 4, 3), 0x8a3a50, [.03, .35, .51]),
+      ...eyes(.45, .44, .07), part(G.cone(.06, .12, 4), 0xff8fa8, [-.11, .55, .26], [.4, 0, -.4]), part(G.cone(.06, .12, 4), 0xff8fa8, [.11, .55, .26], [.4, 0, .4]),
+      part(G.sph(.05, 5, 4), 0xff8fa8, [0, .4, -.34]), ...[[-.12, .16], [.12, .16], [-.12, -.16], [.12, -.16]].map(([x, z]) => part(G.cyl(.05, .05, .14, 6), 0xff8fa8, [x, .07, z]))]; break;
+    case 'horse': ps = [part(G.box(.36, .38, .86), 0x9c6233, [0, .78, 0]), part(G.box(.22, .5, .24), 0x9c6233, [0, 1.1, .38], [.5, 0, 0]), part(G.box(.2, .22, .42), 0x9c6233, [0, 1.36, .58]),
+      part(G.box(.06, .5, .2), 0x3b2412, [0, 1.2, .3], [.5, 0, 0]), part(G.box(.1, .3, .1), 0x3b2412, [0, .8, -.47], [-.4, 0, 0]),
+      part(G.box(.04, .05, .02), 0x111111, [-.1, 1.42, .66]), part(G.box(.04, .05, .02), 0x111111, [.1, 1.42, .66]), part(G.cone(.05, .12, 4), 0x9c6233, [-.07, 1.53, .48]), part(G.cone(.05, .12, 4), 0x9c6233, [.07, 1.53, .48]),
+      part(G.box(.38, .08, .4), 0xd9473b, [0, .98, -.05]),
+      ...[[-.12, .32], [.12, .32], [-.12, -.32], [.12, -.32]].map(([x, z]) => part(G.box(.1, .6, .1), 0x8a5428, [x, .3, z])),
+      ...[[-.12, .32], [.12, .32], [-.12, -.32], [.12, -.32]].map(([x, z]) => part(G.box(.11, .08, .11), 0x3b2412, [x, .04, z]))]; break;
+    case 'owl': fly = true; y0 = 2.4; ps = [part(G.sph(.2, 8, 7), 0x8a5a2b, [0, 0, 0], 0, [1, 1.2, .95]), part(G.cyl(.15, .15, .03, 12), 0xe8c39a, [0, .06, .17], [HP, 0, 0]),
+      part(G.sph(.06, 7, 5), 0xffffff, [-.065, .08, .18]), part(G.sph(.06, 7, 5), 0xffffff, [.065, .08, .18]), part(G.sph(.032, 5, 4), 0x111111, [-.065, .08, .235]), part(G.sph(.032, 5, 4), 0x111111, [.065, .08, .235]),
+      part(G.cone(.03, .07, 4), 0xffb02e, [0, .0, .22], [HP + .4, 0, 0]), part(G.cone(.04, .12, 4), 0x6d4122, [-.11, .25, 0]), part(G.cone(.04, .12, 4), 0x6d4122, [.11, .25, 0])];
+      wing = 0x6d4122; break;
+  }
+  const g = new THREE.Group(), body = new THREE.Mesh(merge(ps), matFlat); body.castShadow = true; g.add(body);
+  const wings = wing ? [-1, 1].map(sx => { const m = new THREE.Mesh(merge([part(G.box(.3, .035, .17), wing, [sx * .15, 0, 0])]), matFlat); m.position.set(sx * .1, .03, 0); g.add(m); return m; }) : [];
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(id === 'horse' ? .55 : .3, 14), shadowMat); sh.rotation.x = -HP; sh.position.y = .02;
+  scene.add(g, sh);
+  return { g, body, wings, sh, fly, y0 };
+}
+function spawnPet(id, pop) {
+  if (id === 'dog' || petObjs.find(p => p.id === id)) return;
+  const m = petMesh(id), p = player.g.position;
+  const pt = Object.assign(m, { id, x: p.x + rnd(-1.5, 1.5), z: p.z + 1.5, h: 0, ph: rnd(0, 6), t: id === 'pig' ? 30 : 4, st: 'follow', slot: petObjs.length });
+  petObjs.push(pt);
+  if (pop) { burst(pt.x, 1, pt.z, [0xffd23f, 0xffffff, 0xff8fb1], 24, 3); floatText(`${PETS.find(x => x.id === id).n} הצטרף לחווה!`, new V3(pt.x, 2.4, pt.z), '#ffd23f'); }
+}
+function gainPet(id, pop) {
+  if (!hasPet(id)) S.pets.push(id);
+  spawnPet(id, pop);
+  S.seen.pet = 1;
+}
+function updatePets(dt) {
+  const p = player.g.position, fx = Math.sin(heading), fz = Math.cos(heading), rx = Math.cos(heading), rz = -Math.sin(heading);
+  for (const pt of petObjs) {
+    const [sx, sb] = SLOTS[pt.slot % SLOTS.length];
+    let tx = p.x - fx * sb + rx * sx, tz = p.z - fz * sb + rz * sx, stay = false;
+    pt.t -= dt;
+    if (pt.id === 'rabbit' && started && pt.t <= 0) {
+      pt.t = .45; let n = 0; const cap = UP.cap();
+      for (const f of fields) if (f.on && playerBox.items.length < cap) n += harvest(f, pt.x, pt.z, 1, playerBox, cap, 1);
+      if (n) { S.stats.harvested += n; pt.hop = 1; }
+    }
+    if (pt.id === 'cat' && started) {
+      if (pt.st === 'follow' && pt.t <= 0) {
+        pt.t = 3;
+        const s = activeStands().filter(s => s.cash.items.length || s.pend > 0).sort((a, b) => Math.abs(a.x - pt.x) - Math.abs(b.x - pt.x))[0];
+        if (s) { pt.st = 'go'; pt.goal = s; }
+        else if (cashier && (pt.coin = (pt.coin || 0) + 3) >= 24) { pt.coin = 0; const v = Math.round((8 + S.lvl * 4) * UP.price()); const it = newItem('cash', pt.x, .6, pt.z, v); moveItem(it, walletSink, .5); floatText(`מצא ${fmt(v)}!`, new V3(pt.x, 1.6, pt.z), '#ffd23f'); }
+      }
+      if (pt.st === 'go') {
+        const s = pt.goal; tx = s.cashPad.x; tz = s.cashPad.z;
+        if (!s.cash.items.length && s.pend <= 0) pt.st = 'follow';
+        else if (Math.hypot(tx - pt.x, tz - pt.z) < .7) {
+          let k = 0; while (s.cash.items.length && k < 30) { moveItem(s.cash.items[s.cash.items.length - 1], walletSink, .5 + k * .03); k++; }
+          if (s.pend > 0) { addMoney(s.pend); s.pend = 0; }
+          SFX.coin(); floatText('מיאו!', new V3(pt.x, 1.4, pt.z), '#fff'); pt.st = 'follow'; pt.t = 5;
+        }
+      }
+    }
+    if (pt.id === 'pig' && started) {
+      if (pt.st === 'follow' && pt.t <= 0) { pt.st = 'dig'; pt.t = 2.4; floatText('חופר…', new V3(pt.x, 1.4, pt.z), '#fff'); }
+      if (pt.st === 'dig') {
+        stay = true; pt.dig = (pt.dig || 0) - dt;
+        if (pt.dig <= 0) { pt.dig = .15; burst(pt.x, .2, pt.z + .3, [0x8a5a2b, 0x6d4122], 3, 1.5, .9, 9, 2.5); }
+        if (pt.t <= 0) {
+          pt.st = 'follow'; pt.t = rnd(50, 70); S.stats.treasure = (S.stats.treasure || 0) + 1;
+          const v = Math.round((30 + S.lvl * 18) * UP.price());
+          for (let i = 0; i < 5; i++) { const it = newItem('cash', pt.x, .4, pt.z, v / 5); moveItem(it, walletSink, .5 + i * .08); }
+          burst(pt.x, .6, pt.z, [0xffd23f, 0xffc21a], 20, 3); SFX.gold(); floatText(`אוצר! +${fmt(v)}`, new V3(pt.x, 1.8, pt.z), '#ffd23f');
+        }
+      }
+    }
+    // move
+    const dx = tx - pt.x, dz = tz - pt.z, d = Math.hypot(dx, dz);
+    if (d > 30) { pt.x = tx; pt.z = tz; }
+    const sp = !stay && d > .2 ? Math.min(d * 3, Math.max(UP.speed() * (boostT > 0 ? 1.6 : 1.15), pt.st === 'go' ? 7 : 0)) : 0;
+    if (sp) { pt.x += dx / d * sp * dt; pt.z += dz / d * sp * dt; pt.h = Math.atan2(dx, dz); }
+    pt.ph += dt * (sp ? 5 + sp * 1.6 : 2.2);
+    pt.hop = Math.max(0, (pt.hop || 0) - dt * 3);
+    let y = 0;
+    if (pt.fly) { y = pt.y0 + Math.sin(pt.ph * .5) * .15; pt.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(pt.ph * 3) * .7); }
+    else if (pt.id === 'rabbit') y = Math.abs(Math.sin(pt.ph)) * (sp ? .22 : .03) + pt.hop * .2;
+    else if (stay) { y = Math.abs(Math.sin(pt.ph * 4)) * .05; pt.body.rotation.x = .35; }
+    else { y = Math.abs(Math.sin(pt.ph)) * (sp ? .06 : .01); pt.body.rotation.x = 0; }
+    pt.g.position.set(pt.x, y, pt.z); pt.g.rotation.y = lerpAngle(pt.g.rotation.y, pt.h, damp(10, dt));
+    pt.sh.position.set(pt.x, .02, pt.z); pt.sh.scale.setScalar(pt.fly ? .6 : 1);
+  }
+}
+
+// ---------------------------------------------------------------- stages: long chapters of levels, each with a prize
+const STG_NAMES = ['החווה הקטנה', 'עמק הגזר', 'המחלבה והמטע', 'אימפריית המיץ', 'השוק הגדול', 'חוות הזהב'];
+const STG_ICON = ['wheat', 'carrot', 'cheese', 'juice', 'register', 'star'];
+const STG_GIFT = [{ pet: 'rabbit' }, { skin: 'chef' }, { pet: 'parrot' }, { skin: 'king' }, { pet: 'pig' }, { skin: 'gold' }];
+const stageLen = i => 5 + Math.floor(i / 2);
+function stageInfo(i) {
+  let start = 1; for (let k = 0; k < i; k++) start += stageLen(k);
+  const len = stageLen(i);
+  return { i, start, len, end: start + len - 1, name: STG_NAMES[i] || `אגדת החווה ${i - STG_NAMES.length + 1}`, icon: STG_ICON[i] || 'trophy', gift: STG_GIFT[i] || null, coins: Math.round(150 * Math.pow(1.75, i) / 10) * 10 };
+}
+function stageOf(L) { let i = 0; while (stageInfo(i).end < L && i < 999) i++; return stageInfo(i); }
+const stageDone = i => S.lvl > stageInfo(i).end;
+const stageReady = () => { const n = stageOf(S.lvl).i; for (let i = 0; i < n; i++) if (!S.stageClaim.includes(i)) return i; return -1; };
+function giftHTML(st) {
+  const g = st.gift, rows = [`<span><img src="${iconURL('coin')}" alt="">${fmt(st.coins)}</span>`];
+  if (g?.pet) rows.push(`<span><img src="${iconURL('pet_' + g.pet)}" alt="">${PETS.find(p => p.id === g.pet).n}</span>`);
+  if (g?.skin) { const k = SKN.find(s => s.id === g.skin); rows.push(`<span><img src="${skinURL(k)}" alt="">${k.n}</span>`); }
+  return rows.join('');
+}
+let stgOpen = -1;
+function showStage(i) {
+  const st = stageInfo(i); stgOpen = i;
+  $('stgI').src = iconURL(st.icon); $('stgT').textContent = `שלב ${i + 1} הושלם!`;
+  $('stgN').textContent = `${st.name}. הנה הפרסים שלכם:`; $('stgR').innerHTML = giftHTML(st);
+  $('stg').classList.add('on'); SFX.level(); buzz([30, 50, 30]);
+  const p = player.g.position; burst(p.x, 2, p.z, [0xffd23f, 0xff6b5a, 0x5cc152, 0x3a8fd8, 0xffffff, 0xc99bff], 80, 6, 1.4, 8, 8);
+}
+function claimStage(i) {
+  if (S.stageClaim.includes(i) || !stageDone(i)) return;
+  const st = stageInfo(i), g = st.gift; S.stageClaim.push(i);
+  addMoney(st.coins, false, true);
+  if (g?.pet) { if (hasPet(g.pet)) addMoney(PETS.find(p => p.id === g.pet).cost, false, true); else gainPet(g.pet, true); }
+  if (g?.skin && !S.skins.includes(g.skin)) { S.skins.push(g.skin); toast('סקין חדש!', 'החליפו אותו בלובי, בלשונית סקינים'); }
+  floatText(`+${fmt(st.coins)}`, new V3(player.g.position.x, 2.6, player.g.position.z), '#ffd23f');
+  save(true);
+}
+$('stgB').onclick = () => { $('stg').classList.remove('on'); if (stgOpen >= 0) claimStage(stgOpen); stgOpen = -1; if (lobbyOn) renderLobby(); };
+
+// ---------------------------------------------------------------- lobby
+let lobbyOn = true, lobbyTab = 'stages', codeArm = false;
+const SHARE_URL = '';
+const shareURL = () => SHARE_URL || (/^https?:$/.test(location.protocol) && !/claudeusercontent|claude\.ai|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : '');
+function lobbyMoney() { $('lbM').querySelector('span').textContent = fmt(S.money); $('lbMI').src = iconURL('coin'); }
+function openLobby(tab) {
+  if (lobbyOn) return;
+  lobbyOn = true; save(true);
+  $('away').style.display = $('gift').style.display = 'none';
+  $('welcome').textContent = 'החווה ממשיכה לעבוד גם כשאתם כאן.'; $('play').textContent = 'חזרה לחווה';
+  setShop(false); joy.active = false; $('joy').style.display = 'none';
+  $('lobby').classList.add('on'); setTab(tab || lobbyTab);
+}
+function setTab(t) {
+  lobbyTab = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  document.querySelectorAll('#lbb section').forEach(s => s.hidden = s.dataset.p !== t);
+  $('lbb').scrollTop = 0; codeArm = false; renderLobby();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t));
+function renderLobby() {
+  lobbyMoney();
+  const t = lobbyTab;
+  if (t === 'stages') renderStages(); else if (t === 'skins') renderSkins(); else if (t === 'pets') renderPets(); else if (t === 'ach') renderAch(); else renderMore();
+  document.querySelector('.tabs [data-t=ach]').classList.toggle('dot', ACH.some(achReady));
+  document.querySelector('.tabs [data-t=stages]').classList.toggle('dot', stageReady() >= 0);
+}
+function renderStages() {
+  const cur = stageOf(S.lvl).i, out = [];
+  for (let i = 0; i <= cur + 2; i++) {
+    const st = stageInfo(i), done = stageDone(i), claimed = S.stageClaim.includes(i), now = i === cur;
+    const lv = clamp(S.lvl - st.start, 0, st.len), cls = done ? (claimed ? 'dn' : 'claim') : now ? 'cur' : 'lk';
+    out.push(`<li class="${cls}"><div class="nd"><img src="${iconURL(done ? 'star' : st.icon)}" alt=""><i>${i + 1}</i></div><div class="cd"><b>שלב ${i + 1}: ${st.name}</b><small>${done ? (claimed ? 'הושלם ✓' : 'הושלם! אספו את הפרס') : now ? `רמה ${lv + 1} מתוך ${st.len}` : `${st.len} רמות`}</small>
+      <span class="bar"><i style="width:${100 * lv / st.len}%"></i></span><div class="rws">${giftHTML(st)}</div>${done && !claimed ? `<button class="big sm" data-claim="${i}">אספו את הפרס</button>` : ''}</div></li>`);
+  }
+  $('stages').innerHTML = out.reverse().join('');
+  const at = $('stages').querySelector('.claim') || $('stages').querySelector('.cur'); if (at) $('lbb').scrollTop = Math.max(0, at.offsetTop - 60);
+}
+$('stages').addEventListener('click', e => { const b = e.target.closest('[data-claim]'); if (!b) return; showStage(+b.dataset.claim); });
+function renderSkins() {
+  $('skins').innerHTML = SKN.map(k => {
+    const own = S.skins.includes(k.id), on = S.skin === k.id, lock = k.stage && !own;
+    const btn = on ? '' : own ? `<button class="buy" data-sk="${k.id}">ללבוש</button>` : lock ? '' : `<button class="buy" data-sk="${k.id}" ${S.money < k.cost ? 'disabled' : ''}><img src="${iconURL('coin')}" alt="">${fmt(k.cost)}</button>`;
+    return `<div class="sk ${on ? 'on' : ''}"><img src="${skinURL(k)}" alt=""><b>${k.n}</b><small>${on ? 'לבוש עכשיו' : own ? 'שלכם' : lock ? `פרס של שלב ${k.stage}` : 'לקנייה'}</small>${btn}</div>`;
+  }).join('');
+}
+$('skins').addEventListener('click', e => {
+  const b = e.target.closest('[data-sk]'); if (!b || b.disabled) return;
+  const k = SKN.find(x => x.id === b.dataset.sk); if (!k) return;
+  if (!S.skins.includes(k.id)) { if (k.stage || S.money < k.cost) return; S.money -= k.cost; moneyDirty = true; S.skins.push(k.id); SFX.buy(); }
+  wearSkin(k.id); SFX.unlock(); buzz(15); save(true); renderLobby();
+});
+function renderPets() {
+  $('pets').innerHTML = PETS.map(pt => {
+    const own = hasPet(pt.id);
+    const right = own ? '<em>שלכם ✓</em>' : pt.id === 'dog' ? '<em>מגיע ברמה 2</em>' : `<button class="buy" data-pet="${pt.id}" ${S.money < pt.cost ? 'disabled' : ''}><img src="${iconURL('coin')}" alt="">${fmt(pt.cost)}</button>`;
+    return `<div class="pt ${own ? 'own' : ''}"><img src="${iconURL('pet_' + pt.id)}" alt=""><div class="tx"><b>${pt.n}</b>${pt.d}${!own && pt.stage ? ` <small>(או בחינם בסוף שלב ${pt.stage})</small>` : ''}</div>${right}</div>`;
+  }).join('');
+}
+$('pets').addEventListener('click', e => {
+  const b = e.target.closest('[data-pet]'); if (!b || b.disabled) return;
+  const pt = PETS.find(x => x.id === b.dataset.pet); if (!pt || hasPet(pt.id) || S.money < pt.cost) return;
+  S.money -= pt.cost; moneyDirty = true; gainPet(pt.id, true); SFX.unlock(); buzz(20); save(true); renderLobby();
+});
+const encSave = o => 'GF1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const decSave = s => { s = (s || '').trim().replace(/\s+/g, ''); if (!s.startsWith('GF1:')) return null; try { const d = JSON.parse(decodeURIComponent(escape(atob(s.slice(4))))); return d && d.v === 1 && typeof d.lvl === 'number' ? d : null; } catch (e) { return null; } };
+async function copyText(txt, el) {
+  try { await navigator.clipboard.writeText(txt); return true; } catch (e) { }
+  if (el) { el.focus(); el.select(); try { if (document.execCommand('copy')) return true; } catch (e) { } }
+  return false;
+}
+function renderMore() {
+  const st = stageOf(S.lvl);
+  $('stats').innerHTML = [['שלב', st.i + 1], ['רמה', S.lvl], ['לקוחות', fmt(S.stats.customers)], ['הרווחתם', fmt(S.stats.earned)], ['הזמנות משאית', S.stats.orders], ['קומבו שיא', '×' + S.stats.bestCombo], ['שדרוגי חווה', S.stats.fups], ['חיות', S.pets.length], ['פועלים', workers.length], ['כלי', TOOLS[toolTier()].n]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+  $('savest').textContent = cloud.ref && cloud.ready ? (cloud.ok ? `ההתקדמות נשמרת בחשבון שלכם ונטענת בכל מכשיר. נשמר לאחרונה לפני ${Math.max(1, Math.round((Date.now() - cloud.ok) / 1000))} שניות.` : 'ההתקדמות נשמרת בחשבון שלכם ונטענת בכל מכשיר.') : 'ההתקדמות נשמרת בדפדפן הזה בכל כמה שניות ובכל יציאה. לגיבוי או למעבר למכשיר אחר, השתמשו בקוד השמירה למטה.';
+  const url = shareURL();
+  $('shareT').textContent = url ? 'שלחו את הקישור לחברים: הוא פותח את המשחק מיד, בלי הרשמה, וכל אחד שומר את החווה שלו.' : 'כשהמשחק נמצא באתר פתוח, כאן יופיע הקישור שלו. ב־claude.ai אפשר לשתף בכפתור השיתוף.';
+  $('shareB').style.display = url ? '' : 'none';
+  $('code').value = encSave(serialize()); $('codeMsg').textContent = ''; $('codeLoad').textContent = 'טענו את הקוד שהודבק';
+}
+$('shareB').onclick = async () => {
+  const url = shareURL(); if (!url) return;
+  if (navigator.share) { try { await navigator.share({ title: 'חוות הזהב', text: 'בואו לשחק איתי בחוות הזהב!', url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+  const ok = await copyText(url); $('shareB').textContent = ok ? 'הקישור הועתק ✓' : url;
+  setTimeout(() => $('shareB').textContent = 'העתיקו קישור', 2500);
+};
+$('codeCopy').onclick = async () => { $('code').value = encSave(serialize()); const ok = await copyText($('code').value, $('code')); $('codeMsg').textContent = ok ? 'הקוד הועתק. שמרו אותו במקום בטוח.' : 'סמנו את הקוד והעתיקו אותו ידנית.'; };
+$('codeLoad').onclick = async () => {
+  const d = decSave($('code').value);
+  if (!d) { $('codeMsg').textContent = 'הקוד לא תקין. הדביקו קוד שמתחיל ב־GF1:'; codeArm = false; return; }
+  if (!codeArm) { codeArm = true; $('codeMsg').textContent = `נמצאה חווה ברמה ${d.lvl} עם ${fmt(d.money || 0)} מטבעות. לחצו שוב כדי להחליף בה את החווה הנוכחית.`; $('codeLoad').textContent = 'כן, להחליף'; return; }
+  resetting = true; d.t = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { }
+  if (cloud.ref) { try { await Promise.race([cloud.ref.set({ v: 1, t: d.t, lvl: d.lvl, save: JSON.stringify(d) }), wait(5000)]); } catch (e) { } }
+  location.reload();
+};
+$('bhome').onclick = () => openLobby();
+addEventListener('keydown', e => { if (e.code === 'Escape' && started) { if (lobbyOn) $('play').click(); else openLobby(); } });
+
 // ---------------------------------------------------------------- boot
 function restore(d) {
   loadSave(d);
   muted = !!S.mute; setMuteIcon();
   // world state
   for (let k = 0; k < S.un.length + 3 && k < 500; k++) { const u = unlockList(k); if (S.un.includes(u.id)) applyUnlock(u, false); }
+  S.un.filter(id => /^e\d+$/.test(id)).map(id => +id.slice(1)).sort((a, b) => a - b).forEach(k => applyUnlock(endless(k), false)); // saves from before farm upgrades
   enableStands(false);
+  for (const u of FUP) { const t = fupTarget(u); if (t && t.on) applyFup(u); }
+  updateFarmUp(1);
   paintGround(); rebuildFences(); refreshUnlockPads();
   enableField(F('wheat1'), false); // starting field is always there
   paintGround(); rebuildFences();
@@ -2078,21 +2696,27 @@ function restore(d) {
   if (S.cash > 0) { S.scash.wheat = (S.scash.wheat || 0) + S.cash; S.cash = 0; }
   for (const [t, v] of Object.entries(S.scash)) { const st = stands[t]; if (!st?.on || v <= 0) continue; const n = Math.min(12, Math.ceil(v / 5)); for (let i = 0; i < n; i++) { const it = newItem('cash', 0, 0, 0, v / n); it.box = st.cash; st.cash.items.push(it); it.snap = true; } }
   for (const st of stations) if (st.on && S.st[st.id]) {
-    for (const [t, n] of Object.entries(S.st[st.id].in || {})) if (st.ins[t]) for (let i = 0; i < Math.min(n, 20); i++) spawnIn(t, st.ins[t].box);
-    for (let i = 0; i < Math.min(S.st[st.id].out || 0, 20); i++) spawnIn(st.recipe.out, st.out.box);
+    for (const [t, n] of Object.entries(S.st[st.id].in || {})) if (st.ins[t]) for (let i = 0; i < Math.min(n, st.ins[t].cap); i++) spawnIn(t, st.ins[t].box);
+    for (let i = 0; i < Math.min(S.st[st.id].out || 0, st.out.cap); i++) spawnIn(st.recipe.out, st.out.box);
   }
   for (const st of stations) if (st.on) st.recv = 3; // hints for loaded stations are done
   showPad(wholePad, false);
   if (S.truck && S.truck.need) { parkTruck(); truckPad.pop = undefined; truckPad.g.scale.setScalar(1); drawBoard(); } else S.truck = null;
+  if (S.L) for (const t of S.L.tasks) if (t.k === 'unlock' && !S.un.includes(t.id) && !findUnlock(t.id)) { const k = [...Array(400).keys()].find(k => !S.un.includes(unlockList(k).id)); t.id = unlockList(k).id; } // an old endless entry that no longer exists
   if (!S.L || S.L.n !== S.lvl) genLevel(S.lvl);
   pads.forEach(pd => pd.on && pd.redraw());
+  // look, tool and animals
+  if (S.lvl >= 2 && !S.pets.includes('dog')) S.pets.push('dog');
+  if (S.skin !== 'classic' && S.skins.includes(S.skin)) wearSkin(S.skin); else { S.skin = 'classic'; buildTool(); }
+  S.pets.forEach(id => spawnPet(id, false));
   // offline earnings
   const away = (Date.now() - (S.t || Date.now())) / 1000;
-  const earn = workers.length && away > 60 ? Math.round(Math.min(away, 3 * 3600) * Math.max(S.rate, .2 * workers.length) * .5) : 0;
+  const owl = hasPet('owl');
+  const earn = workers.length && away > 60 ? Math.round(Math.min(away, (owl ? 6 : 3) * 3600) * Math.max(S.rate, .2 * workers.length) * .5 * (owl ? 2 : 1)) : 0;
   if (earn > 0) {
     const mins = Math.round(away / 60);
     $('welcome').textContent = 'ברוכים השבים!';
-    const a = $('away'); a.style.display = ''; a.innerHTML = `<p>בזמן שלא הייתם (${mins >= 120 ? Math.round(mins / 60) + ' שעות' : mins + ' דקות'}) הפועלים המשיכו לעבוד והרוויחו:</p><div class="pill" style="display:inline-flex;font-size:30px;min-height:54px"><img src="${iconURL('coin')}" alt="">${fmt(earn)}</div>`;
+    const a = $('away'); a.style.display = ''; a.innerHTML = `<p>בזמן שלא הייתם (${mins >= 120 ? Math.round(mins / 60) + ' שעות' : mins + ' דקות'}) הפועלים המשיכו לעבוד${owl ? ' והינשוף שמר על החווה' : ''}. הם הרוויחו:</p><div class="pill" style="display:inline-flex;font-size:30px;min-height:54px"><img src="${iconURL('coin')}" alt="">${fmt(earn)}</div>`;
     $('play').textContent = 'אספו והמשיכו';
     offline = earn;
   } else if (S.stats.harvested > 0) { $('welcome').textContent = 'החווה מחכה לכם.'; $('play').textContent = 'המשיכו לשחק'; }
@@ -2110,14 +2734,7 @@ let daily = null;
 let offline = 0;
 function setMuteIcon() { $('sndw').style.display = muted ? 'none' : ''; $('bsnd').setAttribute('aria-pressed', String(!muted)); }
 $('bsnd').onclick = () => { muted = !muted; S.mute = muted; setMuteIcon(); ac(); save(true); };
-$('bmenu').onclick = () => {
-  $('stats').innerHTML = [['רמה', S.lvl], ['לקוחות', fmt(S.stats.customers)], ['מוצרים שנמכרו', fmt(S.stats.sold)], ['הרווחתם', fmt(S.stats.earned)], ['הזמנות משאית', S.stats.orders], ['קומבו שיא', '×' + S.stats.bestCombo], ['פועלים', workers.length], ['מבנים ושטחים', S.un.length]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
-  $('savest').textContent = cloud.ref && cloud.ready ? (cloud.ok ? `ההתקדמות נשמרת בחשבון שלכם ונטענת בכל מכשיר. נשמר לאחרונה לפני ${Math.max(1, Math.round((Date.now() - cloud.ok) / 1000))} שניות.` : 'ההתקדמות נשמרת בחשבון שלכם ונטענת בכל מכשיר.') : 'ההתקדמות נשמרת בדפדפן הזה.';
-  renderAch(); save(true);
-  $('menu').classList.add('on');
-};
-$('menux').onclick = () => $('menu').classList.remove('on');
-$('reset').onclick = () => { $('menu').classList.remove('on'); $('confirm').classList.add('on'); };
+$('reset').onclick = () => $('confirm').classList.add('on');
 $('no').onclick = () => $('confirm').classList.remove('on');
 $('yes').onclick = async () => {
   resetting = true; $('confirm').classList.remove('on');
@@ -2126,7 +2743,7 @@ $('yes').onclick = async () => {
   location.reload();
 };
 $('play').onclick = () => {
-  ac(); $('splash').classList.remove('on');
+  ac(); $('lobby').classList.remove('on'); lobbyOn = false; vel.set(0, 0, 0);
   const bonus = offline + (daily ? daily.v : 0);
   if (daily) { S.day = new Date().toDateString(); S.streak = daily.streak; daily = null; }
   if (bonus) { addMoney(bonus, false, true); floatText(`+${fmt(bonus)}`, new V3(player.g.position.x, 2.5, player.g.position.z), '#ffd23f'); offline = 0; save(true); }
@@ -2152,7 +2769,7 @@ const boot = async hd => {
     else if (acct !== null) { cloud.ready = true; if (acct) best = newest(best, acct); }
   }
   bootT = best?.t || 0;
-  restore(best); updateCamera(0, true); requestAnimationFrame(t => { last = t; $('fade').style.opacity = 0; setTimeout(() => $('fade').remove(), 600); frame(t); }); };
+  restore(best); setTab('stages'); updateCamera(0, true); requestAnimationFrame(t => { last = t; $('fade').style.opacity = 0; setTimeout(() => $('fade').remove(), 600); frame(t); }); };
 addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
 addEventListener('pagehide', () => save(true));
 document.fonts?.ready?.then(() => { pads.forEach(pd => pd.on && pd.redraw()); });
@@ -2160,9 +2777,9 @@ document.fonts?.ready?.then(() => { pads.forEach(pd => pd.on && pd.redraw()); })
 let last = performance.now(), saveT = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (started) updatePlayer(dt); else animChar(player, 0, dt);
+  if (started && !lobbyOn) updatePlayer(dt); else { animChar(player, 0, dt); animTool(dt, false); }
   updateFields(dt); updateStations(dt); updateWorkers(dt); updateCustomers(dt); updateGold(dt);
-  updateTruck(dt); updateEvents(dt); updateBoost(dt); updateDog(dt); updateAch(dt);
+  updateTruck(dt); updateEvents(dt); updateBoost(dt); updateDog(dt); updatePets(dt); updateFarmUp(dt); updateAch(dt);
   updateItems(dt); updateParticles(dt); updatePops(dt); updateCamera(dt);
   updateLevel(); updateGoal(dt); updateHUD(); updateOverlays(dt);
   rateT += dt; if (rateT > 10) { S.rate = lerp(S.rate, incomeWin / rateT, .3); incomeWin = 0; rateT = 0; }
@@ -2174,7 +2791,7 @@ function frame(now) {
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
 
 // test/debug hooks
-window.__farm = { carry: (t, n) => { for (let i = 0; i < n; i++) { const p = player.g.position, it = newItem(t, p.x, 1, p.z); moveItem(it, playerBox, .1); } }, T, truckPad, startEvent, get ev() { return ev; }, dog, cloud, ACH, useBoost, pads, unlockPads, stands, fields, get S() { return S; }, give: v => addMoney(v, true), tp: (x, z) => player.g.position.set(x, 0, z), get state() { return S; }, unl: () => S.un.slice(), workers, customers, stations };
+window.__farm = { carry: (t, n) => { for (let i = 0; i < n; i++) { const p = player.g.position, it = newItem(t, p.x, 1, p.z); moveItem(it, playerBox, .1); } }, T, truckPad, startEvent, get ev() { return ev; }, dog, cloud, ACH, useBoost, pads, unlockPads, stands, fields, get S() { return S; }, give: v => addMoney(v, true), tp: (x, z) => player.g.position.set(x, 0, z), get state() { return S; }, unl: () => S.un.slice(), workers, customers, stations, FUP, fupPads, flv: id => flv(id), petObjs, gainPet, wearSkin, stageOf, stageInfo, claimStage, openLobby, setTab, get lobbyOn() { return lobbyOn; }, get toolNow() { return toolNow; }, get tool() { return tool; }, player, buildTool };
 </script>
 </body>
 </html>
