@@ -33,12 +33,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff2,webmanifest}'],
-        // the farm game is never kept in the offline cache, so every visit gets its latest version
-        globIgnores: ['farm/**'],
+        // the farm game (/farm/) and the gang game (/loko/) are separate pages with their own files,
+        // never kept in this offline cache, so every visit gets their latest version
+        globIgnores: ['farm/**', 'loko/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
-        // older versions under /v1/ etc. and the farm game under /farm/ have their own pages
-        navigateFallbackDenylist: [/\/v\d+\//, /\/farm\//],
+        // older versions under /v1/ etc. and the games under /farm/ and /loko/ have their own pages
+        navigateFallbackDenylist: [/\/v\d+\//, /\/farm\//, /\/loko\//],
         cleanupOutdatedCaches: true,
       },
     }),

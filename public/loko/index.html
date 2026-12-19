@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>לוקו — הכנופיה של נווה־זהב</title>
+<meta name="claude:search" content="משחק פעולה ויריות בעברית במבט מלמעלה, בסגנון משחקי פשע של עיר פתוחה. משחקים בלוקו וחברי הכנופיה שלו — S, מנמן וג׳וג׳ו — גונבים רכבים, שודדים חנות יהלומים, משאית כספים ובנק, בורחים מהמשטרה ונלחמים בכנופיית הנחשים. עיר לילית עם בניינים בתלת־ממד, כוכבי מבוקשות, נקודות שמירה ושליטה במקלדת, בעכבר או במגע.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d0b16">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#ff3b55;--gold:#ffd24a;--ink:#f6f2ea;--deep:#0d0b16;--panel:rgba(12,10,22,.78)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0d0b16;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:none;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:"Secular One",Rubik,sans-serif;font-weight:400;margin:0;line-height:1.05}
+
+#loading{position:fixed;inset:0;display:grid;place-items:center;font:28px "Secular One",sans-serif;color:var(--gold);background:#0d0b16;z-index:50}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#tr{position:absolute;top:max(12px,env(safe-area-inset-top));right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.8)}
+#money{font:34px/1 "Secular One",sans-serif;color:#7dff7a;letter-spacing:.02em;direction:ltr;transition:transform .15s}
+#money.pulse{transform:scale(1.12)}
+#stars{display:flex;gap:3px;direction:ltr}
+#stars i{font-style:normal;font-size:26px;color:rgba(255,255,255,.2);line-height:1}
+#stars i.on{color:#fff}
+#stars i.blink{animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{color:rgba(255,255,255,.25)}}
+#wbox{display:flex;align-items:baseline;gap:10px;background:var(--panel);padding:5px 12px;border-radius:10px;text-shadow:none}
+#wName{font:20px "Secular One",sans-serif;color:var(--gold)}
+#wAmmo{font-weight:700;direction:ltr}
+#wbox .gr{font-size:13px;opacity:.75}
+#obj{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:min(560px,52vw);background:var(--panel);border:2px solid rgba(255,210,74,.55);padding:8px 16px;border-radius:12px;font-weight:700;font-size:17px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#radio{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 60px);left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--panel);padding:6px 14px 6px 6px;border-radius:40px;max-width:min(520px,80vw);animation:pop .25s}
+#radio img{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.3)}
+#radio b{display:block;font-size:13px}
+#radio span{font-size:15px;line-height:1.3}
+#station{position:absolute;top:30%;left:50%;transform:translateX(-50%);font:30px "Secular One",sans-serif;color:#7fd6ff;text-shadow:0 0 14px rgba(80,180,255,.9),0 2px 0 #000;opacity:0;white-space:nowrap}
+#station.show{animation:station 2.6s}
+@keyframes station{10%,75%{opacity:1}100%{opacity:0}}
+@keyframes pop{from{transform:translateX(-50%) scale(.85);opacity:0}}
+#bl{position:absolute;left:16px;bottom:max(16px,env(safe-area-inset-bottom));width:180px}
+#mini{width:180px;height:180px;border-radius:50%;border:3px solid rgba(0,0,0,.7);box-shadow:0 0 0 2px rgba(255,255,255,.25),0 8px 24px rgba(0,0,0,.5);display:block}
+.bar{height:9px;background:rgba(0,0,0,.6);border-radius:5px;overflow:hidden;margin-top:6px;border:1px solid rgba(255,255,255,.15)}
+.bar i{display:block;height:100%;background:#4fd16a;transition:width .15s}
+#ar i{background:#5aa8ff}
+#abil{position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end}
+.chip{width:62px;background:var(--panel);border-radius:12px;padding:6px 4px;text-align:center;position:relative;border:2px solid rgba(255,255,255,.12)}
+.chip img{width:36px;height:36px;border-radius:50%;display:block;margin:0 auto 2px}
+.chip kbd{font:700 12px Rubik;background:rgba(255,255,255,.15);border-radius:4px;padding:0 5px}
+.chip>i{position:absolute;inset:0;display:grid;place-items:center;font:700 20px Rubik;font-style:normal;color:#fff;border-radius:10px}
+.chip.cool{opacity:.65}.chip.cool>i{background:rgba(0,0,0,.55)}
+#rage{width:120px}
+#rage .bar{height:12px}
+#rage .bar i{background:linear-gradient(90deg,#8a0016,#ff3b55)}
+#rage.full{border-color:var(--red);box-shadow:0 0 18px rgba(255,40,70,.7);animation:throb .6s infinite alternate}
+@keyframes throb{to{box-shadow:0 0 4px rgba(255,40,70,.3)}}
+#rage b{font:15px "Secular One",sans-serif;color:var(--red)}
+#prompt{position:absolute;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 120px);left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:7px 16px;border-radius:10px;font-weight:700;white-space:nowrap}
+#prog{position:absolute;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 100px);left:50%;transform:translateX(-50%);width:200px;height:10px;background:rgba(0,0,0,.6);border-radius:5px;overflow:hidden}
+#prog i{display:block;height:100%;background:var(--gold)}
+#toast{position:absolute;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 160px);left:50%;transform:translateX(-50%);background:rgba(0,0,0,.82);padding:6px 14px;border-radius:8px;font-size:15px;width:max-content;max-width:min(560px,90vw);text-align:center;text-wrap:balance}
+#wbar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:330px;pointer-events:auto;direction:rtl}
+#wbar button{border:1px solid rgba(255,255,255,.18);background:rgba(12,10,22,.7);border-radius:8px;padding:2px 8px 2px 6px;font:600 12px Rubik;min-height:30px;text-shadow:none;display:flex;align-items:center;gap:4px}
+#wbar button kbd{font:700 10px Rubik;opacity:.55}
+#wbar button.on{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+#speedo{position:absolute;left:212px;bottom:max(16px,env(safe-area-inset-bottom));background:var(--panel);border-radius:14px;padding:8px 14px 10px;min-width:126px;text-align:center;border:2px solid rgba(255,255,255,.12)}
+#speedo b{display:block;font:38px/1 "Secular One",sans-serif;direction:ltr;color:#fff}
+#speedo small{opacity:.7;font-size:12px}
+#speedo .bar i{background:linear-gradient(90deg,#1f6fff,#7fd6ff)}
+#speedo .bar.hp i{background:#d8a035}
+#speedo.burn{border-color:#7fd6ff;box-shadow:0 0 18px rgba(80,180,255,.7)}
+#steps{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 58px);left:16px;max-width:260px;background:var(--panel);border-radius:12px;padding:8px 12px;font-size:14px;border-inline-start:3px solid var(--gold)}
+#steps b{font:16px "Secular One",sans-serif;color:var(--gold)}
+#steps ol{margin:4px 0;padding-inline-start:18px}
+#steps li{opacity:.55;line-height:1.35;margin:2px 0}
+#steps li.done{text-decoration:line-through;opacity:.4}
+#steps li.cur{opacity:1;font-weight:700;color:#fff}
+#steps li.cur::marker{color:var(--gold)}
+#steps small{opacity:.6;font-size:12px}
+#banner{position:absolute;top:24%;left:0;right:0;text-align:center;text-shadow:0 3px 0 #000,0 0 20px rgba(0,0,0,.8)}
+#banner h2{font-size:clamp(34px,6vw,64px);color:var(--gold)}
+#banner p{margin:6px auto 0;font-size:clamp(16px,2.2vw,22px);max-width:640px;padding:0 16px}
+#banner.in{animation:bannerIn .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bannerIn{from{transform:scale(1.6);opacity:0}}
+#boss{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 128px);left:50%;transform:translateX(-50%);width:min(440px,70vw);text-align:center}
+#boss b{font:20px "Secular One",sans-serif;color:#58e070;text-shadow:0 2px 0 #000}
+#boss .bar{height:12px}#boss .bar i{background:linear-gradient(90deg,#1f8a32,#7af08a)}
+#boss .bar.thin{height:6px}#boss .bar.thin i{background:#8fb8ff}
+#letter div{position:fixed;left:0;right:0;height:9vh;background:#000;z-index:6}
+#letter div:first-child{top:0}#letter div:last-child{bottom:0}
+#dlg{position:fixed;left:50%;bottom:calc(9vh + 14px);transform:translateX(-50%);width:min(760px,94vw);display:flex;gap:16px;align-items:flex-start;background:linear-gradient(180deg,rgba(18,14,30,.95),rgba(10,8,18,.97));border:2px solid rgba(255,255,255,.12);border-radius:18px;padding:14px 18px 12px;z-index:7;pointer-events:auto;box-shadow:0 14px 40px rgba(0,0,0,.6);animation:dlgIn .3s}
+@keyframes dlgIn{from{transform:translate(-50%,20px);opacity:0}}
+#dImg{width:96px;height:96px;border-radius:14px;flex:none;border:2px solid rgba(255,255,255,.2)}
+#dlg>div{flex:1}
+#dName{font:22px "Secular One",sans-serif;display:block}
+#dText{margin:4px 0 6px;font-size:18px;line-height:1.5;min-height:3em}
+#dHint{opacity:.5;font-size:13px}
+#dlg.narr{background:transparent;border:0;box-shadow:none;text-align:center;justify-content:center}
+#dlg.narr #dText{font:22px/1.5 "Secular One",sans-serif;color:#fff;text-shadow:0 2px 0 #000}
+#pauseBtn{position:absolute;top:max(12px,env(safe-area-inset-top));left:16px;width:46px;height:46px;border-radius:12px;border:0;background:var(--panel);font-size:22px;pointer-events:auto}
+
+/* ---------- touch ---------- */
+#touch{position:fixed;inset:0;z-index:4}
+#tzone{position:absolute;inset:0;touch-action:none}
+.stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.3);pointer-events:none}
+.stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.35);transform:translate(-50%,-50%)}
+#tbtns{position:absolute;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 92px);display:grid;grid-template-columns:repeat(3,58px);gap:8px;direction:ltr}
+#tbtns button,#tabil button{width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,8,20,.55);font:700 13px Rubik;color:#fff;touch-action:none;padding:0;line-height:1.1}
+#tbtns button.on,#tabil button.on{background:rgba(255,210,74,.5)}
+#tbtns .big{background:rgba(255,59,85,.35)}
+#tabil{position:absolute;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:10px}
+#tabil button{width:52px;height:52px;overflow:hidden}
+#tabil img{width:100%;height:100%;display:block}
+#tabil button.cool{opacity:.4}
+#tabil button.ready{box-shadow:0 0 16px var(--red);border-color:var(--red)}
+body.touch #abil{display:none}
+body.touch #bl{width:120px;left:10px}
+body.touch #mini{width:120px;height:120px}
+body.touch #tr{right:10px}
+body.touch #money{font-size:26px}
+body.touch #stars i{font-size:20px}
+body.touch #pauseBtn{left:auto;right:auto;left:10px}
+body.touch #speedo{left:140px;min-width:100px;padding:6px 10px}
+body.touch #speedo b{font-size:28px}
+body.touch #steps{left:10px}
+body.touch #dHint::after{content:" (גע במסך)"}
+@media (max-width:700px){
+  body #obj{top:calc(max(10px,env(safe-area-inset-top)) + 118px);max-width:92vw;font-size:14px;padding:6px 12px}
+  body #radio{top:calc(max(10px,env(safe-area-inset-top)) + 170px);max-width:94vw}
+  body #boss{top:calc(max(10px,env(safe-area-inset-top)) + 232px)}
+  #wbox .gr{display:none}
+  #dImg{width:64px;height:64px}
+  #dText{font-size:16px}
+  #banner{top:30%}
+  #steps{top:calc(max(10px,env(safe-area-inset-top)) + 62px);max-width:44vw;padding:4px 10px;font-size:12px}
+  #steps li:not(.cur),#steps b{display:none}
+  #steps ol{margin:0;padding:0;list-style:none}
+  #wbar{max-width:52vw}
+  #wbar button{min-height:28px;padding:1px 6px;font-size:11px}
+  #wbar kbd{display:none}
+  #toast{bottom:auto;top:40%}
+}
+@media (max-height:520px){
+  #tbtns{bottom:max(8px,env(safe-area-inset-bottom));right:8px;grid-template-columns:repeat(3,50px);gap:6px}
+  #tbtns button{width:50px;height:50px;font-size:11.5px}
+  #steps{max-width:40vw;padding:4px 10px;font-size:12px}
+  #steps li:not(.cur),#steps b{display:none}
+  #steps ol{margin:0;padding:0;list-style:none}
+  #wbar{max-width:44vw}
+  #wbar button{min-height:26px;padding:1px 6px;font-size:11px}
+  #wbar kbd{display:none}
+  body.touch #speedo{padding:4px 8px;min-width:84px}
+  body.touch #speedo b{font-size:22px}
+  #toast{bottom:auto;top:40%}
+  #obj{font-size:14px;padding:5px 12px}
+}
+@media (pointer:coarse){.keys{display:none}}
+
+/* ---------- screens ---------- */
+section.screen{position:fixed;inset:0;z-index:20;overflow:auto;pointer-events:auto}
+#title{background:linear-gradient(90deg,rgba(13,11,22,.15) 0%,rgba(13,11,22,.55) 45%,rgba(13,11,22,.96) 70%),linear-gradient(0deg,rgba(13,11,22,.95),rgba(13,11,22,0) 45%)}
+#title .wrap{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;padding:clamp(18px,4vw,56px);max-width:1280px;margin:0 auto;align-items:center}
+.logo{font:clamp(76px,13vw,168px)/.85 "Secular One",sans-serif;color:var(--red);text-shadow:0 6px 0 #4a0010,0 0 60px rgba(255,40,70,.45);letter-spacing:-.02em}
+.tag{font:clamp(22px,2.6vw,32px) "Secular One",sans-serif;color:var(--gold);margin-top:6px}
+.lede{font-size:17px;max-width:46ch;opacity:.88;margin:14px 0 22px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{border:0;border-radius:14px;padding:14px 26px;font:20px "Secular One",sans-serif;background:var(--red);color:#fff;box-shadow:0 6px 0 #7a0018;min-height:48px;transition:transform .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #7a0018}
+.btn.alt{background:#2b2742;box-shadow:0 6px 0 #14121f}
+a.btn{text-decoration:none;display:inline-block}
+html[data-offline] #tOff{display:none}
+.btn small{display:block;font:500 13px Rubik;opacity:.8}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#cards article{display:flex;gap:12px;background:rgba(20,16,34,.82);border:2px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#cards img{width:84px;height:84px;border-radius:14px;flex:none}
+#cards h3{font-size:28px;color:var(--c)}
+#cards em{font-style:normal;font-weight:700;font-size:14px;opacity:.85}
+#cards p{margin:4px 0 0;font-size:14px;line-height:1.45;opacity:.85}
+.keys{margin-top:18px;font-size:14px;opacity:.7}
+@media(max-width:860px){#title .wrap{grid-template-columns:minmax(0,1fr);align-content:start}#title{background:rgba(13,11,22,.82)}}
+@media(max-width:520px){#cards{grid-template-columns:minmax(0,1fr)}}
+.panel{max-width:860px;margin:clamp(12px,5vh,60px) auto;background:rgba(16,13,28,.96);border:2px solid rgba(255,255,255,.1);border-radius:22px;padding:clamp(16px,3vw,32px);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#pause,#shop,#help{background:rgba(5,4,10,.6);backdrop-filter:blur(4px)}
+.panel h2{font-size:40px;color:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.row button,.mini-btn{border:0;border-radius:12px;padding:10px 16px;background:#2b2742;font-weight:700;min-height:44px}
+.row button:disabled{opacity:.35;cursor:default}
+#pResume{background:var(--red)}
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+#stats div{background:rgba(255,255,255,.05);border-radius:12px;padding:8px 12px}
+#stats small{display:block;opacity:.65;font-size:13px}#stats b{font:24px "Secular One",sans-serif}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}#stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#bigmap{width:100%;max-width:420px;border-radius:12px;display:block}
+#replay{display:flex;flex-direction:column;gap:6px}
+#replay button{text-align:start;border:0;border-radius:10px;padding:8px 12px;background:#221f36;font-weight:500;min-height:40px}
+#replay button:disabled{opacity:.35}
+#shopList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:600px){#shopList{grid-template-columns:minmax(0,1fr)}}
+.item{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;text-align:start;border:2px solid rgba(90,170,255,.3);background:#171a2c;border-radius:14px;padding:10px 14px;gap:0 10px;min-height:60px}
+.item b{font-size:17px}.item small{grid-row:2;opacity:.7}.item span{grid-row:1/3;grid-column:2;align-self:center;font:20px "Secular One";color:#7dff7a;direction:ltr}
+.item:disabled{opacity:.4;cursor:default}
+.shophead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.shophead p{margin:0;opacity:.8}
+#shopMoney{font:28px "Secular One";color:#7dff7a;direction:ltr}
+.item.gun small{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.item b u{text-decoration:none;font:500 12px Rubik;color:#7dff7a;margin-inline-start:6px}
+.item.own{border-color:rgba(125,255,122,.35)}
+.sb{display:inline-flex;align-items:center;gap:4px;font-size:11px}
+.sb em{font-style:normal;opacity:.7}
+.sb i{display:block;width:46px;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gold) var(--v),rgba(255,255,255,.12) var(--v))}
+#dealList .models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+@media(max-width:760px){#dealList .models{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){#dealList .models{grid-template-columns:minmax(0,1fr)}}
+.model{background:#171a2c;border:2px solid rgba(127,214,255,.25);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:4px}
+.model.sel{border-color:#7fd6ff}
+.model img{width:100%;max-width:150px;height:auto;align-self:center;image-rendering:auto;margin:4px 0}
+.model b{font:20px "Secular One",sans-serif}
+.model small{opacity:.7;font-size:13px}
+.model .sb i{width:90px}
+.sw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.sw button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:var(--c);padding:0}
+.sw button.on{outline:3px solid var(--gold);outline-offset:1px}
+.sw small{opacity:.7;margin-inline-start:6px}
+.model .buy,.upg button{border:0;border-radius:10px;background:var(--red);font-weight:700;min-height:42px;margin-top:4px;padding:6px 10px}
+.model .buy:disabled,.upg button:disabled{opacity:.4;background:#2b2742;cursor:default}
+.mycar{background:rgba(127,214,255,.08);border-radius:14px;padding:12px;margin-top:12px}
+.mycar h3{font-size:22px;color:#7fd6ff;margin-bottom:8px}
+.upg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:700px){.upg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.upg button{background:#2b2742;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.upg button span{font:16px "Secular One";color:#7dff7a;direction:ltr}
+.note{opacity:.65;font-size:13px}
+#dealer{background:rgba(5,4,10,.6);backdrop-filter:blur(4px)}
+#dealMoney{font:28px "Secular One";color:#7dff7a;direction:ltr}
+#help table{width:100%;border-collapse:collapse;font-size:15px}
+#help td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+#help td:first-child{white-space:nowrap;font-weight:700;color:var(--gold);width:1%}
+#help h3{font-size:22px;margin:18px 0 6px;color:#7fd6ff}
+#help ul{margin:4px 0;padding-inline-start:20px}
+#death{position:fixed;inset:0;z-index:9;display:grid;place-content:center;text-align:center;background:radial-gradient(circle,rgba(80,0,10,.35),rgba(0,0,0,.75));pointer-events:none;animation:fadeIn .6s}
+#death h1{font-size:clamp(60px,11vw,130px);color:var(--red);text-shadow:0 6px 0 #3a0008}
+#death p{font-size:20px}
+@keyframes fadeIn{from{opacity:0}}
+#confirm{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.6)}
+#confirm>div{background:#1a1630;border-radius:18px;padding:24px;max-width:360px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="העיר נווה־זהב"></canvas>
+<div id="loading">טוען את נווה־זהב…</div>
+
+<div id="hud" hidden>
+  <div id="tr">
+    <div id="money">$0</div>
+    <div id="stars" aria-label="רמת מבוקשות"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div>
+    <div id="wbox"><b id="wName">אקדח</b><span id="wAmmo">12 / 48</span><span class="gr">רימונים <b id="gren">3</b></span></div>
+    <div id="wbar" aria-label="החלפת נשק"></div>
+  </div>
+  <div id="steps" hidden></div>
+  <div id="speedo" hidden><b id="spd">0</b><small>קמ״ש</small><div class="bar" title="ניטרו"><i id="nitroI"></i></div><div class="bar hp" title="מצב הרכב"><i id="carHp"></i></div></div>
+  <div id="obj" hidden></div>
+  <div id="radio" hidden><img alt=""><div><b></b><span></span></div></div>
+  <div id="station"></div>
+  <div id="boss" hidden><b id="bossN"></b><div class="bar"><i id="bossI"></i></div><div class="bar thin"><i id="bossA"></i></div></div>
+  <div id="bl">
+    <canvas id="mini"></canvas>
+    <div class="bar" id="hp"><i id="hpI"></i></div>
+    <div class="bar" id="ar"><i id="arI"></i></div>
+  </div>
+  <div id="abil">
+    <div class="chip" data-ab="S" hidden><img alt="" data-p="S"><kbd>Z</kbd><i></i></div>
+    <div class="chip" data-ab="menman" hidden><img alt="" data-p="menman"><kbd>X</kbd><i></i></div>
+    <div class="chip" data-ab="juju" hidden><img alt="" data-p="juju"><kbd>C</kbd><i></i></div>
+    <div class="chip" id="rage" data-ab="rage"><b>טירוף</b> <kbd>V</kbd><div class="bar"><i id="rageI"></i></div></div>
+  </div>
+  <div id="prompt" hidden></div>
+  <div id="prog" hidden><i id="progI"></i></div>
+  <div id="toast" hidden></div>
+  <div id="banner" hidden><h2 id="bT"></h2><p id="bS"></p></div>
+  <div id="letter" hidden><div></div><div></div></div>
+  <div id="dlg" hidden><img id="dImg" alt=""><div><b id="dName"></b><p id="dText"></p><small id="dHint">רווח / קליק כדי להמשיך</small></div></div>
+  <button id="pauseBtn" aria-label="תפריט">☰</button>
+</div>
+
+<div id="touch" hidden>
+  <div id="tzone"></div>
+  <div id="stL" class="stick" hidden><i></i></div>
+  <div id="stR" class="stick" hidden><i></i></div>
+  <div id="tbtns">
+    <button data-key="KeyQ">נשק</button><button data-key="KeyR">טעינה</button><button data-key="KeyF" class="big">רכב</button>
+    <button data-key="KeyG">רימון</button><button data-key="Space">בלם</button><button data-key="KeyE" class="big">פעולה</button>
+    <button data-key="ShiftLeft">ניטרו</button><button data-key="KeyH">צופר</button><button data-key="KeyT">הרכב שלי</button>
+  </div>
+  <div id="tabil">
+    <button data-key="KeyZ" data-ab="S" hidden aria-label="S — מכ״ם"><img alt="" data-p="S"></button>
+    <button data-key="KeyX" data-ab="menman" hidden aria-label="מנמן — קשרים"><img alt="" data-p="menman"></button>
+    <button data-key="KeyC" data-ab="juju" hidden aria-label="ג׳וג׳ו — טלפון"><img alt="" data-p="juju"></button>
+    <button data-key="KeyV" data-ab="rage" aria-label="טירוף" style="font:15px 'Secular One';color:#ff3b55">טירוף</button>
+  </div>
+</div>
+
+<section id="title" class="screen">
+  <div class="wrap">
+    <div>
+      <h1 class="logo">לוקו</h1>
+      <div class="tag">הכנופיה של נווה־זהב</div>
+      <p class="lede">ארבעה חברים, עיר אחת, ותוכנית שהולכת ומשתבשת. גנבו רכבים, שדדו את חנות היהלומים, את משאית הכספים ואת הבנק — ותגלו מי באמת בצד שלכם.</p>
+      <div class="btns">
+        <button class="btn" id="tNew">משחק חדש</button>
+        <button class="btn alt" id="tCont" hidden>המשך<small></small></button>
+        <button class="btn alt" id="tHelp">איך משחקים</button>
+        <a class="btn alt" id="tOff" href="loko-offline.html" download="loko-offline.html">לשחק בלי אינטרנט<small>הורדת קובץ אחד — אפשר לשלוח לחברים</small></a>
+      </div>
+      <p class="keys">WASD לתזוזה · עכבר לכיוון ולירי · F רכב · Shift ניטרו · T הרכב שלך · שש שליחויות עם נקודות שמירה</p>
+    </div>
+    <div id="cards"></div>
+  </div>
+</section>
+
+<section id="pause" class="screen" hidden>
+  <div class="panel">
+    <h2>הפסקה</h2>
+    <div class="row">
+      <button id="pResume">המשך לשחק</button>
+      <button id="pCp">חזרה לנקודת השמירה</button>
+      <button id="pAbort">ביטול השליחות</button>
+      <button id="pHelp">שליטה</button>
+      <button id="sndMus"></button>
+      <button id="sndFx"></button>
+    </div>
+    <div id="stats"></div>
+    <div class="cols">
+      <div><h3 style="margin-bottom:8px">מפת העיר</h3><canvas id="bigmap"></canvas></div>
+      <div><h3 style="margin-bottom:8px">לשחק שוב בשליחות</h3><div id="replay"></div>
+        <div class="row"><button id="pNew">משחק חדש</button></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="shop" class="screen" hidden>
+  <div class="panel">
+    <div class="shophead"><div><h2>הנשקייה של ג׳וג׳ו</h2><p>״לחברים — מחיר של חברים. לאחרים — אין פה כלום.״</p></div><div id="shopMoney"></div></div>
+    <div id="shopList"></div>
+    <div class="row"><button id="shopClose">יציאה מהחנות</button></div>
+  </div>
+</section>
+
+<section id="dealer" class="screen" hidden>
+  <div class="panel">
+    <div class="shophead"><div><h2>הסוכנות של ברק</h2><p>״אצלי כל רכב עובר טסט. בערך.״ — קונים רכב אישי, משדרגים אותו, והוא תמיד מחכה לכם.</p></div><div id="dealMoney"></div></div>
+    <div id="dealList"></div>
+    <div class="row"><button id="dealClose">יציאה מהסוכנות</button></div>
+  </div>
+</section>
+
+<section id="help" class="screen" hidden>
+  <div class="panel">
+    <h2>איך משחקים</h2>
+    <div class="cols">
+      <div>
+        <h3>מקלדת ועכבר</h3>
+        <table>
+          <tr><td>W A S D</td><td>תזוזה / נהיגה</td></tr>
+          <tr><td>עכבר</td><td>כיוון, קליק שמאלי לירי (גם מתוך רכב)</td></tr>
+          <tr><td>Shift</td><td>ריצה</td></tr>
+          <tr><td>F / Enter</td><td>כניסה, יציאה או חטיפת רכב</td></tr>
+          <tr><td>רווח</td><td>בלם יד (החלקות!)</td></tr>
+          <tr><td>R</td><td>טעינה מחדש</td></tr>
+          <tr><td>1–8 / Q / גלגלת</td><td>החלפת נשק (או לחיצה על הנשק בפינה)</td></tr>
+          <tr><td>Shift ברכב</td><td>ניטרו</td></tr>
+          <tr><td>H</td><td>צופר — מפנה את הולכי הרגל</td></tr>
+          <tr><td>T</td><td>המכונאי מביא את הרכב האישי שלך</td></tr>
+          <tr><td>G</td><td>זריקת רימון לכיוון העכבר</td></tr>
+          <tr><td>E (החזק)</td><td>פעולה — לנפץ ויטרינות, לפרוץ כספומט</td></tr>
+          <tr><td>V</td><td>הטירוף של לוקו (כשהמד מלא)</td></tr>
+          <tr><td>Z · X · C</td><td>היכולות של S, מנמן וג׳וג׳ו</td></tr>
+          <tr><td>Esc / P</td><td>הפסקה ומפה</td></tr>
+          <tr><td>M</td><td>מוזיקה</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>מסך מגע</h3>
+        <ul>
+          <li>חצי שמאל של המסך — ג׳ויסטיק תזוזה. דחיפה עד הסוף — ריצה.</li>
+          <li>חצי ימין — ג׳ויסטיק כיוון. דחיפה חזקה יורה, עם כיוון אוטומטי לאויב הקרוב.</li>
+          <li>ברכב: מכוונים את הג׳ויסטיק לכיוון הנסיעה.</li>
+        </ul>
+        <h3>הכנופיה</h3>
+        <ul>
+          <li><b>לוקו — טירוף:</b> כל חיסול ממלא את המד. בטירוף הזמן מאט, הנזק כפול וכל חיסול מרפא.</li>
+          <li><b>S — מכ״ם:</b> מסמן את כל האויבים לעשר שניות.</li>
+          <li><b>מנמן — קשרים:</b> מוריד שני כוכבי משטרה.</li>
+          <li><b>ג׳וג׳ו — טלפון למשטרה:</b> מנקה את כל הכוכבים. בתנאי שהחבר שלו עונה…</li>
+        </ul>
+        <h3>טיפים</h3>
+        <ul>
+          <li>מתים? חוזרים לנקודת השמירה האחרונה של השליחות, עם תחמושת מלאה.</li>
+          <li>כדי לאבד את המשטרה — צאו משדה הראייה שלהם. הכוכבים מהבהבים כשהם מחפשים.</li>
+          <li>בכל זמן: שדדו חנויות ותחנות דלק (כוונו על הקופאי — $ ירוק), פרצו כספומטים (ריבוע תכלת במפה), או כוונו על עובר אורח כדי שיזרוק את הארנק.</li>
+          <li>עדי ראייה מתקשרים למשטרה — אם תספיקו לברוח לפני שהשיחה נגמרת, לא יהיו כוכבים.</li>
+          <li>נשקים: שתי נשקיות (⌖ כחול) — מגנום, עוזי, שוטגן, רובה, צלפים, מקלע כבד ומטול טילים.</li>
+          <li>רכב אישי: הסוכנות של ברק (סמל ר במפה) במזרח העיר. שדרגו מנוע, שריון וניטרו. נהרס? הביטוח מחזיר אותו למוסך.</li>
+          <li>במפה בתפריט — לחיצה קובעת יעד עם קו ניווט סגול.</li>
+          <li>בשליחות: הקו הצהוב על הכביש מוביל ליעד, ורשימת השלבים משמאל מראה מה עכשיו. נתקעתם? S ישלח טיפ.</li>
+          <li>בשכונת הנחשים (ירוק במפה) לא אוהבים זרים. חביות אדומות ומשאבות דלק מתפוצצות.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="row"><button id="helpClose">סגירה</button></div>
+  </div>
+</section>
+
+<div id="death" hidden><h1 id="deathT">נפלת</h1><p id="deathS"></p></div>
+<div id="confirm" hidden><div><h3 style="font-size:24px;margin-bottom:8px">להתחיל מחדש?</h3><p>ההתקדמות השמורה תימחק.</p><div class="row" style="justify-content:center"><button id="cYes" style="background:#ff3b55">כן, מההתחלה</button><button id="cNo">לא</button></div></div></div>
+
+<script src="js/core.js"></script>
+<script src="js/world.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/story.js"></script>
+<script src="js/game.js"></script>
+<script>
+{ for (const img of document.querySelectorAll('img[data-p]')) img.src = portrait(img.dataset.p); }
+if (/claude|anthropic/.test(location.hostname) || location.protocol === 'blob:') { const o = document.getElementById('tOff'); if (o) o.style.display = 'none'; }
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
