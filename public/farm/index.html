@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>משק המושבה גדרה</title>
-<meta name="claude:search" content="משק המושבה גדרה: משחק חווה תלת־ממדי בעברית. אבי, דניאל ואגם משקמים משק ישן במושבה גדרה: קוצרים, מגדלים ומוכרים בשוק, משדרגים את הבית הראשי ואת כל השדות והמבנים עד רמה 20, ואז עוברים לשלב 2 עם משק חדש על הגבעה. סקינים, חיות שעוזרות, הישגים, ושמירה בכל יציאה.">
+<meta name="claude:search" content="משק המושבה גדרה: משחק חווה תלת־ממדי בעברית. האחיות אגם ודניאל ובן הדוד העצלן אבי משקמים משק ישן במושבה גדרה: קוצרים, מגדלים ומוכרים בשוק, משדרגים את הבית הראשי ואת כל השדות והמבנים עד רמה 20, ואז עוברים לשלב 2 עם משק חדש על הגבעה. סקינים, חיות שעוזרות, הישגים, ושמירה בכל יציאה.">
 <meta name="theme-color" content="#7cc04a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -121,7 +121,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #boost.on{display:grid}
 #boost svg{width:36px;height:36px}
 #boost.go{animation:bump .5s infinite}
-@media (max-width:640px){#ev{top:auto;bottom:calc(86px + var(--sb))}#ev .d{display:none}#boost{bottom:calc(86px + var(--sb));left:calc(12px + var(--sl));width:60px;height:60px}}
+@media (max-width:640px){#ev{top:auto;bottom:calc(118px + var(--sb))}#ev .d{display:none}#boost{bottom:calc(118px + var(--sb));left:calc(12px + var(--sl));width:60px;height:60px}}
 .tasks .buy{min-width:72px;font-size:15px;padding:6px 8px}
 #menu h2{margin:16px 0 0;font-size:22px}
 claude-share{display:block;margin-top:10px}
@@ -173,6 +173,15 @@ claude-share{display:block;margin-top:10px}
 #story{z-index:10}
 .fl.say{white-space:normal;width:min(280px,72vw);text-align:center;font-size:17px;direction:rtl;background:rgba(40,24,10,.8);border-radius:14px;padding:6px 10px;color:#fff;line-height:1.35}
 .fl.say b{color:var(--gold)}
+.fl.say.mad{background:rgba(150,30,20,.86)}.fl.say.mad b{color:#ffd9a0}
+#swap{right:calc(18px + var(--sr,0px));bottom:calc(20px + var(--sb));width:72px;display:none;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0}
+#swap.on{display:flex}
+#swap img{width:64px;height:64px;border-radius:50%;background:#fff8e6;border:4px solid #3b2412;box-shadow:0 5px 0 rgba(59,36,18,.4)}
+#swap span{font-weight:900;font-size:14px;color:#fff;background:#3b2412;border-radius:10px;padding:1px 8px;margin-top:-12px;position:relative}
+#swap::before{content:'⇄';position:absolute;top:-6px;left:-4px;background:var(--gold);border:3px solid #3b2412;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-weight:900;font-size:15px;color:#3b2412;z-index:1}
+#goal .pt{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:13px;font-weight:700;color:#6b3fb0}
+#goal .pt img{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #6b3fb0}
+@media (max-width:640px){#swap{bottom:calc(112px + var(--sb));right:12px;width:62px}#swap img{width:56px;height:56px}}
 .chap{background:#fff;border:3px solid #e2cfa6;border-radius:18px;padding:10px 12px;margin-bottom:12px}
 .chap.cur{border-color:var(--gold);box-shadow:0 3px 0 #e7c35a}
 .chap.lk{opacity:.6}
@@ -207,7 +216,8 @@ claude-share{display:block;margin-top:10px}
 <div id="order" class="ui" aria-live="polite"><div class="oh"><img id="ordI" alt=""><b>הזמנת משאית</b><span id="ordT"></span></div><div class="rows" id="ordL"></div></div>
 <div id="ev" class="ui"><img alt=""><span class="n"></span><span class="d"></span><b></b></div>
 <button id="boost" class="ui" aria-label="ריצה מהירה (רווח)"><svg viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L9.5 22 19 9.5h-6z" fill="#fff" stroke="#3b2412" stroke-width="2" stroke-linejoin="round"/></svg></button>
-<div id="goal" class="ui"><img alt=""><div><div class="t"></div><div class="bar"><i></i></div></div></div>
+<div id="goal" class="ui"><img alt=""><div><div class="t"></div><div class="bar"><i></i></div><div class="pt"><img alt=""><span></span></div></div></div>
+<button id="swap" class="ui" aria-label="החלפה בין אגם לדניאל"><img alt=""><span></span></button>
 <div id="hint" class="ui out"><div class="hand"></div>גררו על המסך כדי ללכת</div>
 <div id="toast" class="ui out"></div>
 
@@ -257,7 +267,7 @@ claude-share{display:block;margin-top:10px}
   <div class="lb">
     <div class="lbh">
       <img class="logo" id="logo" alt="">
-      <div><h1>משק המושבה גדרה</h1><p id="welcome">אבי, דניאל ואגם מחזירים את המשק לתפארתו.</p></div>
+      <div><h1>משק המושבה גדרה</h1><p id="welcome">האחיות אגם ודניאל מחזירות את המשק לתפארתו. ואבי? הוא במשרד.</p></div>
       <div class="pill" id="lbM"><img id="lbMI" alt=""><span></span></div>
     </div>
     <div id="away" class="news" style="display:none"></div>
@@ -271,7 +281,7 @@ claude-share{display:block;margin-top:10px}
     </div>
     <div class="lbb" id="lbb">
       <section data-p="stages"><div id="stages"></div></section>
-      <section data-p="skins" hidden><h2 style="margin-top:0">מי משחק?</h2><p class="sub">לכל אחד מהשלושה יש כוח משלו. השניים האחרים מחכים ליד הבית הראשי.</p><div class="grid" id="chars"></div><h2>בגדים</h2><p class="sub">הבגדים מתאימים לכל דמות. חלקם פרסים על שדרוג הבית.</p><div class="grid" id="skins"></div></section>
+      <section data-p="skins" hidden><h2 style="margin-top:0">מי משחקת?</h2><p class="sub">אגם ודניאל הן אחיות. לכל אחת כוח ומשימות משלה, ומי שלא משחקת עובדת לבד. אפשר להחליף ביניהן גם בכפתור בפינת המסך. אבי, בן הדוד, נח במשרד.</p><div class="grid" id="chars"></div><h2>בגדים</h2><p class="sub">הבגדים מתאימים לכל דמות. חלקם פרסים על שדרוג הבית.</p><div class="grid" id="skins"></div></section>
       <section data-p="pets" hidden><p class="sub">כל חיה עוזרת בדרך אחרת ומלווה אתכם במשק.</p><div class="plist" id="pets"></div></section>
       <section data-p="ach" hidden><ul class="tasks" id="ach"></ul></section>
       <section data-p="more" hidden>
@@ -544,6 +554,15 @@ function ic(c, type, x, y, s, col) {
       rr(-8, 14, 16, 30, 3); F('#7c4b2a'); rr(-30, 4, 16, 14, 2); F('#9fd8ff'); rr(14, 4, 16, 14, 2); F('#9fd8ff');
       rr(16, -42, 10, 22, 2); F('#a0522d');
       break;
+    case 'shout': // a megaphone
+      poly([[-38, -12], [-14, -12], [30, -38], [30, 38], [-14, 12], [-38, 12]]); F('#e8473b');
+      rr(-30, 10, 14, 26, 4); F('#3b2412');
+      c.lineWidth = 6; for (const r of [14, 26]) { c.beginPath(); c.arc(34, 0, r, -.7, .7); c.stroke(); } c.lineWidth = 6;
+      break;
+    case 'office': // an armchair
+      rr(-34, -40, 68, 50, 14); F('#c0392b'); rr(-44, -6, 20, 40, 8); F('#a03024'); rr(24, -6, 20, 40, 8); F('#a03024');
+      rr(-28, 4, 56, 22, 8); F('#d9473b'); c.beginPath(); c.moveTo(-30, 30); c.lineTo(-30, 44); c.moveTo(30, 30); c.lineTo(30, 44); c.stroke();
+      break;
     case 'lock':
       c.beginPath(); c.arc(0, -14, 20, Math.PI, 0); c.lineWidth = 12; c.stroke(); c.lineWidth = 6;
       rr(-32, -14, 64, 54, 10); F('#ffc21a'); el(0, 8, 7, 7); c.fillStyle = '#3b2412'; c.fill(); c.fillRect(-3, 8, 6, 16);
@@ -765,6 +784,10 @@ function makeChar(o) {
   if (o.hat === 'ninja') hat.push(part(G.cyl(.195, .195, .07, 12), 0xd9473b, [0, 1.42, 0]), part(G.box(.1, .04, .03), 0xd9473b, [.04, 1.42, -.21], [0, 0, .4]), part(G.box(.3, .12, .07), 0x2a2d35, [0, 1.27, .15]));
   if (o.hat === 'gold') hat.push(part(G.cyl(.17, .17, .16, 8), 0xffd23f, [0, 1.6, 0]), ...[0, 1, 2, 3, 4].map(i => part(G.cone(.05, .14, 4), 0xffd23f, [Math.sin(i * 1.256) * .15, 1.74, Math.cos(i * 1.256) * .15])), part(G.sph(.04, 6, 4), 0xe8473b, [0, 1.62, .17]), part(G.sph(.035, 6, 4), 0x3a8fd8, [.12, 1.62, .12]), part(G.sph(.035, 6, 4), 0x4fb54a, [-.12, 1.62, .12]));
   if (o.cape) hat.push(part(G.box(.42, .6, .04), o.cape, [0, .86, -.23], [.12, 0, 0]));
+  if (o.tail === 'pony') hat.push(part(G.sph(.1, 7, 5), o.hair, [0, 1.44, -.2]), part(G.cyl(.075, .03, .45, 7), o.hair, [0, 1.2, -.27], [.3, 0, 0]));
+  if (o.tail === 'braids') for (const x of [-.17, .17]) hat.push(part(G.cyl(.055, .035, .42, 6), o.hair, [x, 1.13, -.06]), part(G.sph(.045, 5, 4), 0xf4d03f, [x, .91, -.06]));
+  if (o.tie) hat.push(part(G.box(.08, .34, .03), o.tie, [0, .92, .21]), part(G.box(.11, .07, .04), o.tie, [0, 1.09, .2]));
+  if (o.shades) hat.push(part(G.box(.32, .07, .03), 0x111111, [0, 1.36, .17]));
   const body = new THREE.Mesh(merge([
     part(G.cyl(.19, .24, .55, 9), o.shirt, [0, .85, 0]),
     part(G.box(.36, .1, .3), o.pants, [0, .6, 0]),
@@ -927,7 +950,7 @@ const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (
 // ---------------------------------------------------------------- save state
 const KEY = 'golden-farm-save-v1';
 let resetting = false;
-const DEF = () => ({ v: 1, money: 0, lvl: 1, L: null, up: { cap: 0, speed: 0, reach: 0, grow: 0, price: 0, crew: 0, shelf: 0 }, un: [], paid: {}, hints: [], hintDone: [], stats: { sold: 0, earned: 0, harvested: 0, stocked: 0, collected: 0, customers: 0, upgrades: 0, vips: 0, golds: 0, orders: 0, bestCombo: 0, fups: 0, treasure: 0, byItem: {} }, rate: 0, t: Date.now(), p: [0, 2], carry: [], counter: [], cash: 0, shelf: {}, scash: {}, st: {}, mute: false, signs: 0, day: '', streak: 0, truck: null, truckCd: 25, ach: [], seen: {}, flv: {}, fpaid: {}, skin: 'classic', skins: ['classic'], pets: [], stageClaim: [], ch: 1, char: 'avi' });
+const DEF = () => ({ v: 1, ps: {}, pt: {}, money: 0, lvl: 1, L: null, up: { cap: 0, speed: 0, reach: 0, grow: 0, price: 0, crew: 0, shelf: 0 }, un: [], paid: {}, hints: [], hintDone: [], stats: { sold: 0, earned: 0, harvested: 0, stocked: 0, collected: 0, customers: 0, upgrades: 0, vips: 0, golds: 0, orders: 0, bestCombo: 0, fups: 0, treasure: 0, byItem: {} }, rate: 0, t: Date.now(), p: [0, 2], carry: [], counter: [], cash: 0, shelf: {}, scash: {}, st: {}, mute: false, signs: 0, day: '', streak: 0, truck: null, truckCd: 25, ach: [], seen: {}, flv: {}, fpaid: {}, skin: 'classic', skins: ['classic'], pets: [], stageClaim: [], ch: 1, char: 'daniel' });
 let S = DEF();
 function loadSave(d) {
   if (d && d.v === 1) {
@@ -999,7 +1022,7 @@ function lateCloud(d) { // the account answered after the game had started
   if (d === null) return;
   if (d && (d.t || 0) > bootT + 2000) {
     cloud.hold = true; // nothing is written until the player chooses
-    $('cloudqT').textContent = `בחשבון שלכם שמור משק ברמה ${d.lvl || 1} עם ${fmt(d.money || 0)} מטבעות, חדשה יותר ממה שנטען כאן.`;
+    $('cloudqT').textContent = `בחשבון שלכם שמור משק ברמה ${d.lvl || 1} עם ${fmt(d.money || 0)} מטבעות, חדש יותר ממה שנטען כאן.`;
     $('cloudq').classList.add('on');
   }
   cloud.ready = true;
@@ -1011,7 +1034,7 @@ $('cloudNo').onclick = () => { $('cloudq').classList.remove('on'); cloud.hold = 
 const UP = {
   cap: () => 10 + S.up.cap * 5 + (S.char === 'daniel' ? 5 : 0),
   speed: () => 5.2 + S.up.speed * .45,
-  reach: () => (1.15 + S.up.reach * .22) * (S.char === 'avi' ? 1.2 : 1),
+  reach: () => (1.15 + S.up.reach * .22) * (S.char === 'daniel' ? 1.2 : 1),
   grow: () => Math.pow(.86, S.up.grow),
   price: () => (1 + S.up.price * .1 + S.signs * .15) * (1 + (S.lvl - 1) * .02) * (1 + .03 * (flv('house') - 1)) * (S.char === 'agam' ? 1.1 : 1),
   wcap: () => 6 + S.up.crew * 2,
@@ -1386,7 +1409,7 @@ function endless(k) {
     if (k % 3 === 0) return { id, n: f.crop === 'wheat' ? 'שדה חיטה חדש' : 'שדה גזר חדש', cost, x: cx, z: cz, icon: f.crop, field: f.id };
     if (k % 3 === 1) return { id, n: 'פועל לשדה החדש', cost, x: cx, z: f.z0 - 1.8, icon: 'crew', worker: ['harvest', f.id] };
   }
-  if (k % 2 === 0 && workers.filter(w => w.kind === 'carry').length < 6) return { id, n: 'שליח נוסף', cost, x: ENDLESS_PAD[0], z: ENDLESS_PAD[1], icon: 'crew', worker: ['carry'] };
+  if (k % 2 === 0 && hired().filter(w => w.kind === 'carry').length < 6) return { id, n: 'שליח נוסף', cost, x: ENDLESS_PAD[0], z: ENDLESS_PAD[1], icon: 'crew', worker: ['carry'] };
   return { id, n: 'שלט פרסום: מחירים +15%', cost, x: -16, z: 7.4, icon: 'tag', sign: true };
 }
 // after the story the farm grows by upgrading what is there: second workers, couriers and signs, never new fields
@@ -1474,7 +1497,7 @@ function destFor(type, exclude) {
 }
 function walkTo(w, x, z, dt) {
   const p = w.c.g.position, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
-  const sp = UP.wspeed();
+  const sp = UP.wspeed() * (w.spd || 1);
   if (d > .12) { const m = Math.min(d, sp * dt); p.x += dx / d * m; p.z += dz / d * m; w.h = Math.atan2(dx, dz); }
   w.c.g.rotation.y = lerpAngle(w.c.g.rotation.y, w.h, damp(12, dt));
   animChar(w.c, d > .12 ? sp : 0, dt, w.kind === 'carry' && w.box.items.length > 0);
@@ -1483,8 +1506,12 @@ function walkTo(w, x, z, dt) {
 function updateWorkers(dt) {
   for (const w of workers) {
     w.cd -= dt; w.retarget -= dt;
+    if (w.until != null && (w.until -= dt) <= 0 && !w.box.items.length) { w.done = true; continue; }
+    if (w.choose && w.st === 'load' && !w.box.items.length && (w.jobT -= dt) <= 0) { w.jobT = 4; w.choose(w); }
     const cap = UP.wcap(), b = w.box, p = w.c.g.position;
     if (w.st === 'load') {
+      if (w.until != null && w.until <= 0) { w.st = 'drop'; continue; }
+      if (w.kind === 'harvest' && !w.f) { animChar(w.c, 0, dt); continue; }
       if (w.kind === 'harvest') {
         const f = w.f;
         if (b.items.length >= cap) { w.st = 'drop'; w.tgt = null; continue; }
@@ -1523,12 +1550,16 @@ function updateWorkers(dt) {
       }
     }
   }
+  for (let i = workers.length - 1; i >= 0; i--) if (workers[i].done) { const w = workers[i]; w.done = false; w.until = null; workers.splice(i, 1); w.onDone && w.onDone(); }
 }
+const hired = () => workers.filter(w => !w.fam);
 function lerpAngle(a, b, t) { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; }
 function afterDrop(pd, byPlayer) {
   pd.redraw();
   if (pd.station) pd.station.recv++;
-  if (pd.kind === 'stand' && byPlayer) S.stats.stocked++;
+  if (pd.kind === 'stand' && byPlayer) { S.stats.stocked++; pstat('stock'); }
+  if (byPlayer && pd.kind === 'in') pstat('feed');
+  if (byPlayer && pd.kind === 'truck') pstat('truck');
 }
 
 // ---------------------------------------------------------------- market: one stand per product
@@ -1612,7 +1643,7 @@ function leave(cu, happy) {
 function updateCustomers(dt) {
   const act = activeStands();
   spawnT -= dt;
-  const interval = clamp(5 - act.length * .4 - workers.length * .1, 1.1, 5.5) / (ev === 'rush' ? 2.6 : 1) / (hasPet('parrot') ? 1.3 : 1);
+  const interval = clamp(5 - act.length * .4 - hired().length * .1, 1.1, 5.5) / (ev === 'rush' ? 2.6 : 1) / (hasPet('parrot') ? 1.3 : 1);
   const open = S.stats.stocked > 0 || S.lvl > 1;
   if (spawnT <= 0) { spawnT = interval * rnd(.8, 1.2); if (open && customers.filter(c => c.st !== 'leave').length < act.length * QMAX) spawnCustomer(); }
   const fast = S.un.includes('register2');
@@ -1657,7 +1688,7 @@ function pay(cu) {
   const now = performance.now() / 1000; combo = now - lastPayT < 4 ? combo + 1 : 1; lastPayT = now;
   const mult = (cu.vip ? 2.5 : 1) * (ev === 'fair' ? 2 : 1) * (1 + Math.min(combo - 1, 10) * .05);
   const total = Math.max(1, Math.round(ITEMS[cu.want].price * cu.n * UP.price() * mult));
-  const st = S.stats; st.sold += cu.n; st.customers++; st.byItem[cu.want] = (st.byItem[cu.want] || 0) + cu.n; if (cu.vip) st.vips++;
+  const st = S.stats; st.sold += cu.n; st.customers++; pstat('serve'); st.byItem[cu.want] = (st.byItem[cu.want] || 0) + cu.n; if (cu.vip) st.vips++;
   if (combo > st.bestCombo) st.bestCombo = combo;
   incomeWin += total; SFX.sold();
   const p = cu.c.g.position;
@@ -1683,7 +1714,7 @@ let moneyDirty = true, incomeWin = 0, rateT = 0;
 function goldBonus(x, z) {
   const next = unlockList(S.un.length);
   const v = Math.max(25, Math.round((next?.cost || 100) * .06));
-  addMoney(v, true); S.stats.golds++; SFX.gold(); floatText(`בונוס זהב +${fmt(v)}`, new V3(x, 2, z), '#ffd23f');
+  addMoney(v, true); S.stats.golds++; pstat('gold'); SFX.gold(); floatText(`בונוס זהב +${fmt(v)}`, new V3(x, 2, z), '#ffd23f');
   burst(x, 1, z, [0xffd23f, 0xffffff, 0xffc21a], 26, 3, 1, 6, 5);
 }
 const star = mesh([part(G.cone(.25, .5, 5), 0xffd23f, [0, 0, 0], [Math.PI, 0, 0]), part(G.sph(.22, 8, 6), 0xfff3a0, [0, .35, 0])], false, false);
@@ -1855,10 +1886,11 @@ function useBoost() {
   const p = player.g.position; floatText('ריצה!', new V3(p.x, 2.6, p.z), '#ffd23f');
 }
 $('boost').onclick = useBoost;
+addEventListener('keydown', e => { if (e.code === 'KeyQ' && started && !lobbyOn && !e.repeat) switchSister(); });
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); useBoost(); } });
 function updateBoost(dt) {
   const show = S.lvl >= 2 && started && !lobbyOn;
-  $('boost').classList.toggle('on', show);
+  $('boost').classList.toggle('on', show); $('swap').classList.toggle('on', started && !lobbyOn);
   if (show && !S.seen.boost) { S.seen.boost = 1; setTimeout(() => toast('חדש: ריצה מהירה', 'הכפתור הצהוב או מקש רווח'), 2600); }
   boostT = Math.max(0, boostT - dt); boostCd = Math.max(0, boostCd - dt * (boostT <= 0 && hasPet('horse') ? 2 : 1));
   $('boost').style.setProperty('--p', boostT > 0 ? boostT / BOOST : 1 - boostCd / (BOOST + BOOST_CD));
@@ -1914,7 +1946,8 @@ const ACH = [
   ['vip10', 'שרתו 10 לקוחות VIP', 'star', () => S.stats.vips, 10],
   ['cheese40', `מכרו 40 ${ITEMS.cheese.n}`, 'cheese', () => S.stats.byItem.cheese || 0, 40],
   ['serve500', 'שרתו 500 לקוחות', 'crew', () => S.stats.customers, 500],
-  ['crew6', 'גייסו 6 פועלים', 'crew', () => workers.length, 6],
+  ['crew6', 'גייסו 6 פועלים', 'crew', () => hired().length, 6],
+  ['shout25', 'הקימו את אבי לעבודה 25 פעמים', 'shout', () => S.stats.shouts || 0, 25],
   ['juice40', `מכרו 40 ${ITEMS.juice.n}`, 'juice', () => S.stats.byItem.juice || 0, 40],
   ['order20', 'השלימו 20 הזמנות משאית', 'truck', () => S.stats.orders, 20],
   ['up30', 'קנו 30 שדרוגים', 'sickle', () => S.stats.upgrades, 30],
@@ -2117,7 +2150,7 @@ function earnTarget() { // the most useful place to go to make money right now
   const rich = activeStands().filter(s => s.cash.items.length).sort((a, b) => b.cash.items.length - a.cash.items.length)[0];
   if (rich) return padPos(rich.cashPad);
   const empty = activeStands().filter(s => !s.box.items.length && s.queue.length).map(s => sourceOf(s.type)).find(Boolean);
-  return empty || (workers.length ? null : fieldPos(F('wheat1')));
+  return empty || (hired().length ? null : fieldPos(F('wheat1')));
 }
 function taskTarget(t) {
   switch (t.k) {
@@ -2176,7 +2209,7 @@ const UPG = [
   { id: 'grow', icon: 'sprout', n: 'דשן ותנורים', d: () => `צמיחה וייצור מהירים ב־14%`, base: 90, m: 1.8, max: 12 },
   { id: 'shelf', icon: 'register', n: 'מדפים גדולים', d: () => `כל דוכן מחזיק ${UP.shelf()} → ${UP.shelf() + 6}`, base: 70, m: 1.7, max: 10 },
   { id: 'price', icon: 'tag', n: 'דוכנים מעוצבים', d: () => `מחירי מכירה +10%`, base: 140, m: 1.85, max: 99 },
-  { id: 'crew', icon: 'crew', n: 'אימון פועלים', d: () => `פועלים: נשיאה ${UP.wcap()} → ${UP.wcap() + 2}, מהירים יותר`, base: 220, m: 1.8, max: 12, need: () => workers.length > 0 },
+  { id: 'crew', icon: 'crew', n: 'אימון פועלים', d: () => `פועלים: נשיאה ${UP.wcap()} → ${UP.wcap() + 2}, מהירים יותר`, base: 220, m: 1.8, max: 12, need: () => hired().length > 0 },
 ];
 const upCost = u => Math.round(u.base * Math.pow(u.m, S.up[u.id]));
 function shopButtons() { document.querySelectorAll('#cards .buy').forEach(b => { const u = UPG.find(x => x.id === b.dataset.u); if (S.up[u.id] < u.max && !(u.need && !u.need())) b.disabled = S.money < upCost(u); }); }
@@ -2266,7 +2299,7 @@ function updatePlayer(dt) {
   if (harvestT <= 0) {
     const cap = UP.cap(); let n = 0;
     for (const f of fields) if (f.on && playerBox.items.length < cap) n += harvest(f, p.x, p.z, UP.reach() * (boostT > 0 ? 1.5 : 1), playerBox, cap, 2);
-    if (n) { harvestT = .045; S.stats.harvested += n; SFX.pick(); if (swing < .3) swing = 1; }
+    if (n) { harvestT = .045; S.stats.harvested += n; pstat('h', n); SFX.pick(); if (swing < .3) swing = 1; }
   }
   // pads
   padT -= dt;
@@ -2293,7 +2326,9 @@ function usePad(pd) {
     const cb = pd.box, s = pd.stand;
     while (cb.items.length && k < 3) { moveItem(cb.items[cb.items.length - 1], walletSink, .25); k++; }
     if (!cb.items.length && s.pend > 0) { addMoney(s.pend); s.pend = 0; k++; }
-    if (k) { S.stats.collected++; padT = .03; }
+    if (k) { S.stats.collected++; pstat('cash'); padT = .03; }
+  } else if (pd.kind === 'shout') {
+    if (padStay >= .25) shoutAvi();
   } else if (pd.kind === 'fup') {
     if (padStay >= .3) payFup(pd);
   } else if (pd.kind === 'unlock') {
@@ -2363,6 +2398,7 @@ function updatePops(dt) {
 // ---------------------------------------------------------------- farm upgrades: every field and building grows in place
 const FUP = [
   { id: 'house', n: CH === 2 ? 'הבית על הגבעה' : 'הבית הראשי', icon: 'home', x: 29.5, z: 7.1, base: 150 },
+  { id: 'office', n: CH === 2 ? 'המשרד על הגבעה' : 'המשרד של אבי', icon: 'office', x: 24.6, z: 6.6, base: 110 },
   { id: 'wheat1', n: 'שדה החיטה', icon: 'wheat', x: -2.6, z: 1.8, base: 80 },
   { id: 'coop', n: 'הלול', icon: 'egg', x: 4.6, z: -2.6, base: 120 },
   { id: 'carrot1', n: 'שדה הגזר', icon: 'carrot', x: -2.6, z: -10, base: 300 },
@@ -2380,7 +2416,7 @@ if (CH === 2) {
 const FMAX = 20;
 const flv = id => (S.flv && S.flv[id]) || 1;
 const fupCost = u => Math.round(u.base * Math.pow(1.33, flv(u.id) - 1) / 5) * 5;
-const fupTarget = u => u.id === 'house' ? home : F(u.id) || stations.find(s => s.id === u.id);
+const fupTarget = u => u.id === 'house' ? home : u.id === 'office' ? office : F(u.id) || stations.find(s => s.id === u.id);
 const stSpeed = st => 1 / Math.pow(.92, flv(st.id) - 1);
 const fupPads = new Map();
 for (const u of FUP) {
@@ -2422,6 +2458,7 @@ function setBadge(u, t, L) {
 function applyFup(u) {
   const t = fupTarget(u), L = flv(u.id); if (!t) return;
   if (t === home) buildHome();
+  else if (t === office) buildOffice();
   else if (t.plants) { t.big = 1 + .025 * (L - 1); t.dirty = true; }
   else { const cap = 20 + 2 * (L - 1); t.out.cap = cap; Object.values(t.ins).forEach(pd => { pd.cap = cap; pd.redraw(); }); t.out.redraw(); t.big = 1 + .015 * (L - 1); }
   setBadge(u, t, L);
@@ -2432,7 +2469,7 @@ function updateFarmUp(dt) {
   if ((fupT -= dt) > 0) return; fupT = .5;
   for (const u of FUP) {
     const pd = fupPads.get(u.id), t = fupTarget(u);
-    if (!pd.on && t && t.on && (S.lvl >= 3 || t === home)) { showPad(pd, started); if (started && !S.seen.fup) { S.seen.fup = 1; toast('חדש: שדרוג המשק', 'עיגולים סגולים משדרגים שדות ומבנים עד רמה 20'); } }
+    if (!pd.on && t && t.on && (S.lvl >= 3 || t === home || (t === office && S.lvl >= 2))) { showPad(pd, started); if (started && !S.seen.fup) { S.seen.fup = 1; toast('חדש: שדרוג המשק', 'עיגולים סגולים משדרגים שדות ומבנים עד רמה 20'); } }
   }
 }
 function payFup(pd) {
@@ -2446,11 +2483,11 @@ function payFup(pd) {
     S.flv[u.id] = flv(u.id) + 1; delete S.fpaid[u.id]; S.stats.fups++;
     applyFup(u);
     const t = fupTarget(u), L = flv(u.id);
-    toast(`${u.n}: רמה ${L}!`, t === home ? 'כל המחירים עלו ב־3%' : t.plants ? 'צומח מהר יותר, וחלק מהיבולים כפולים' : 'עובד מהר יותר ומחזיק יותר');
+    toast(`${u.n}: רמה ${L}!`, t === home ? 'כל המחירים עלו ב־3%' : t === office ? 'כשצועקים על אבי, הוא עובד יותר זמן' : t.plants ? 'צומח מהר יותר, וחלק מהיבולים כפולים' : 'עובד מהר יותר ומחזיק יותר');
     SFX.unlock(); buzz([20, 40, 20]); shake = .25;
     const cx = t.plants ? (t.x0 + t.x1) / 2 : t.x, cz = t.plants ? (t.z0 + t.z1) / 2 : t.z;
     burst(cx, 2, cz, [0xc99bff, 0xffd23f, 0xffffff, 0x5cc152], 50, 5, 1.2, 8, 6);
-    if (t === home) houseUp(L);
+    if (t === home) houseUp(L); else if (t === office) officeUp(L);
     save(true); chapterCheck();
   }
 }
@@ -2513,11 +2550,15 @@ function drawSkin(c, o) {
   const el = (x, y, rx, ry) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); };
   const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
   if (o.cape) { rr(26, 70, 60, 40, 10); F(hex(o.cape)); }
+  if (o.tail === 'pony') { el(84, 66, 10, 20); F(hex(o.hair)); }
+  if (o.tail === 'braids') { el(31, 74, 7, 16); F(hex(o.hair)); el(81, 74, 7, 16); F(hex(o.hair)); }
   rr(30, 78, 52, 40, 18); F(hex(o.shirt));
+  if (o.tie) { c.beginPath(); c.moveTo(56, 80); c.lineTo(50, 102); c.lineTo(56, 110); c.lineTo(62, 102); c.closePath(); F(hex(o.tie)); }
   if (o.hat === 'flower') { el(36, 58, 9, 11); F(hex(o.hair)); el(76, 58, 9, 11); F(hex(o.hair)); }
   el(56, 54, 24, 24); F(hex(o.skin));
   c.beginPath(); c.ellipse(56, 44, 25, 17, 0, Math.PI, 0); c.closePath(); F(hex(o.hair));
   c.fillStyle = '#2b1a10'; el(47, 56, 3, 4); c.fill(); el(65, 56, 3, 4); c.fill();
+  if (o.shades) { rr(36, 50, 40, 11, 5); F('#111'); }
   c.beginPath(); c.arc(56, 63, 6, .2, Math.PI - .2); c.lineWidth = 3; c.stroke(); c.lineWidth = 5;
   switch (o.hat) {
     case 'straw': case 'flower':
@@ -2710,14 +2751,16 @@ function buildHome(pop) {
   if (pop) { home.g.scale.setScalar(.01); popList.push(home.g); }
 }
 
-// ---------------------------------------------------------------- the three farmers
+// ---------------------------------------------------------------- the family: sisters Agam and Daniel work, cousin Avi rests in his office
 const CHARS = [
-  { id: 'avi', n: 'אבי', skin: 0xf2c29b, hair: 0x5a3a22, def: { shirt: 0xe04b3a, pants: 0x2f5aa0, hat: 'straw' }, perk: 'קוצר בטווח רחב ב־20%' },
-  { id: 'daniel', n: 'דניאל', skin: 0xc68863, hair: 0x1e1410, def: { shirt: 0x3f8fd8, pants: 0x34495e, hat: 'cap', capc: 0xf39c12 }, perk: 'סוחב 5 מוצרים יותר' },
-  { id: 'agam', n: 'אגם', skin: 0xf7d6b8, hair: 0xb8552c, def: { shirt: 0x2fb6a0, pants: 0x6c3483, hat: 'beanie', capc: 0xf4d03f }, perk: 'מוכר ביוקר ב־10%' },
+  { id: 'avi', n: 'אבי', skin: 0xf2c29b, hair: 0x5a3a22, def: { shirt: 0xf4f4f0, pants: 0x3a3a48, hat: 'none', tie: 0xc0392b, shades: 1 }, perk: 'בן הדוד. יושב במשרד.' },
+  { id: 'daniel', play: 1, n: 'דניאל', skin: 0xc68863, hair: 0x1e1410, tail: 'pony', def: { shirt: 0x3f8fd8, pants: 0x34495e, hat: 'cap', capc: 0xf39c12 }, perk: 'אחראית על השדות: קוצרת בטווח רחב ב־20% וסוחבת 5 יותר', job: 'שדות וחיות' },
+  { id: 'agam', play: 1, n: 'אגם', skin: 0xf7d6b8, hair: 0xb8552c, tail: 'braids', def: { shirt: 0x2fb6a0, pants: 0x6c3483, hat: 'beanie', capc: 0xf4d03f }, perk: 'אחראית על השוק: מוכרת ביוקר ב־10%', job: 'השוק והמשאית' },
 ];
-const curChar = () => CHARS.find(c => c.id === S.char) || CHARS[0];
-const charLook = (c, sk) => { const k = SKN.find(x => x.id === sk) || SKN[0]; return Object.assign({}, k.id === 'classic' ? c.def : k.o, { skin: c.skin, hair: c.hair }); };
+const AVI = CHARS[0];
+const curChar = () => CHARS.find(c => c.play && c.id === S.char) || CHARS[1];
+const otherSis = () => CHARS.find(c => c.play && c.id !== curChar().id);
+const charLook = (c, sk) => { const k = SKN.find(x => x.id === sk) || SKN[0]; return Object.assign({}, k.id === 'classic' ? c.def : k.o, { skin: c.skin, hair: c.hair, tail: c.tail }); };
 const lookCache = {};
 function lookURL(c, sk) { const key = c.id + '/' + sk; if (!lookCache[key]) { const cv = document.createElement('canvas'); cv.width = cv.height = 112; drawSkin(cv.getContext('2d'), charLook(c, sk)); lookCache[key] = cv.toDataURL(); } return lookCache[key]; }
 const charURL = c => lookURL(c, c.id === S.char ? S.skin : 'classic');
@@ -2729,70 +2772,303 @@ function nameTag(txt) {
 }
 const TIPS = CH === 2
   ? ['האדמה האדומה פה מעולה לתותים.', 'הדבורים אוהבות חמניות.', 'כל שדה ומבנה צריך להגיע לרמה 20.', 'העיזים מתות על תותים!', 'כל רמה של הבית מעלה את המחירים.', 'המשאית משלמת פי 2.5, שווה למהר.']
-  : ['כל רמה של הבית מעלה את המחירים!', 'כל שדה ומבנה צריך להגיע לרמה 20.', 'המשאית משלמת פי 2.5, שווה למהר.', `הכלב מוצא ${GOLDN}, תעקבו אחריו.`, 'בשוק של גדרה כבר מדברים עלינו!', 'סבא תמיד אמר: קודם משקים, אחר כך קוצרים.'];
-const npcs = [];
-for (const s of [-1, 1]) addCollider(home.x + s * 3.6, home.z + 4.9, .5, .5);
-function buildNpcs() {
-  npcs.forEach(n => n.c.dispose()); npcs.length = 0;
-  CHARS.filter(c => c.id !== curChar().id).forEach((ch, i) => {
-    const c = makeChar(Object.assign({}, ch.def, { skin: ch.skin, hair: ch.hair })), x = home.x + (i ? 3.6 : -3.6), z = home.z + 4.9;
-    c.g.position.set(x, 0, z); c.g.add(nameTag(ch.n));
-    npcs.push({ ch, c, x, z, t: 1 + i * 3, i });
-  });
+  : ['כל רמה של הבית מעלה את המחירים!', 'כל שדה ומבנה צריך להגיע לרמה 20.', 'המשאית משלמת פי 2.5, שווה למהר.', `הכלב מוצא ${GOLDN}, תעקבו אחריו.`, 'אני כאן, את שם. ככה עובדות אחיות.', 'סבא תמיד אמר: קודם משקים, אחר כך קוצרים.'];
+const LINES = {
+  mad: ['אבי! שוב סיגריה?!', 'אנחנו בשמש, ואתה על הכיסא?!', 'קום מהכיסא הזה!', 'התרנגולות עובדות יותר ממך!', 'עוד הפסקה? כבר שלוש שעות!', 'אני סופרת עד שלוש, אבי!', 'סבא היה מתבייש בך!', 'תכבה את זה ובוא לעבוד!'],
+  excuse: ['אני בהפסקה.', 'אני חושב על אסטרטגיה.', 'עוד חמש דקות.', 'מנהלים לא קוצרים.', 'הגב שלי…', 'אני עובד, רק מבפנים.', 'הסיגריה האחרונה. באמת.', 'מישהו צריך לשמור על הכיסא.'],
+  shout: ['אבי! לעבודה, עכשיו!', 'קום, אבי! השדה מחכה!', 'אבי!!! זה לא בית מלון!', 'אבי, אני לא אומרת שוב!'],
+  up: ['טוב, טוב, קמתי!', 'בסדר! לא צריך לצעוק.', 'אני בא… איזה עונש.', 'רק כי ביקשת יפה. בערך.', 'אוף. איפה המגל?'],
+  work: ['תצלמו, אני עובד!', 'זה כבד…', 'מתי ההפסקה?', 'אני מזיע. זה בסדר?', 'סבא היה גאה בי עכשיו.'],
+  wow: ['תראי את זה! אבי עובד!', 'שמישהו יצלם את זה!', 'לא מאמינה. הוא באמת קוצר.'],
+  back: ['זה מספיק להיום.', 'עבדתי כמו סוס. חוזר לכיסא.', 'המשמרת נגמרה!'],
+  self: ['משעמם לי. אולי אקצור משהו.', 'טוב, רק קצת. שלא תתרגלו.'],
+  swap: { daniel: ['תורי! אני לוקחת את השדות.', 'אגם, תנוחי. לא כמו אבי, רק קצת.'], agam: ['תורי! השוק שלי.', 'דניאל, לכי לשדה. אני על הדוכנים.'] },
+};
+
+// Avi's office: an open booth next to the house, so you can see him on his chair
+const office = { id: 'office', on: true, x: 22.2, z: 3.2, w: 3.8, d: 3, h: 2.8, g: null };
+addCollider(office.x, office.z, office.w, office.d);
+occupied.push([office.x - 2.6, office.x + 2.6, office.z - 2, office.z + 5]);
+B.chair = L => {
+  const gold = L >= 20, ps = [];
+  if (L < 5) ps.push(part(G.box(.62, .07, .6), 0xf4f4f4, [0, .5, 0]), part(G.box(.62, .6, .07), 0xf4f4f4, [0, .82, -.28]), ...[[-.27, -.25], [.27, -.25], [-.27, .25], [.27, .25]].map(([x, z]) => part(G.cyl(.025, .025, .5, 5), 0xdddddd, [x, .25, z])));
+  else if (L < 10) ps.push(part(G.box(.66, .08, .62), 0x9c6b3e, [0, .5, 0]), part(G.box(.66, .7, .08), 0x8a5a2b, [0, .88, -.29]), part(G.box(.08, .3, .55), 0x8a5a2b, [-.33, .66, 0]), part(G.box(.08, .3, .55), 0x8a5a2b, [.33, .66, 0]), ...[[-.28, -.25], [.28, -.25], [-.28, .25], [.28, .25]].map(([x, z]) => part(G.box(.06, .5, .06), 0x7a4a26, [x, .25, z])));
+  else {
+    const col = gold ? 0xffc21a : L >= 15 ? 0x5a2e1a : 0xc0392b, arm = gold ? 0xffd23f : L >= 15 ? 0x3b2412 : 0xa03024;
+    ps.push(part(G.box(.86, .32, .72), col, [0, .34, 0]), part(G.box(.86, .95, .2), col, [0, .92, -.3]), part(G.box(.16, .5, .72), arm, [-.45, .5, 0]), part(G.box(.16, .5, .72), arm, [.45, .5, 0]));
+    if (L >= 15) ps.push(part(G.box(.55, .15, .5), col, [0, .3, .55]));
+    if (gold) ps.push(part(G.sph(.08, 6, 5), 0xe8473b, [0, 1.42, -.3]), part(G.cone(.06, .14, 4), 0xffd23f, [-.35, 1.46, -.3]), part(G.cone(.06, .14, 4), 0xffd23f, [.35, 1.46, -.3]));
+  }
+  return mesh(ps);
+};
+B.office = L => {
+  const P = CH === 2 ? { wall: 0xe8c9a0, roof: 0xb5532f } : { wall: 0xf2e6cf, roof: 0x3a8fd8 }, gold = L >= 20;
+  const ps = [
+    part(G.box(3.8, .16, 3), 0xb98048, [0, .08, 0]),
+    part(G.box(3.8, 2.6, .18), P.wall, [0, 1.3, -1.41]),
+    part(G.box(.16, 1.1, 2.9), P.wall, [-1.82, .55, 0]), part(G.box(.16, 1.1, 2.9), P.wall, [1.82, .55, 0]),
+    part(G.box(4.2, .14, 1.5), gold ? 0xffc21a : P.roof, [0, 2.7, -.75], [-.25, 0, 0]),
+    part(G.box(1.1, .7, .06), 0x9fd8ff, [-1.05, 1.6, -1.3]),
+    // a desk at his right hand: papers nobody reads, a phone, a full ashtray and a mug
+    part(G.box(.95, .08, 1.5), 0x8a5a2b, [1.2, .74, .3]), part(G.box(.06, .62, 1.4), 0x7a4a26, [.76, .4, .3]), part(G.box(.06, .62, 1.4), 0x7a4a26, [1.64, .4, .3]),
+    part(G.box(.36, .02, .26), 0xffffff, [1.25, .79, .75], [0, .3, 0]), part(G.box(.36, .02, .26), 0xfff3c4, [1.28, .81, .7], [0, -.2, 0]),
+    part(G.box(.2, .08, .14), 0x22252b, [1.4, .82, -.2]), part(G.cyl(.13, .1, .06, 10), 0x8a8a8a, [.98, .81, .25]),
+    part(G.box(.05, .03, .03), 0xffffff, [.95, .85, .22], [0, .5, 0]), part(G.box(.05, .03, .03), 0xffffff, [1.0, .85, .3], [0, -.4, 0]),
+    part(G.cyl(.06, .05, .13, 8), 0xe8473b, [1.45, .84, .25]),
+  ];
+  if (L >= 5) ps.push(part(G.cyl(.04, .04, 1.2, 6), 0xdddddd, [-1.4, .6, -.9]), part(G.cyl(.28, .28, .08, 12), 0x5dade2, [-1.4, 1.25, -.85], [HP, 0, 0]));
+  if (L >= 10) ps.push(part(G.box(2.6, .02, 1.8), 0xc0392b, [0, .17, .2]), part(G.cyl(.2, .16, .35, 8), 0xb5651d, [-1.45, .34, .95]), part(G.sph(.35, 7, 5), 0x4e9a3a, [-1.45, .75, .95]));
+  if (L >= 15) ps.push(part(G.box(.9, .4, .25), 0xf4f4f4, [.6, 2.15, -1.25]), part(G.box(.3, .4, .3), 0x3b3b48, [1.4, .98, -.1]), part(G.box(.6, .02, .4), 0xffffff, [.9, 1.8, -1.3]));
+  if (gold) ps.push(part(G.box(3.9, .12, .2), 0xffc21a, [0, 2.62, -1.4]), part(G.box(1.05, .1, 1.6), 0xffc21a, [1.2, .72, .3]));
+  const g = new THREE.Group(); g.add(mesh(ps));
+  const tc = texCanvas(256, 64), c = tc.ctx; c.fillStyle = gold ? '#ffc21a' : '#fff8e6'; c.beginPath(); c.roundRect(4, 4, 248, 56, 12); c.fill();
+  c.strokeStyle = '#3b2412'; c.lineWidth = 4; c.stroke(); strokeText(c, 'המשרד של אבי', 128, 34, 30, '#3b2412', 0);
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .48), new THREE.MeshBasicMaterial({ map: tc.t, transparent: true })); sp.position.set(-.55, 2.0, -1.3); g.add(sp);
+  const ch = B.chair(L); ch.position.set(0, .16, -.1); g.add(ch);
+  return g;
+};
+function buildOffice(pop) {
+  if (office.g) { scene.remove(office.g); office.g.traverse(o => o.geometry && o.geometry.dispose()); }
+  office.g = B.office(flv('office')); office.g.position.set(office.x, 0, office.z); scene.add(office.g);
+  if (pop) { office.g.scale.setScalar(.01); popList.push(office.g); }
 }
-function updateNpcs(dt) {
-  const p = player.g.position;
-  for (const n of npcs) {
-    const d = Math.hypot(p.x - n.x, p.z - n.z);
-    n.c.g.rotation.y = lerpAngle(n.c.g.rotation.y, d < 7 ? Math.atan2(p.x - n.x, p.z - n.z) : 0, damp(4, dt));
-    animChar(n.c, 0, dt);
-    if (started && !lobbyOn && d < 4.5 && (n.t -= dt) <= 0) { n.t = 6; say(n.ch.n, pick(TIPS), new V3(n.x, 2.7, n.z)); }
+const shoutPad = makePad({ kind: 'shout', x: office.x - .6, z: office.z + 3.1, w: 1.8, d: 1.6, col: 0xd9473b });
+const workSecs = () => 20 + 4 * (flv('office') - 1), restSecs = () => Math.max(20, 60 - 2 * (flv('office') - 1));
+shoutPad.redraw = () => {
+  const c = shoutPad.tc.ctx; c.clearRect(0, 0, 128, 128);
+  ic(c, 'shout', 64, 48, 64);
+  strokeText(c, avi.st === 'sit' && avi.cd > 0 ? `עוד ${Math.ceil(avi.cd)}` : 'להעיר את אבי', 64, 106, avi.cd > 0 ? 26 : 19, '#fff', 6);
+  shoutPad.tc.t.needsUpdate = true;
+};
+
+// smoke from Avi's cigarette
+const smokeTex = (() => { const tc = texCanvas(64, 64), c = tc.ctx, g = c.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(205,205,212,.95)'); g.addColorStop(.6, 'rgba(215,215,220,.5)'); g.addColorStop(1, 'rgba(225,225,230,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); tc.t.needsUpdate = true; return tc.t; })();
+const smoke = [];
+for (let i = 0; i < 14; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; scene.add(sp); smoke.push({ sp, t: 0, life: 1, s: 1, vx: 0 }); }
+function puff(pos, s, life) { const p = smoke.reduce((a, b) => b.t < a.t ? b : a); p.sp.position.copy(pos); p.t = p.life = life; p.s = s; p.vx = rnd(-.12, .12); p.sp.visible = true; }
+function updateSmoke(dt) {
+  for (const p of smoke) {
+    if (p.t <= 0) continue;
+    p.t -= dt; if (p.t <= 0) { p.sp.visible = false; continue; }
+    const k = 1 - p.t / p.life; p.sp.position.y += dt * .45; p.sp.position.x += p.vx * dt;
+    p.sp.scale.setScalar(p.s * (.35 + k * 1.3)); p.sp.material.opacity = .8 * (1 - k);
   }
 }
-function say(who, txt, pos) {
-  const el = document.createElement('div'); el.className = 'fl say'; el.style.animationDuration = '4s';
+
+// a worker body for a family member: two load boxes, one on the back for the field and one in the arms for carrying
+function famWorker(c) {
+  const w = { kind: 'harvest', f: null, c, h: 0, st: 'load', t: 0, tgt: null, cd: 0, retarget: 0, fam: true, jobT: 0 };
+  w.boxH = makeBox(backLayout(c, () => w.h)); w.boxC = makeBox(frontLayout(c)); w.box = w.boxH;
+  return w;
+}
+function pickJob(w) { // go where the farm needs hands: ripe fields, or goods waiting at a building
+  let best = null, bn = 0;
+  for (const f of fields) if (f.on) { let n = 0; for (const p of f.plants) if (p.g >= 1) n++; if (n > bn) { bn = n; best = f; } }
+  const busy = stations.some(s => s.on && s.out.box.items.length >= 2 && destFor(s.out.type, null));
+  const k = busy && (w.carryFirst || bn < 4) ? 'carry' : best ? 'harvest' : busy ? 'carry' : null;
+  if (!k) { w.kind = 'harvest'; w.f = null; return; }
+  if (k === w.kind && (k === 'carry' || w.f === best)) return;
+  w.kind = k; w.f = k === 'harvest' ? best : null; w.box = k === 'harvest' ? w.boxH : w.boxC; w.tgt = w.src = w.dst = null;
+}
+
+// the sister you are not playing works on her own
+const sis = { w: null, talkT: 6 };
+function buildSister() {
+  const ch = otherSis(), look = charLook(ch, 'classic');
+  if (!sis.w) {
+    const c = makeChar(look); c.g.position.set(home.x - 4.2, 0, home.z + 5.6);
+    sis.w = famWorker(c); sis.w.choose = pickJob; workers.push(sis.w);
+  } else {
+    const c = sis.w.c, pos = c.g.position.clone(), ry = c.g.rotation.y; c.dispose(); Object.assign(c, makeChar(look)); c.g.position.copy(pos); c.g.rotation.y = ry;
+  }
+  sis.w.c.g.add(nameTag(ch.n)); sis.w.who = ch.id; sis.w.carryFirst = ch.id === 'agam'; sis.w.jobT = 0;
+}
+function switchSister(id) {
+  const to = id ? CHARS.find(c => c.play && c.id === id) : otherSis();
+  if (!to || to.id === curChar().id) return;
+  if (!sis.w) { S.char = to.id; wearSkin(S.skin); return; }
+  const a = player.g.position.clone(), b = sis.w.c.g.position.clone(), ra = player.g.rotation.y;
+  S.char = to.id; wearSkin(S.skin); buildSister();
+  if (started) { player.g.position.copy(b); sis.w.c.g.position.copy(a); sis.w.c.g.rotation.y = ra; updateCamera(0, true); }
+  swapBtn(); ptKey = '';
+  if (started) {
+    say(to.n, pick(LINES.swap[to.id]), new V3(b.x, 2.7, b.z));
+    burst(b.x, 1, b.z, [0xffd23f, 0xffffff, 0x5cc152], 18, 3);
+    toast(`משחקים עם ${to.n}`, to.job ? 'אחראית על ' + to.job : '');
+  }
+  SFX.unlock(); buzz(15); save(true);
+}
+function swapBtn() { const o = otherSis(); $('swap').querySelector('img').src = charURL(o); $('swap').querySelector('span').textContent = o.n; }
+$('swap').onclick = () => switchSister();
+
+// Avi: mostly sitting with a cigarette; a shout gets him working for a while
+const avi = { st: 'sit', t: 0, rest: 140, cd: 0, talkT: 5, puffT: 0, cyc: 0, w: null, ret: null, lineT: 9 };
+function buildAvi() {
+  const c = makeChar(charLook(AVI, 'classic')); avi.c = c;
+  const tc = texCanvas(256, 64); avi.tagTc = tc; avi.tagS = '';
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tc.t, depthWrite: false, transparent: true })); sp.scale.set(1.9, .475, 1); sp.position.y = 2.25; c.g.add(sp);
+  const cig = mesh([part(G.cyl(.03, .03, .26, 6), 0xffffff, [0, 0, 0], [HP, 0, 0]), part(G.cyl(.032, .032, .05, 6), 0xd98a3a, [0, 0, -.12], [HP, 0, 0]), part(G.cyl(.034, .034, .04, 6), 0xff4a10, [0, 0, .14], [HP, 0, 0])], false, false);
+  cig.position.set(0, -.47, .07); c.aR.add(cig); avi.cig = cig;
+  avi.tip = new THREE.Object3D(); avi.tip.position.set(0, 0, .17); cig.add(avi.tip);
+  avi.w = famWorker(c); avi.w.spd = .85;
+  avi.w.choose = pickJob; avi.w.onDone = () => { avi.st = 'back'; say(AVI.n, pick(LINES.back), avi.c.g.position.clone().setY(2.7)); };
+  sitAvi();
+}
+const seatPos = () => new V3(office.x, .2, office.z - .02);
+function sitAvi() { avi.st = 'sit'; avi.c.lL.rotation.z = avi.c.lR.rotation.z = 0; avi.c.g.position.copy(seatPos()); avi.c.g.rotation.y = 0; avi.cig.visible = true; avi.cd = restSecs(); shoutPad.redraw(); }
+function startAviWork(self) {
+  const w = avi.w; w.st = 'load'; w.until = workSecs(); w.jobT = 0; w.kind = 'harvest'; w.f = null; w.box = w.boxH; w.tgt = w.src = w.dst = null;
+  avi.cig.visible = false; avi.c.g.position.y = 0; avi.c.g.rotation.x = 0; avi.c.lL.rotation.z = avi.c.lR.rotation.z = 0; avi.st = 'work'; avi.lineT = 6;
+  workers.push(w);
+  if (self) toast('אבי קם לעבוד מעצמו!', 'אל תתרגלו');
+}
+function shoutAvi() {
+  const p = player.g.position;
+  if (avi.st !== 'sit') { if (toldPad !== shoutPad) { toldPad = shoutPad; floatText('אבי כבר עובד!', new V3(p.x, 2.6, p.z), '#fff'); } return; }
+  if (avi.cd > 0) { if (toldPad !== shoutPad) { toldPad = shoutPad; say(AVI.n, `עוד ${Math.ceil(avi.cd)} שניות הפסקה. זה בחוזה.`, avi.c.g.position.clone().setY(2.5)); } return; }
+  say(curChar().n, pick(LINES.shout), new V3(p.x, 2.7, p.z), true);
+  avi.st = 'up'; avi.t = 1.9; avi.c.lL.rotation.x = avi.c.lR.rotation.x = avi.c.lL.rotation.z = avi.c.lR.rotation.z = 0; avi.c.g.position.y = 0; avi.c.g.rotation.x = 0;
+  S.stats.shouts = (S.stats.shouts || 0) + 1; pstat('shout');
+  SFX.honk(); buzz([30, 30, 30]); shake = .2; shoutPad.redraw();
+  setTimeout(() => say(AVI.n, pick(LINES.up), avi.c.g.position.clone().setY(2.5)), 700);
+}
+function aviTag() { // his name with what he is doing right now
+  const st = avi.st === 'work' ? 'עובד!' : avi.st === 'sit' ? 'בהפסקה' : avi.st === 'up' ? 'קם…' : 'חוזר לכיסא';
+  if (st === avi.tagS) return; avi.tagS = st;
+  const c = avi.tagTc.ctx; c.clearRect(0, 0, 256, 64);
+  c.fillStyle = avi.st === 'work' ? 'rgba(47,122,82,.85)' : 'rgba(150,30,20,.8)'; c.beginPath(); c.roundRect(14, 8, 228, 48, 24); c.fill();
+  strokeText(c, 'אבי · ' + st, 128, 34, 28, '#fff', 6); avi.tagTc.t.needsUpdate = true;
+}
+function updateAvi(dt) {
+  if (!avi.c) return;
+  aviTag();
+  const c = avi.c, p = player.g.position;
+  if (avi.st === 'sit') {
+    // sitting: legs forward, one arm on the armrest, the other brings the cigarette up every few seconds
+    c.g.position.copy(seatPos()); c.g.rotation.y = lerpAngle(c.g.rotation.y, 0, damp(4, dt));
+    c.lL.rotation.x = c.lR.rotation.x = -1.4; c.lL.rotation.z = .12; c.lR.rotation.z = -.12; c.aL.rotation.x = -.35; c.body.position.y = 0; c.g.rotation.x = -.16;
+    avi.cyc += dt; const k = avi.cyc % 7, up = k < 1.4;
+    c.aR.rotation.x = lerp(c.aR.rotation.x, up ? -2.3 : -.45, damp(6, dt)); c.aR.rotation.z = lerp(c.aR.rotation.z, up ? -.35 : .12, damp(6, dt));
+    if ((avi.puffT -= dt) <= 0) { avi.puffT = .5; puff(avi.tip.getWorldPosition(_v), .7, 1.8); }
+    if (k >= 1.6 && k - dt < 1.6) puff(c.g.position.clone().add(new V3(0, 1.38, .3)), 1.5, 2.6);
+    if (avi.cd > 0) { const before = Math.ceil(avi.cd); avi.cd -= dt; if (Math.ceil(avi.cd) !== before) shoutPad.redraw(); }
+    if (started && !lobbyOn && (avi.rest -= dt) <= 0) { avi.rest = rnd(160, 260); say(AVI.n, pick(LINES.self), c.g.position.clone().setY(2.5)); startAviWork(true); return; }
+    // the sisters get angry when they pass by and see him resting
+    const d = Math.hypot(p.x - office.x, p.z - office.z);
+    if (started && !lobbyOn && d < 6.5 && (avi.talkT -= dt) <= 0) {
+      avi.talkT = 11; say(curChar().n, pick(LINES.mad), new V3(p.x, 2.7, p.z), true);
+      setTimeout(() => avi.st === 'sit' && say(AVI.n, pick(LINES.excuse), c.g.position.clone().setY(2.5)), 1600);
+    }
+    if (sis.w && started && !lobbyOn) { const s = sis.w.c.g.position; if (Math.hypot(s.x - office.x, s.z - office.z) < 4 && (sis.talkT -= dt) <= 0) { sis.talkT = 14; say(otherSis().n, pick(LINES.mad), s.clone().setY(2.7), true); } }
+  } else if (avi.st === 'up') {
+    const q = c.g.position, gx = office.x - .2, gz = office.z + 2.1, dx = gx - q.x, dz = gz - q.z, d = Math.hypot(dx, dz);
+    if (avi.t < 1) { if (d > .1) { const m = Math.min(d, 2.2 * dt); q.x += dx / d * m; q.z += dz / d * m; c.g.rotation.y = lerpAngle(c.g.rotation.y, Math.atan2(dx, dz), damp(10, dt)); } animChar(c, d > .1 ? 2.2 : 0, dt); }
+    else { animChar(c, 0, dt); c.g.rotation.y = lerpAngle(c.g.rotation.y, Math.atan2(p.x - q.x, p.z - q.z), damp(6, dt)); }
+    if ((avi.t -= dt) <= 0) startAviWork(false);
+  } else if (avi.st === 'work') {
+    if ((avi.lineT -= dt) <= 0) { avi.lineT = rnd(10, 16); const me = Math.hypot(p.x - c.g.position.x, p.z - c.g.position.z) < 7; say(me && Math.random() < .5 ? curChar().n : AVI.n, me && Math.random() < .5 ? pick(LINES.wow) : pick(LINES.work), c.g.position.clone().setY(2.6)); }
+  } else if (avi.st === 'back') {
+    const q = c.g.position, gap = avi.wp ? seatPos() : new V3(office.x - .2, 0, office.z + 2.1), dx = gap.x - q.x, dz = gap.z - q.z, d = Math.hypot(dx, dz);
+    if (d > .15) { const m = Math.min(d, 2.4 * dt); q.x += dx / d * m; q.z += dz / d * m; c.g.rotation.y = lerpAngle(c.g.rotation.y, Math.atan2(dx, dz), damp(10, dt)); animChar(c, 2.4, dt); }
+    else if (!avi.wp) avi.wp = 1; else { avi.wp = 0; sitAvi(); }
+  }
+  if (sis.w && started && !lobbyOn) { const s = sis.w.c.g.position; if (Math.hypot(s.x - p.x, s.z - p.z) < 4 && (sis.talkT -= dt) <= 0) { sis.talkT = 16; say(otherSis().n, pick(TIPS), s.clone().setY(2.7)); } }
+}
+function say(who, txt, pos, mad) {
+  const el = document.createElement('div'); el.className = 'fl say' + (mad ? ' mad' : ''); el.style.animationDuration = '4s';
   const b = document.createElement('b'); b.textContent = who + ': '; el.append(b, txt); ov.appendChild(el);
   floats.push({ el, pos: pos.clone(), t: 4 });
+}
+
+// each sister has her own tasks, which only count while you play her
+const PTK = {
+  daniel: [['h', 15, n => `קצרי ${n} יבולים`, 'wheat'], ['feed', 8, n => `הביאי ${n} מוצרים לחיות ולמבנים`, 'house', () => stations.some(s => s.on)], ['shout', 1, () => 'הקימי את אבי לעבודה', 'shout'], ['gold', 1, () => `מצאי ${GOLDN} בשדה`, 'star', () => S.lvl >= 7]],
+  agam: [['stock', 10, n => `סדרי ${n} מוצרים על הדוכנים`, 'register'], ['serve', 8, n => `שרתי ${n} לקוחות`, 'crew'], ['cash', 5, n => `אספי כסף מהקופות ${n} פעמים`, 'cash'], ['truck', 6, n => `העמיסי ${n} מוצרים על המשאית`, 'truck', () => S.lvl >= 3], ['shout', 1, () => 'הקימי את אבי לעבודה', 'shout']],
+};
+function pstat(k, n = 1) { const o = S.ps[S.char] || (S.ps[S.char] = {}); o[k] = (o[k] || 0) + n; }
+function ptNew(id, i) {
+  const list = PTK[id].filter(t => !t[4] || t[4]()), t = list[i % list.length];
+  const n = t[1] === 1 ? 1 : Math.round(t[1] * (1 + i * .25));
+  return { i, k: t[0], n, base: (S.ps[id] || {})[t[0]] || 0 };
+}
+const ptCur = id => S.pt[id] || (S.pt[id] = ptNew(id, 0));
+const ptReward = i => Math.round((30 + 18 * S.lvl) * (1 + i * .04) * CM / 5) * 5;
+let ptKey = '', ptT = 0;
+function updatePT(dt) {
+  if ((ptT -= dt) > 0) return; ptT = .25;
+  const ch = curChar(), t = ptCur(ch.id), def = PTK[ch.id].find(x => x[0] === t.k) || PTK[ch.id][0];
+  const got = Math.min(t.n, ((S.ps[ch.id] || {})[t.k] || 0) - t.base);
+  if (got >= t.n && started) {
+    const r = ptReward(t.i); addMoney(r, false, true);
+    const p = player.g.position; floatText(`+${fmt(r)}`, new V3(p.x, 2.8, p.z), '#ffd23f'); burst(p.x, 2, p.z, [0xffd23f, 0x5cc152, 0xffffff], 22, 3);
+    toast(`${ch.n}: משימה הושלמה!`, `+${fmt(r)} · משימה חדשה`); SFX.level();
+    S.pt[ch.id] = ptNew(ch.id, t.i + 1); save(true); return;
+  }
+  const key = ch.id + t.i + ':' + got;
+  if (key !== ptKey) { ptKey = key; const el = $('goal').querySelector('.pt'); el.querySelector('img').src = charURL(ch); el.querySelector('span').textContent = `${ch.n}: ${def[2](t.n)}${t.n > 1 ? ` · ${got}/${t.n}` : ''}`; }
 }
 
 // ---------------------------------------------------------------- story
 const STORY = {
   intro1: [
-    ['', 'במושבה גדרה, בין הפרדסים והשדות, עמד פעם משק מפורסם. כולם באו לקנות בו, וקראו לו "משק הזהב".'],
-    ['avi', 'סבא וסבתא השאירו לנו את המשק. הבית הראשי כמעט נופל, והשדות מלאים עשבים.'],
-    ['daniel', 'אז נתקן אותו! נקצור, נגדל, נמכור בשוק, ונשדרג כל פינה.'],
-    ['agam', 'המטרה: להביא את הבית הראשי, כל שדה וכל מבנה לרמה 20. ככה המשק יחזור להיות משק הזהב.'],
-    ['', 'מתחילים בשדה החיטה. גוררים על המסך (או חצים) כדי ללכת, ונכנסים לשדה כדי לקצור.'],
+    ['', 'גדרה, סוף הקיץ. השער של המשק הישן חורק, והשדות מלאים קוצים. פעם כל המושבה קנתה כאן, וקראו לו "משק הזהב".'],
+    ['', 'על שולחן המטבח מחכה מכתב מסבתא רחל: "המשק שלכם עכשיו. תחזירו אותו לחיים, ותעבדו ביחד. אוהבת, סבתא."'],
+    ['daniel', 'אגם, תביאי את המגל. אם נתחיל עכשיו, עד הצהריים יהיה לנו מה למכור בשוק.'],
+    ['agam', 'רגע. "תעבדו ביחד", היא כתבה. איפה אבי?'],
+    ['avi', 'במשרד! מישהו צריך לנהל פה את העניינים.'],
+    ['agam', 'לנהל? אתה יושב על הכיסא הישן של סבא עם סיגריה ביד!'],
+    ['avi', 'זה נקרא חשיבה אסטרטגית.'],
+    ['daniel', 'עזבי אותו. נעשה את זה לבד. כשהבית יחזור לעצמו, גם הוא יתבייש.'],
+    ['', 'הכפתור עם הפנים בפינה מחליף בין אגם לדניאל, ולכל אחת יש משימות משלה. מי שלא משחקת עובדת לבד. ואם אבי נח יותר מדי, עמדו על העיגול האדום מול המשרד שלו.'],
   ],
   intro2: [
-    ['', 'על הגבעה מול המושבה מחכה פרדס ישן. האדמה האדומה מוכנה לעונה חדשה.'],
-    ['agam', 'משק חדש מההתחלה! החיות והבגדים באו איתנו, את כל השאר בונים מחדש.'],
-    ['avi', 'כאן מגדלים חמניות, תותים ותפוזים. הדבורים יעשו דבש, והעיזים ייתנו חלב.'],
-    ['daniel', 'וגם כאן: הבית, כל שדה וכל מבנה עד רמה 20. יאללה!'],
+    ['', 'הגבעה מול המושבה. אדמה אדומה, עצי תפוז ישנים, וכוורת שקטה שאיש לא פתח שנים.'],
+    ['daniel', 'חמניות, תותים, דבש, חלב עיזים. משק חדש מאפס.'],
+    ['agam', 'ותנחשי מי כבר מצא לעצמו כיסא?'],
+    ['avi', 'המשרד על הגבעה, עם הנוף הכי יפה במושבה. מנהל צריך השראה.'],
+    ['daniel', 'קח מגל. יש לך השראה בשדה.'],
+    ['', 'גם כאן: הבית, המשרד וכל שדה ומבנה עד רמה 20. החיות, הבגדים וההישגים עברו איתכם.'],
   ],
   h1: {
-    2: ['daniel', 'הגג כבר לא דולף! עוד קצת עבודה ונוכל לישון פה.'],
-    5: ['agam', 'הבית שוב לבן ויפה. השכנים מהמושבה באים לראות מה קורה כאן.'],
-    10: ['avi', 'קומה שנייה! סבתא תמיד חלמה על חלון שמשקיף על השדות.'],
-    15: ['daniel', 'מרפסת ודגל! שמעתי שבשוק של גדרה כבר מדברים עלינו.'],
-    20: ['agam', 'גג של זהב! הבית מוכן. עכשיו להביא את כל השדות והמבנים לרמה 20.'],
+    2: [['daniel', 'הגג כבר לא דולף!'], ['avi', 'יפה מאוד. אני רושם את זה בדוח.'], ['agam', 'איזה דוח? ראיתי את הדף שלך. ציירת עליו פרח.']],
+    4: [['agam', 'השכנה מרים עצרה בשער. היא אמרה שהמשק מתחיל להיראות כמו פעם.'], ['avi', 'בזכות הניהול שלי.'], ['daniel', 'אבי. קום. עכשיו.']],
+    6: [['agam', 'העשן שלך מגיע עד הלול. התרנגולות משתעלות!'], ['avi', 'התרנגולות צריכות להתחשל.'], ['daniel', 'אני אתלה לך שלט: "פה עובדים". אולי תבין את הרמז.']],
+    8: [['daniel', 'אגם, ראית? אבי מילא לבד שני ארגזים.'], ['agam', 'ראיתי. ואז הוא נרדם עליהם.']],
+    10: [['', 'בעליית הגג של הקומה החדשה מוצאות האחיות את המחברת של סבא. דף אחד מסומן בפינה.'], ['agam', 'תקשיבי: "אבי הקטן קוצר איתי כל קיץ. הוא הכי חרוץ מהנכדים."'], ['daniel', 'אבי? חרוץ?'], ['avi', '…הייתי בן שמונה. אחרי שסבא חלה, לא הצלחתי לבוא לשדה. הכול פה מזכיר לי אותו.'], ['daniel', 'גם לנו, אבי. בגלל זה אנחנו פה.']],
+    12: [['avi', 'היום נשארתי בשדה עשר דקות שלמות.'], ['agam', 'שתיים. ספרתי.'], ['avi', 'שתיים מאוד אינטנסיביות.']],
+    14: [['', 'מכתב מהבנק: על המשק רובץ חוב ישן של סבא. אם לא ישולם עד סוף העונה, השדות יימכרו.'], ['daniel', 'אז עובדים כפול. משאיות, שוק, הכול.'], ['avi', '…גם אני. תצעקו עליי כמה שצריך.']],
+    16: [['agam', 'מרפסת! סבתא אמרה שתבוא לראות כשהבית יהיה מוכן.'], ['avi', 'אז אני מתחיל לעבוד מחר בבוקר. ממש מחר.'], ['daniel', 'זה מה שאמרת גם אתמול.']],
+    18: [['avi', 'ניקיתי את המשרד ומצאתי תמונה של סבא עם שלושתנו בשדה.'], ['agam', 'תתלה אותה מול הכיסא. שתזכיר לך לקום ממנו.']],
+    20: [['daniel', 'גג של זהב! הבית מוכן.'], ['agam', 'נשארו השדות והמבנים. כשכולם יגיעו לרמה 20, נשלם את החוב, וסבתא תבוא.']],
   },
   h2: {
-    2: ['avi', 'יש ארובה! הבית על הגבעה מתחיל להיראות כמו בית.'],
-    5: ['daniel', 'הקירות שופצו. מכאן רואים את כל המושבה!'],
-    10: ['agam', 'קומה שנייה על הגבעה. הדבורים עפות עד החלון.'],
-    15: ['avi', 'מרפסת לשקיעה. אין נוף כזה בכל האזור.'],
-    20: ['daniel', 'גג של זהב גם כאן! נשארו רק השדות והמבנים.'],
+    2: [['agam', 'יש ארובה! הבית על הגבעה מתחיל להיראות כמו בית.']],
+    5: [['daniel', 'מכאן רואים את כל המושבה. ואת אבי ישן במשרד.'], ['avi', 'אני לא ישן. אני מתכנן בעיניים עצומות.']],
+    10: [['avi', 'הדבורים עפו לי לתוך המשרד, אז עבדתי בשדה כל הבוקר.'], ['agam', 'צריך עוד כוורת. ממש ליד הכיסא שלו.']],
+    15: [['', 'משאית מתל אביב עוצרת בשער: מסעדה גדולה רוצה את הדבש ואת מיץ התפוזים של המשק.'], ['daniel', 'אגם, את מבינה? השם של המשק חוזר!']],
+    20: [['daniel', 'גג של זהב גם על הגבעה!'], ['agam', 'וגם אבי… היום הוא קם לעבוד לפני שצעקנו.'], ['avi', 'אל תספרו לאף אחד.']],
+  },
+  o: {
+    2: [['avi', 'כיסא חדש! עכשיו אפשר לנוח… כלומר לנהל, בנוחות.']],
+    5: [['agam', 'קנינו לו מאוורר. עכשיו הוא נח גם בצל וגם ברוח.'], ['avi', 'כשנוח לי, אני עובד יותר זמן. זה מדעי.']],
+    10: [['daniel', 'כורסה?! אנחנו קוצרות בשמש, והוא על כורסה?'], ['avi', 'תבדקו בעצמכן: כשצועקים עליי, אני עובד יותר זמן.']],
+    15: [['avi', 'מכונת קפה! עכשיו אני ער מספיק כדי לשמוע אתכן צועקות.']],
+    20: [['avi', 'כיסא של זהב. סבא היה אומר: "כיסא טוב לא מחליף ידיים עובדות."'], ['agam', 'סוף סוף משפט חכם יצא מהמשרד הזה.']],
   },
   end1: [
-    ['', 'משק המושבה חזר לתפארתו: הבית, כל שדה וכל מבנה ברמה 20!'],
-    ['avi', 'רגע... ראיתם את הגבעה ממול? יש שם פרדס נטוש ושדות ריקים.'],
-    ['daniel', 'משק חדש, מוצרים חדשים: דבש, תותים, לבנה ומיץ תפוזים.'],
-    ['agam', 'שלב 2 מחכה לנו! לוקחים את החיות והבגדים, ומתחילים מחדש על הגבעה.'],
+    ['', 'בוקר שישי. החוב לבנק שולם עד השקל האחרון, וסבתא רחל עומדת בשער ולא מאמינה למה שהיא רואה.'],
+    ['', 'סבתא: "זה משק הזהב שאני זוכרת. ועבדתם ביחד, כמו שביקשתי."'],
+    ['agam', 'ביחד… נגיד שרובו.'],
+    ['avi', 'היי! צעקתן עליי בדיוק מספיק כדי שאעבוד.'],
+    ['daniel', 'סבתא, ראינו את הגבעה ממול. יש שם פרדס נטוש.'],
+    ['', 'סבתא מחייכת: "הפרדס של סבא. הוא שלכם." שלב 2 מחכה על הגבעה.'],
   ],
   end2: [
-    ['', 'שני משקים ברמה 20! כל גדרה מדברת על אבי, דניאל ואגם.'],
-    ['agam', 'ומה הלאה? שלב 3 בדרך. בינתיים המשק ממשיך להרוויח.'],
+    ['', 'שני המשקים ברמה 20. ריח של תפוזים ודבש מגיע עד הכיכר של גדרה.'],
+    ['agam', 'דניאל, עשינו את זה. שתינו.'],
+    ['daniel', 'שלושתנו. אבי עזר. לפעמים. כשצעקנו.'],
+    ['avi', 'ומה הלאה? אני כבר מחפש משרד חדש.'],
+    ['', 'שלב 3 בדרך. בינתיים המשק ממשיך להרוויח.'],
   ],
 };
 let storyQ = [], storyDone = null;
@@ -2826,9 +3102,11 @@ function giveGift(g) {
   S.skins.push(g.skin); return giftRow(lookURL(curChar(), g.skin), 'בגד: ' + k.n);
 }
 function houseUp(L) {
-  const g = HGIFT[L], line = STORY['h' + CH][L], rows = g ? giveGift(g) : '';
-  if (line || rows) story([[line ? line[0] : '', (line ? line[1] : `הבית עלה לרמה ${L}!`) + (rows ? ' קיבלתם פרס:' : ''), rows]]);
+  const g = HGIFT[L], lines = (STORY['h' + CH][L] || []).map(x => x.slice()), rows = g ? giveGift(g) : '';
+  if (rows) lines.push(['', `הבית עלה לרמה ${L}! קיבלתם פרס:`, rows]);
+  if (lines.length) story(lines);
 }
+function officeUp(L) { const lines = STORY.o[L]; if (lines) story(lines.map(x => x.slice())); }
 const chProg = () => FUP.reduce((a, u) => a + (fupTarget(u)?.on ? flv(u.id) : 0), 0) / (FUP.length * FMAX);
 const chDone = () => FUP.every(u => fupTarget(u)?.on && flv(u.id) >= FMAX);
 function chapterCheck() {
@@ -2894,19 +3172,24 @@ function renderStages() {
   const card = (n, icon, name, status, cls, body) => `<div class="chap ${cls}"><div class="ch"><img src="${iconURL(icon)}" alt=""><div><b>שלב ${n}: ${name}</b><small>${status}</small></div>${cls === 'cur' ? `<em>${pct}%</em>` : ''}</div>${body}</div>`;
   const body = `<p class="sub">מביאים את הבית ואת כל השדות והמבנים לרמה 20. עיגול סגול ליד כל אחד משדרג אותו.</p><p class="sub" style="margin:0">פרסים על שדרוג הבית:</p><div class="rws">${giftLine()}</div><ul class="tasks">${rows}</ul>`;
   $('stages').innerHTML =
-    (CH === 1 ? card(1, 'logo', 'משק המושבה', done ? 'הושלם! אפשר לעבור לשלב 2' : 'אבי, דניאל ואגם משקמים את המשק של סבא וסבתא', 'cur', body + (done ? '<button class="big" id="goCh2">עוברים לשלב 2!</button>' : ''))
+    (CH === 1 ? card(1, 'logo', 'משק המושבה', done ? 'הושלם! אפשר לעבור לשלב 2' : 'אגם ודניאל משקמות את המשק של סבא וסבתא. אבי? במשרד.', 'cur', body + (done ? '<button class="big" id="goCh2">עוברים לשלב 2!</button>' : ''))
       : card(1, 'trophy', 'משק המושבה', 'הושלם ✓', 'dn', '')) +
     (CH === 2 ? card(2, 'orange', 'הפרדס על הגבעה', 'משק חדש: דבש, תותים, לבנה ומיץ תפוזים', 'cur', body)
       : card(2, 'lock', 'הפרדס על הגבעה', 'נפתח כשהכול במשק המושבה מגיע לרמה 20', 'lk', '')) +
     card(3, 'lock', 'בקרוב', 'שלב חדש בדרך', 'lk', '') +
-    '<button class="ghost" id="replay">קראו את הסיפור מההתחלה</button>';
+    '<button class="ghost" id="replay">יומן המשק: כל הסיפור עד עכשיו</button>';
 }
 $('stages').addEventListener('click', e => {
   if (e.target.closest('#goCh2')) showChapterDone();
-  if (e.target.closest('#replay')) story(STORY['intro' + CH]);
+  if (e.target.closest('#replay')) { // the story so far: the opening, then every house and office scene already reached
+    const pick2 = (o, L) => Object.keys(o).map(Number).filter(k => k <= L).sort((a, b) => a - b).flatMap(k => o[k]);
+    story([...(CH === 2 ? [...STORY.intro1, ...STORY.end1] : []), ...STORY['intro' + CH], ...pick2(STORY['h' + CH], flv('house')), ...pick2(STORY.o, flv('office')), ...(S.seen['done' + CH] ? STORY['end' + CH] : [])].map(x => x.slice()));
+  }
 });
 function renderSkins() {
-  $('chars').innerHTML = CHARS.map(c => `<div class="sk ${S.char === c.id ? 'on' : ''}"><img src="${charURL(c)}" alt=""><b>${c.n}</b><small>${c.perk}</small>${S.char === c.id ? '<em class="on">משחק עכשיו</em>' : `<button class="buy" data-ch="${c.id}">לשחק</button>`}</div>`).join('');
+  $('chars').innerHTML = [...CHARS.slice(1), CHARS[0]].map(c => c.play
+    ? `<div class="sk ${S.char === c.id ? 'on' : ''}"><img src="${charURL(c)}" alt=""><b>${c.n}</b><small>${c.perk}<br>משימות שהשלימה: ${ptCur(c.id).i}</small>${S.char === c.id ? '<em class="on">משחקת עכשיו</em>' : `<button class="buy" data-ch="${c.id}">לשחק</button>`}</div>`
+    : `<div class="sk"><img src="${charURL(c)}" alt=""><b>${c.n}</b><small>בן הדוד. רוב הזמן על הכיסא עם סיגריה. קם לעבוד רק כשצועקים עליו (העיגול האדום מול המשרד). קם לעבוד ${fmt(S.stats.shouts || 0)} פעמים.</small></div>`).join('');
   $('skins').innerHTML = SKN.map(k => {
     const own = S.skins.includes(k.id), on = S.skin === k.id, lock = k.excl && !own && CH === 1, cost = k.excl ? k.cost2 : k.cost;
     const at = Object.entries(HGIFT).find(([, g]) => g.skin === k.id)?.[0];
@@ -2916,7 +3199,7 @@ function renderSkins() {
 }
 $('chars').addEventListener('click', e => {
   const b = e.target.closest('[data-ch]'); if (!b) return;
-  S.char = b.dataset.ch; wearSkin(S.skin); buildNpcs(); SFX.unlock(); buzz(15); save(true); renderLobby();
+  switchSister(b.dataset.ch); renderLobby();
 });
 $('skins').addEventListener('click', e => {
   const b = e.target.closest('[data-sk]'); if (!b || b.disabled) return;
@@ -2944,7 +3227,7 @@ async function copyText(txt, el) {
   return false;
 }
 function renderMore() {
-  $('stats').innerHTML = [['שלב', CH], ['רמה', S.lvl], ['הבית הראשי', flv('house') + '/' + FMAX], ['דמות', curChar().n], ['לקוחות', fmt(S.stats.customers)], ['הרווחתם', fmt(S.stats.earned)], ['הזמנות משאית', S.stats.orders], ['קומבו שיא', '×' + S.stats.bestCombo], ['שדרוגי חווה', S.stats.fups], ['חיות', S.pets.length], ['פועלים', workers.length], ['כלי', TOOLS[toolTier()].n]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+  $('stats').innerHTML = [['שלב', CH], ['רמה', S.lvl], ['הבית הראשי', flv('house') + '/' + FMAX], ['משחקת', curChar().n], ['אבי קם לעבוד', fmt(S.stats.shouts || 0)], ['לקוחות', fmt(S.stats.customers)], ['הרווחתם', fmt(S.stats.earned)], ['הזמנות משאית', S.stats.orders], ['קומבו שיא', '×' + S.stats.bestCombo], ['שדרוגי חווה', S.stats.fups], ['חיות', S.pets.length], ['פועלים', hired().length], ['כלי', TOOLS[toolTier()].n]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
   $('savest').textContent = cloud.ref && cloud.ready ? (cloud.ok ? `ההתקדמות נשמרת בחשבון שלכם ונטענת בכל מכשיר. נשמר לאחרונה לפני ${Math.max(1, Math.round((Date.now() - cloud.ok) / 1000))} שניות.` : 'ההתקדמות נשמרת בחשבון שלכם ונטענת בכל מכשיר.') : 'ההתקדמות נשמרת בדפדפן הזה בכל כמה שניות ובכל יציאה. לגיבוי או למעבר למכשיר אחר, השתמשו בקוד השמירה למטה.';
   const url = shareURL();
   $('shareT').textContent = url ? 'שלחו את הקישור לחברים: הוא פותח את המשחק מיד, בלי הרשמה, וכל אחד שומר את המשק שלו.' : 'כשהמשחק נמצא באתר פתוח, כאן יופיע הקישור שלו. ב־claude.ai אפשר לשתף בכפתור השיתוף.';
@@ -3003,14 +3286,17 @@ function restore(d) {
   pads.forEach(pd => pd.on && pd.redraw());
   // look, tool and animals
   if (S.lvl >= 2 && !S.pets.includes('dog')) S.pets.push('dog');
-  if (!CHARS.some(c => c.id === S.char)) S.char = 'avi';
+  if (!CHARS.some(c => c.play && c.id === S.char)) S.char = 'daniel'; // Avi is not playable any more
+  S.ps = S.ps || {}; S.pt = S.pt || {};
   if (!S.skins.includes(S.skin)) S.skin = 'classic';
-  wearSkin(S.skin); buildNpcs();
+  wearSkin(S.skin); buildSister(); swapBtn();
+  if (!avi.c) buildAvi(); else if (avi.st === 'sit') sitAvi();
+  avi.cd = 0; showPad(shoutPad, false);
   S.pets.forEach(id => spawnPet(id, false));
   // offline earnings
   const away = (Date.now() - (S.t || Date.now())) / 1000;
   const owl = hasPet('owl');
-  const earn = workers.length && away > 60 ? Math.round(Math.min(away, (owl ? 6 : 3) * 3600) * Math.max(S.rate, .2 * workers.length) * .5 * (owl ? 2 : 1)) : 0;
+  const earn = hired().length && away > 60 ? Math.round(Math.min(away, (owl ? 6 : 3) * 3600) * Math.max(S.rate, .2 * hired().length) * .5 * (owl ? 2 : 1)) : 0;
   if (earn > 0) {
     const mins = Math.round(away / 60);
     $('welcome').textContent = 'ברוכים השבים!';
@@ -3085,7 +3371,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (started && !lobbyOn) updatePlayer(dt); else { animChar(player, 0, dt); animTool(dt, false); }
   updateFields(dt); updateStations(dt); updateWorkers(dt); updateCustomers(dt); updateGold(dt);
-  updateTruck(dt); updateEvents(dt); updateBoost(dt); updateDog(dt); updatePets(dt); updateNpcs(dt); updateFarmUp(dt); updateAch(dt);
+  updateTruck(dt); updateEvents(dt); updateBoost(dt); updateDog(dt); updatePets(dt); updateAvi(dt); updateSmoke(dt); updatePT(dt); updateFarmUp(dt); updateAch(dt);
   updateItems(dt); updateParticles(dt); updatePops(dt); updateCamera(dt);
   updateLevel(); updateGoal(dt); updateHUD(); updateOverlays(dt);
   rateT += dt; if (rateT > 10) { S.rate = lerp(S.rate, incomeWin / rateT, .3); incomeWin = 0; rateT = 0; }
@@ -3097,7 +3383,7 @@ function frame(now) {
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
 
 // test/debug hooks
-window.__farm = { carry: (t, n) => { for (let i = 0; i < n; i++) { const p = player.g.position, it = newItem(t, p.x, 1, p.z); moveItem(it, playerBox, .1); } }, T, truckPad, startEvent, get ev() { return ev; }, dog, cloud, ACH, useBoost, pads, unlockPads, stands, fields, get S() { return S; }, give: v => addMoney(v, true), tp: (x, z) => player.g.position.set(x, 0, z), get state() { return S; }, unl: () => S.un.slice(), workers, customers, stations, FUP, fupPads, flv: id => flv(id), petObjs, gainPet, wearSkin, CH, home, story, chDone, buildHome, chapterCheck, UNL, startChapter2, showChapterDone, curChar, openLobby, setTab, get lobbyOn() { return lobbyOn; }, get toolNow() { return toolNow; }, get tool() { return tool; }, player, buildTool };
+window.__farm = { carry: (t, n) => { for (let i = 0; i < n; i++) { const p = player.g.position, it = newItem(t, p.x, 1, p.z); moveItem(it, playerBox, .1); } }, T, truckPad, startEvent, get ev() { return ev; }, dog, cloud, ACH, useBoost, pads, unlockPads, stands, fields, get S() { return S; }, give: v => addMoney(v, true), tp: (x, z) => player.g.position.set(x, 0, z), get state() { return S; }, unl: () => S.un.slice(), workers, customers, stations, FUP, fupPads, flv: id => flv(id), petObjs, gainPet, wearSkin, CH, home, office, rebuildOffice: () => buildOffice(), avi, sis, switchSister, shoutAvi, shoutPad, ptCur, PTK, story, chDone, buildHome, chapterCheck, UNL, startChapter2, showChapterDone, curChar, openLobby, setTab, get lobbyOn() { return lobbyOn; }, get toolNow() { return toolNow; }, get tool() { return tool; }, player, buildTool };
 </script>
 </body>
 </html>
