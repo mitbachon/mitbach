@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>חוות הזהב</title>
-<meta name="claude:search" content="חוות הזהב: משחק חווה תלת־ממדי בעברית בסגנון ארקייד־איידל. קוצרים חיטה וגזר, מאכילים תרנגולות ופרות, אופים פאי ומייצרים גבינה ומיץ, ומוכרים לתור של לקוחות בדוכן. עולם אחד מתמשך שנפתח בהדרגה, עם פועלים, שדרוגים ושמירה אוטומטית. Farm arcade idle game with a joystick, carrying a stack of crops to customers.">
+<meta name="claude:search" content="חוות הזהב: משחק חווה תלת־ממדי בעברית בסגנון ארקייד־איידל. קוצרים חיטה וגזר, מאכילים תרנגולות ופרות, אופים פאי ומייצרים גבינה ומיץ, ומוכרים בשוק שבו לכל מוצר דוכן ותור משלו. עולם אחד מתמשך עם רמות ומשימות, פועלים, שדרוגים, מתנה יומית ושמירה אוטומטית. Farm arcade idle game with a joystick, carrying a stack of crops to customers.">
 <meta name="theme-color" content="#7cc04a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,9 +27,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #money img{width:42px;height:42px}
 #money.bump{animation:bump .25s}
 @keyframes bump{50%{transform:scale(1.12)}}
-#lvl{font-size:15px;min-height:30px;padding:3px 12px 3px 6px;gap:8px}
+#lvl{font-size:15px;min-height:34px;padding:3px 12px 3px 10px;gap:8px;pointer-events:auto;cursor:pointer;border:0}
 #lvl b{background:var(--gold);color:var(--ink);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:14px}
-#xpbar{width:70px;height:8px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}
+#xpbar{width:64px;height:8px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}
 #xpbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 #carry{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 #carry .pill{font-size:18px;min-height:34px;padding:2px 12px 2px 3px}
@@ -52,6 +52,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bub img{width:30px;height:30px}
 .bub.vip{background:#ffe27a}
 .bub.ok{background:#b8f0a0}
+.bub.sad{background:#ffc9c2}
+.tasks{list-style:none;padding:0;margin:10px 0;text-align:right;display:grid;gap:8px}
+.tasks li{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid #e2cfa6;border-radius:14px;padding:8px}
+.tasks li img{width:40px;height:40px;flex:none}
+.tasks li div{flex:1}
+.tasks li b{display:block;font-size:15px}
+.tasks .bar{display:block;height:8px;background:#ead9b5;border-radius:9px;overflow:hidden;margin-top:5px}
+.tasks .bar i{display:block;height:100%;background:var(--green)}
+.tasks em{font-style:normal;font-weight:900;font-size:18px;min-width:30px;text-align:center;color:#7a5a36}
+.tasks li.dn{background:#eaf8e2;border-color:#9fd88a}
+.tasks li.dn em{color:#2b7a3a}
 .fl{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:24px;white-space:nowrap;animation:fl 1.1s ease-out forwards;direction:ltr}
 @keyframes fl{0%{opacity:0;margin-top:10px}15%{opacity:1}100%{opacity:0;margin-top:-60px}}
 .max{position:absolute;transform:translate(-50%,-100%);font-weight:900;font-size:22px;color:#fff;background:var(--red);border:3px solid #3b2412;border-radius:10px;padding:0 8px;animation:bump .6s infinite}
@@ -101,7 +112,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 <div id="top" class="ui">
   <div id="money" class="pill"><img id="coinimg" alt=""><span id="mv">0</span></div>
-  <div id="lvl" class="pill"><b id="lv">1</b><span id="xpbar"><i></i></span></div>
+  <button id="lvl" class="pill" aria-label="משימות הרמה"><span>רמה</span><b id="lv">1</b><span id="xpbar"><i></i></span></button>
   <div id="carry"></div>
 </div>
 <div id="btns" class="ui">
@@ -123,10 +134,30 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <h1>חוות הזהב</h1>
     <p id="welcome">קוצרים, מגדלים ומוכרים. חווה אחת שגדלה בלי סוף.</p>
     <div id="away" style="display:none"></div>
+    <div id="gift" style="display:none"></div>
     <button class="big" id="play">שחקו</button>
   </div>
 </div>
 
+<div id="lvup" class="ui modal">
+  <div class="box">
+    <img id="lvupS" alt="" style="width:110px;height:110px;display:block;margin:0 auto">
+    <h1 id="lvupT" style="font-size:34px">רמה הושלמה!</h1>
+    <p>הפרס שלכם:</p>
+    <div class="pill" style="display:inline-flex;font-size:30px;min-height:54px"><img id="lvupI" alt=""><span id="lvupR"></span></div>
+    <p>ברמה הבאה: משימות חדשות ומחירים גבוהים ב־2%.</p>
+    <button class="big" id="lvupB">אספו את הפרס</button>
+  </div>
+</div>
+<div id="lvpanel" class="ui modal">
+  <div class="box">
+    <h1 id="lvpT" style="font-size:32px">רמה 1</h1>
+    <p>משלימים את כל המשימות ומקבלים פרס. החווה ממשיכה בדיוק מאיפה שהייתם.</p>
+    <ul id="lvpL" class="tasks"></ul>
+    <p>פרס: <span class="pill" style="display:inline-flex;font-size:20px;min-height:36px;vertical-align:middle"><img id="lvpI" alt="" style="width:28px;height:28px"><span id="lvpR"></span></span></p>
+    <button class="big" id="lvpX">חזרה למשחק</button>
+  </div>
+</div>
 <div id="menu" class="ui modal">
   <div class="box">
     <h1 style="font-size:30px">החווה שלי</h1>
@@ -374,8 +405,8 @@ const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND), new T
 groundMesh.rotation.x = -HP; groundMesh.receiveShadow = true; scene.add(groundMesh);
 const gx = x => (x + GROUND / 2) * gScale, gz = z => (z + GROUND / 2) * gScale;
 const PATHS = [
-  [[-27, 5], [27, 5]], [[1, 5], [1, -30]], [[-27, -7.5], [26, -7.5]], [[-27, -18.5], [26, -18.5]],
-  [[-22, 5], [-22, -18.5]], [[13, 5], [13, 9.6]], [[0, 5], [0, 8]]
+  [[-27, 5], [27, 5]], [[1, 5], [1, -30]], [[-27, -7.5], [26, -7.5]], [[-27, -18.5], [26, -18.5]], [[17, 5], [17, 6]],
+  [[-22, 5], [-22, -18.5]]
 ];
 function paintGround() {
   const c = ground.ctx;
@@ -394,9 +425,9 @@ function paintGround() {
     for (const p of PATHS) { c.beginPath(); p.forEach(([x, z], i) => i ? c.lineTo(gx(x), gz(z)) : c.moveTo(gx(x), gz(z))); c.stroke(); }
   }
   // stall plaza
-  c.fillStyle = '#c99c62'; c.beginPath(); c.roundRect(gx(-4.6), gz(5.6), 11.4 * gScale, 7.8 * gScale, 30); c.fill();
-  c.fillStyle = '#d9b07a'; c.beginPath(); c.roundRect(gx(-4.3), gz(5.9), 10.8 * gScale, 7.2 * gScale, 26); c.fill();
-  c.strokeStyle = 'rgba(150,100,50,.35)'; c.lineWidth = 3; for (let x = -4; x < 6.5; x += .9) { c.beginPath(); c.moveTo(gx(x), gz(5.9)); c.lineTo(gx(x), gz(13.1)); c.stroke(); }
+  c.fillStyle = '#c99c62'; c.beginPath(); c.roundRect(gx(-14.2), gz(6), 28.4 * gScale, 7.4 * gScale, 30); c.fill();
+  c.fillStyle = '#d9b07a'; c.beginPath(); c.roundRect(gx(-13.9), gz(6.3), 27.8 * gScale, 7 * gScale, 26); c.fill();
+  c.strokeStyle = 'rgba(150,100,50,.3)'; c.lineWidth = 3; for (let x = -13.5; x < 13.9; x += .9) { c.beginPath(); c.moveTo(gx(x), gz(6.3)); c.lineTo(gx(x), gz(13.2)); c.stroke(); }
   // soil for fields
   for (const f of fields) if (f.on) {
     const pad = .5;
@@ -415,7 +446,7 @@ const bushGeo = merge([part(G.sph(.6, 7, 5), 0x5aa844, [0, .4, 0], 0, [1, .8, 1]
 const flowerGeo = merge([part(G.cyl(.02, .02, .3, 4), 0x3f8a3c, [0, .15, 0]), part(G.sph(.09, 6, 4), 0xffffff, [0, .32, 0]), part(G.sph(.05, 5, 4), 0xffd23f, [0, .35, 0])]);
 const rockGeo = merge([part(G.sph(.5, 5, 4), 0x9a9a92, [0, .2, 0], [0, 0, 0], [1.2, .7, 1])]);
 const occupied = [ // rects kept clear of decor
-  [-15, 16, -6, 18], [-34, 34, 12.8, 17.8], [-14, -4, -29, 4.5], [3, 15, -28, -16], [4, 15, -13, 3], [-26, -18, -16, 1], [16, 26, -23, -14], [9, 16, 4, 11]
+  [-20, 23, -6, 18], [-34, 34, 12.8, 17.8], [-14, -4, -29, 4.5], [3, 15, -28, -16], [4, 15, -13, 3], [-26, -18, -16, 1], [16, 26, -23, -14], [9, 16, 4, 11]
 ];
 function free(x, z) { return !occupied.some(([a, b, c, d]) => x > a - 1 && x < b + 1 && z > c - 1 && z < d + 1) && !PATHS.some(p => { const [[x0, z0], [x1, z1]] = p; return x > Math.min(x0, x1) - 2 && x < Math.max(x0, x1) + 2 && z > Math.min(z0, z1) - 2 && z < Math.max(z0, z1) + 2; }); }
 function decor() {
@@ -624,18 +655,25 @@ const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (
 
 // ---------------------------------------------------------------- save state
 const KEY = 'golden-farm-save-v1';
-const DEF = () => ({ v: 1, money: 0, xp: 0, lvl: 1, up: { cap: 0, speed: 0, reach: 0, grow: 0, price: 0, crew: 0 }, un: [], paid: {}, tut: 0, hints: [], hintDone: [], stats: { sold: 0, earned: 0, harvested: 0, stocked: 0, collected: 0, customers: 0 }, rate: 0, t: Date.now(), p: [0, 2], carry: [], counter: [], cash: 0, st: {}, mute: false, signs: 0 });
+const DEF = () => ({ v: 1, money: 0, lvl: 1, L: null, up: { cap: 0, speed: 0, reach: 0, grow: 0, price: 0, crew: 0, shelf: 0 }, un: [], paid: {}, hints: [], hintDone: [], stats: { sold: 0, earned: 0, harvested: 0, stocked: 0, collected: 0, customers: 0, upgrades: 0, vips: 0, golds: 0, byItem: {} }, rate: 0, t: Date.now(), p: [0, 2], carry: [], counter: [], cash: 0, shelf: {}, scash: {}, st: {}, mute: false, signs: 0, day: '', streak: 0 });
 let S = DEF();
 function loadSave() {
   let d = window.claude?.hot?.data?.save;
   if (!d) { try { const raw = localStorage.getItem(KEY); if (raw) d = JSON.parse(raw); } catch (e) { } }
-  if (d && d.v === 1) { const base = DEF(); S = Object.assign(base, d); S.up = Object.assign(DEF().up, d.up); S.stats = Object.assign(DEF().stats, d.stats); }
+  if (d && d.v === 1) {
+    const base = DEF(); S = Object.assign(base, d); S.up = Object.assign(DEF().up, d.up); S.stats = Object.assign(DEF().stats, d.stats); S.stats.byItem = Object.assign({}, d.stats?.byItem);
+    if (d.stats && d.stats.upgrades === undefined) S.stats.upgrades = Object.values(S.up).reduce((a, b) => a + b, 0);
+    if (!d.L && d.xp !== undefined) { // save from the XP version: start at the first level whose buildings are not all open yet
+      let L = 2; while (L <= PLAN.length && PLAN[L - 1].every(([k, a]) => k !== 'unlock' || S.un.includes(a))) L++;
+      S.lvl = S.stats.harvested > 0 ? L : 1; S.L = null;
+    }
+  }
 }
 function serialize() {
   S.t = Date.now(); S.p = [+player.g.position.x.toFixed(2), +player.g.position.z.toFixed(2)];
   S.carry = playerBox.items.map(i => i.type);
-  S.counter = counterBox.items.map(i => i.type);
-  S.cash = cashBox.items.reduce((a, i) => a + i.v, 0) + pendingCash;
+  S.shelf = {}; S.scash = {};
+  for (const s of activeStands()) { S.shelf[s.type] = s.box.items.length; S.scash[s.type] = s.cash.items.reduce((a, i) => a + i.v, 0) + s.pend; }
   S.st = {}; for (const st of stations) if (st.on) { S.st[st.id] = { in: {}, out: st.out.box.items.length }; for (const [t, pd] of Object.entries(st.ins)) S.st[st.id].in[t] = pd.box.items.length; }
   return S;
 }
@@ -651,6 +689,7 @@ const UP = {
   price: () => (1 + S.up.price * .1 + S.signs * .15) * (1 + (S.lvl - 1) * .02),
   wcap: () => 6 + S.up.crew * 2,
   wspeed: () => 3.4 + S.up.crew * .35,
+  shelf: () => 16 + S.up.shelf * 6,
 };
 
 // ---------------------------------------------------------------- pads
@@ -661,19 +700,20 @@ function makePad(o) {
   pd.g = new THREE.Group(); pd.g.position.set(pd.x, 0, pd.z);
   pd.g.add(padBase(pd.w, pd.d, pd.col || 0x2f7a52));
   const tc = texCanvas(128, 128); pd.tc = tc;
-  const lab = new THREE.Mesh(new THREE.PlaneGeometry(pd.w - .2, pd.d - .2), new THREE.MeshBasicMaterial({ map: tc.t, transparent: true, depthWrite: false }));
+  const ls = Math.min(pd.w, pd.d) - .15;
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(ls, ls), new THREE.MeshBasicMaterial({ map: tc.t, transparent: true, depthWrite: false }));
   lab.rotation.x = -HP; lab.position.y = .09; pd.g.add(lab); pd.lab = lab;
   pd.redraw = () => {
     const c = tc.ctx; c.clearRect(0, 0, 128, 128);
     const n = pd.box ? (pd.kind === 'cash' ? 0 : pd.box.items.length) : 0;
-    if (pd.kind === 'cash') { ic(c, 'cash', 64, 64, 70); }
-    else if (pd.kind === 'counter') { c.globalAlpha = .9; ic(c, 'register', 64, 52, 62); c.globalAlpha = 1; strokeText(c, 'מוכרים כאן', 64, 106, 20, '#fff', 6); }
+    if (pd.kind === "cash") { c.globalAlpha = .35; ic(c, "cash", 64, 64, 70); c.globalAlpha = 1; }
+    else if (pd.kind === 'whole') { ic(c, 'bag', 64, 50, 62); strokeText(c, 'סיטונאי ½', 64, 106, 24, '#fff', 6); }
     else if (pd.kind === 'shed') { ic(c, 'sickle', 64, 54, 70); strokeText(c, 'שדרוגים', 64, 108, 22, '#fff', 6); }
     else {
       c.globalAlpha = n ? .45 : 1; ic(c, pd.type, 64, 50, 64); c.globalAlpha = 1;
       // arrow: in = down into pad, out = up
       c.fillStyle = '#fff'; c.strokeStyle = '#3b2412'; c.lineWidth = 5; c.beginPath();
-      if (pd.kind === 'in') { c.moveTo(100, 10); c.lineTo(122, 10); c.lineTo(111, 26); } else { c.moveTo(100, 26); c.lineTo(122, 26); c.lineTo(111, 10); }
+      if (pd.kind !== 'out') { c.moveTo(100, 10); c.lineTo(122, 10); c.lineTo(111, 26); } else { c.moveTo(100, 26); c.lineTo(122, 26); c.lineTo(111, 10); }
       c.closePath(); c.stroke(); c.fill();
       strokeText(c, `${n}/${pd.cap}`, 64, 108, 26, n >= pd.cap ? '#ffd23f' : '#fff', 7);
     }
@@ -684,8 +724,8 @@ function makePad(o) {
 function showPad(pd, anim) { pd.on = true; scene.add(pd.g); pd.redraw(); if (anim) pd.g.scale.setScalar(.01), pd.pop = 0; }
 const onPad = (pd, x, z) => pd.on && Math.abs(x - pd.x) < pd.w / 2 && Math.abs(z - pd.z) < pd.d / 2;
 function padAccepts(pd, type) {
-  if (pd.kind === 'in') return pd.type === type && pd.box.items.length < pd.cap;
-  if (pd.kind === 'counter') return pd.box.items.length < pd.cap;
+  if (pd.kind === 'in' || pd.kind === 'stand') return pd.type === type && pd.box.items.length < pd.cap;
+  if (pd.kind === 'whole') return true;
   return false;
 }
 
@@ -898,12 +938,7 @@ function updateStations(dt) {
 }
 
 // ---------------------------------------------------------------- world layout
-const counterBox = makeBox(pileLayout(-.2, 9.1, 7, 2, .5, .5, 1.13, 0));
-const counterPad = makePad({ kind: 'counter', x: 0, z: 7.25, w: 3.2, d: 1.5, cap: 48, col: 0x2f6fb5 }); counterPad.box = counterBox;
-const cashBox = makeBox((b) => { b.items.forEach((it, i) => { const L = Math.floor(i / 6), k = i % 6; it.tgt.set(3.9 + (k % 2 - .5) * .48, .1 + L * .06, 7.4 + (Math.floor(k / 2) - 1) * .3); it.ry = 0; }); });
-const cashPad = makePad({ kind: 'cash', x: 3.9, z: 7.4, w: 1.6, d: 1.6, col: 0x2e7d32 }); cashPad.box = cashBox;
-const shedPad = makePad({ kind: 'shed', x: 13, z: 9.9, w: 2, d: 1.5, col: 0x8a5a2b });
-let pendingCash = 0; // money waiting in cash pile beyond the visible bills
+const shedPad = makePad({ kind: 'shed', x: 17, z: 9.6, w: 2, d: 1.5, col: 0x8a5a2b });
 
 makeField('wheat1', 'wheat', -13, -5, -5, 3);
 makeField('carrot1', 'carrot', -13, -5, -16, -9.5);
@@ -925,25 +960,25 @@ const press = makeStation({ id: 'press', build: 'press', x: 20, z: -21, w: 4.6, 
 const F = id => fields.find(f => f.id === id);
 const UNL = [
   { id: 'coop', n: 'לול תרנגולות', cost: 35, x: 8, z: .55, icon: 'house', col: '#d9534f', hint: { t: 'האכילו את התרנגולות בחיטה', pad: () => coop.ins.wheat, st: coop } },
-  { id: 'shed', n: 'מחסן שדרוגים', cost: 60, x: 13, z: 9.9, icon: 'sickle', hint: { t: 'היכנסו למחסן ושדרגו', pad: () => shedPad, up: true } },
+  { id: 'shed', n: 'מחסן שדרוגים', cost: 60, x: 17, z: 9.6, icon: 'sickle', hint: { t: 'היכנסו למחסן ושדרגו', pad: () => shedPad, up: true } },
   { id: 'bakery', n: 'מאפייה', cost: 150, x: 8, z: -8.3, icon: 'house', col: '#c0582f', hint: { t: 'הביאו חיטה וביצים למאפייה', pad: () => bakery.ins.egg, st: bakery } },
   { id: 'hand1', n: 'פועל לשדה החיטה', cost: 120, x: -2.6, z: -1, icon: 'crew', worker: ['harvest', 'wheat1'] },
   { id: 'carrot1', n: 'שדה גזר', cost: 260, x: -9, z: -7.5, icon: 'carrot', field: 'carrot1' },
-  { id: 'cashier', n: 'קופאית', cost: 300, x: 6.1, z: 7.4, icon: 'register', cashier: true },
+  { id: 'cashier', n: 'קופאית לכל הדוכנים', cost: 300, x: 1, z: 4.4, icon: 'register', cashier: true },
   { id: 'barn', n: 'רפת', cost: 480, x: -21.5, z: .2, icon: 'house', col: '#b83b32', hint: { t: 'האכילו את הפרות בגזר', pad: () => barn.ins.carrot, st: barn } },
   { id: 'hand2', n: 'פועל לשדה הגזר', cost: 520, x: -2.6, z: -12.6, icon: 'crew', worker: ['harvest', 'carrot1'] },
   { id: 'courier1', n: 'שליח', cost: 650, x: 4.6, z: 3.2, icon: 'crew', worker: ['carry'] },
   { id: 'dairy', n: 'מחלבה', cost: 900, x: -21.5, z: -10.1, icon: 'house', col: '#2f62a8', hint: { t: 'הביאו חלב למחלבה', pad: () => dairy.ins.milk, st: dairy } },
-  { id: 'register2', n: 'קופה שנייה', cost: 1100, x: -3.6, z: 7.4, icon: 'register', register: true },
+  { id: 'register2', n: 'מוכרים זריזים', cost: 1100, x: -3, z: 4.7, icon: 'boot' },
   { id: 'wheat2', n: 'שדה חיטה נוסף', cost: 1300, x: -9, z: -18.5, icon: 'wheat', field: 'wheat2' },
   { id: 'orchard', n: 'מטע תפוחים', cost: 1700, x: 9, z: -16.8, icon: 'apple', field: 'orchard' },
   { id: 'press', n: 'מסחטת מיץ', cost: 2300, x: 20, z: -17.9, icon: 'house', col: '#4f8a3a', hint: { t: 'הביאו תפוחים למסחטה', pad: () => press.ins.apple, st: press } },
   { id: 'hand3', n: 'פועל למטע', cost: 2500, x: 9, z: -30.8, icon: 'crew', worker: ['harvest', 'orchard'] },
-  { id: 'courier2', n: 'שליח נוסף', cost: 3000, x: -2.2, z: 2.4, icon: 'crew', worker: ['carry'] },
+  { id: 'courier2', n: 'שליח נוסף', cost: 3000, x: -2.2, z: 1.2, icon: 'crew', worker: ['carry'] },
   { id: 'hand4', n: 'פועל לשדה החיטה השני', cost: 3400, x: -2.6, z: -24, icon: 'crew', worker: ['harvest', 'wheat2'] },
 ];
 // endless continuation after the main story
-const ENDLESS_PAD = [17.5, 10.4];
+const ENDLESS_PAD = [21, 9.6];
 function endless(k) {
   const cost = Math.round(4200 * Math.pow(1.38, k) / 10) * 10;
   const id = 'e' + k;
@@ -954,7 +989,7 @@ function endless(k) {
     if (k % 3 === 1) return { id, n: 'פועל לשדה החדש', cost, x: cx, z: f.z0 - 1.8, icon: 'crew', worker: ['harvest', f.id] };
   }
   if (k % 2 === 0 && workers.filter(w => w.kind === 'carry').length < 6) return { id, n: 'שליח נוסף', cost, x: ENDLESS_PAD[0], z: ENDLESS_PAD[1], icon: 'crew', worker: ['carry'] };
-  return { id, n: 'שלט פרסום: מחירים +15%', cost, x: -7.6, z: 7.6, icon: 'tag', sign: true };
+  return { id, n: 'שלט פרסום: מחירים +15%', cost, x: -16, z: 7.4, icon: 'tag', sign: true };
 }
 const unlockList = k => k < UNL.length ? UNL[k] : endless(k - UNL.length);
 const unlockPads = new Map(); // id -> pad
@@ -990,14 +1025,14 @@ function refreshUnlockPads() {
 function applyUnlock(u, anim) {
   if (u.field) { enableField(F(u.field), anim); paintGround(); rebuildFences(); }
   const st = stations.find(s => s.id === u.id); if (st) enableStation(st, anim);
-  if (u.id === 'shed') { const g = B.shed(); g.position.set(13, 0, 7.1); scene.add(g); addCollider(13, 7.1, 3, 2.4); showPad(shedPad, anim); if (anim) { g.scale.setScalar(.01); popList.push(g); } }
+  if (u.id === 'shed') { const g = B.shed(); g.position.set(17, 0, 6.8); scene.add(g); addCollider(17, 6.8, 3, 2.4); showPad(shedPad, anim); if (anim) { g.scale.setScalar(.01); popList.push(g); } }
   if (u.worker) addWorker(u.worker[0], u.worker[1], anim);
-  if (u.cashier) { cashier = makeChar({ shirt: 0xe85d75, pants: 0x34495e, skin: 0xe0a97e, hair: 0x3b2412, hat: 'bun' }); cashier.g.position.set(3.9, 0, 6.1); cashier.g.rotation.y = 0; }
-  if (u.register) { registers = 2; const g = B.register(); g.position.set(-2.05, 1.12, 8.9); scene.add(g); }
-  if (u.sign) { const k = signsPlaced++; const g = B.sign(); g.position.set(-7.6 - (k % 4) * 1.9, 0, 9.3 - Math.floor(k / 4) * 1.3); g.rotation.y = .2; scene.add(g); if (anim) { S.signs++; g.scale.setScalar(.01); popList.push(g); } }
+  if (u.cashier) { cashier = makeChar({ shirt: 0xe85d75, pants: 0x34495e, skin: 0xe0a97e, hair: 0x3b2412, hat: 'bun' }); cashier.g.position.set(.3, 0, 5.9); cashier.g.rotation.y = 0; }
+  if (u.sign) { const k = signsPlaced++; const g = B.sign(); g.position.set(-15.6 - (k % 6) * 1.9, 0, 10 - Math.floor(k / 6) * 1.6); g.rotation.y = .2; scene.add(g); if (anim) { S.signs++; g.scale.setScalar(.01); popList.push(g); } }
 }
 const popList = [];
 let signsPlaced = 0;
+function dropTo(pd, it) { moveItem(it, pd.kind === 'whole' ? wholeSink : pd.box, .26); }
 
 // ---------------------------------------------------------------- player
 const player = makeChar({ shirt: 0xe04b3a, pants: 0x2f5aa0, skin: 0xf2c29b, hair: 0x5a3a22, hat: 'straw' });
@@ -1006,7 +1041,7 @@ const playerBox = makeBox(backLayout(player, () => heading), { wobble: true });
 
 // ---------------------------------------------------------------- workers
 const workers = [];
-let cashier = null, registers = 1;
+let cashier = null;
 function addWorker(kind, fieldId, anim) {
   const c = makeChar(kind === 'harvest' ? { shirt: 0x4caf50, pants: 0x2f6fd0, skin: pick(SKINS), hair: pick(HAIRS), hat: 'cap', capc: 0xf39c12 } : { shirt: 0xf39c12, pants: 0x5d4037, skin: pick(SKINS), hair: pick(HAIRS), hat: 'cap', capc: 0x2f6fd0 });
   const f = fieldId ? F(fieldId) : null;
@@ -1019,9 +1054,9 @@ function addWorker(kind, fieldId, anim) {
 }
 function destFor(type, exclude) {
   let best = null, bs = 1e9;
-  for (const pd of pads) if (pd.on && pd !== exclude && (pd.kind === 'in' || pd.kind === 'counter') && padAccepts(pd, type)) {
+  for (const pd of pads) if (pd.on && pd !== exclude && (pd.kind === 'in' || pd.kind === 'stand') && padAccepts(pd, type)) {
     let score = pd.box.items.length / pd.cap;
-    if (pd.kind === 'counter') score += .15; // stations first when equally empty, keeps chains flowing
+    if (pd.kind === 'stand') score += .15; // stations first when equally empty, keeps chains flowing
     if (score < bs) { bs = score; best = pd; }
   }
   return best;
@@ -1067,12 +1102,13 @@ function updateWorkers(dt) {
     } else { // drop
       if (!b.items.length) { w.st = 'load'; w.dst = null; continue; }
       const type = b.items[b.items.length - 1].type;
-      if (!w.dst || !padAccepts(w.dst, type) || w.retarget <= 0) { w.dst = destFor(type, w.src); w.retarget = 3; }
+      if (w.dst !== wholePad && (!w.dst || !padAccepts(w.dst, type) || w.retarget <= 0)) { w.dst = destFor(type, w.src); w.retarget = 3; }
+      if (w.dst) w.idle = 0; else if ((w.idle = (w.idle || 0) + dt) > 6) w.dst = wholePad; // nowhere to deliver: sell wholesale instead of standing still
       if (!w.dst) { animChar(w.c, 0, dt); continue; }
       const d = walkTo(w, w.dst.x, w.dst.z, dt);
       if (d < .55 && w.cd <= 0) {
         const it = [...b.items].reverse().find(i => padAccepts(w.dst, i.type));
-        if (it) { moveItem(it, w.dst.box, .25); afterDrop(w.dst, false); w.cd = .1; } else w.dst = null;
+        if (it) { dropTo(w.dst, it); afterDrop(w.dst, false); w.cd = .1; } else w.dst = null;
       }
     }
   }
@@ -1081,80 +1117,132 @@ function lerpAngle(a, b, t) { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math
 function afterDrop(pd, byPlayer) {
   pd.redraw();
   if (pd.station) pd.station.recv++;
-  if (pd.kind === 'counter' && byPlayer) S.stats.stocked++;
+  if (pd.kind === 'stand' && byPlayer) S.stats.stocked++;
 }
 
-// ---------------------------------------------------------------- customers
-const customers = []; let queue = [], spawnT = .5, firstCust = true;
-const ov = $('ov');
-const SERVE = [[-.9, 10.5], [1.6, 10.5]];
-const qSlot = i => i < registers ? SERVE[i] : [-2.6 - (i - registers) * 1.1, 11.4];
-function sellable() {
-  const s = ['wheat'];
-  if (S.un.includes('carrot1')) s.push('carrot');
-  if (S.un.includes('coop')) s.push('egg');
-  if (S.un.includes('bakery')) s.push('pie');
-  if (S.un.includes('barn')) s.push('milk');
-  if (S.un.includes('dairy')) s.push('cheese');
-  if (S.un.includes('orchard')) s.push('apple');
-  if (S.un.includes('press')) s.push('juice');
-  return s;
+// ---------------------------------------------------------------- market: one stand per product
+// Every product has its own stand, shelf, line and cash spot, so a customer who wants pie
+// queues at the pie stand and an empty wheat shelf never blocks anyone else.
+const STAND_X = { wheat: -1.7, egg: 1.7, pie: 5.1, carrot: -5.1, milk: 8.5, cheese: -8.5, apple: 11.9, juice: -11.9 };
+const STAND_Z = 9.7, PAD_Z = 7.45, QMAX = 4;
+const STAND_COL = { wheat: 0xf2b630, carrot: 0xf07a1f, apple: 0xd8342a, egg: 0x8fc8ff, milk: 0x3f7fd0, pie: 0xc0582f, cheese: 0xffc21a, juice: 0x4fb54a };
+const PRODUCER = { wheat: null, egg: 'coop', pie: 'bakery', carrot: 'carrot1', milk: 'barn', cheese: 'dairy', apple: 'orchard', juice: 'press' };
+const stands = {};
+for (const t of ITEM_ORDER) {
+  const x = STAND_X[t], s = { type: t, x, on: false, queue: [], pend: 0 };
+  s.box = makeBox(pileLayout(x - .1, STAND_Z, 4, 2, .52, .44, 1.13));
+  s.pad = makePad({ kind: 'stand', type: t, x: x - .55, z: PAD_Z, w: 1.75, d: 1.5, cap: 16, col: 0x2f6fb5, stand: s }); s.pad.box = s.box;
+  s.cash = makeBox((b) => b.items.forEach((it, i) => { const L = Math.floor(i / 4), k = i % 4; it.tgt.set(x + 1.05 + (k % 2 - .5) * .3, .12 + L * .06, PAD_Z + (Math.floor(k / 2) - .5) * .5); it.ry = HP; }));
+  s.cashPad = makePad({ kind: 'cash', x: x + 1.05, z: PAD_Z, w: 1.1, d: 1.5, col: 0xf1e2b8, stand: s }); s.cashPad.box = s.cash;
+  stands[t] = s;
 }
-function chooseWant() {
-  const sel = sellable(), stock = [...new Set(counterBox.items.map(i => i.type))].filter(t => sel.includes(t));
-  if (stock.length && Math.random() < .7) return pick(stock);
-  // newer products a bit more likely
-  return Math.random() < .45 ? sel[sel.length - 1 - Math.floor(Math.random() * Math.min(2, sel.length))] : pick(sel);
-}
-function spawnCustomer() {
-  const vip = S.lvl >= 3 && S.stats.customers > 6 && Math.random() < .12;
-  const c = makeChar({ shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: vip ? 'crown' : Math.random() < .35 ? 'bun' : '' });
-  c.g.position.set(firstCust ? -12 : -30, 0, 15.3); firstCust = false;
-  const want = chooseWant(), maxN = Math.min(6, 2 + Math.floor(S.lvl / 2));
-  const cu = { c, vip, want, n: vip ? 6 + Math.floor(Math.random() * 7) : 1 + Math.floor(Math.random() * maxN), got: 0, st: 'come', h: HP, cd: 0, wait: 0 };
-  cu.box = makeBox(frontLayout(c));
-  cu.el = document.createElement('div'); cu.el.className = 'bub' + (vip ? ' vip' : ''); cu.el.style.display = 'none'; ov.appendChild(cu.el);
-  customers.push(cu); queue.push(cu); setBubble(cu);
-}
-function setBubble(cu) { cu.el.innerHTML = cu.st === 'leave' ? '<span style="padding:0 6px;color:#2b7a3a">✓</span>' : `<img src="${iconURL(cu.want)}" alt="">${cu.n - cu.got}`; cu.el.classList.toggle('ok', cu.st === 'leave'); }
-function updateCustomers(dt) {
-  const products = sellable().length;
-  spawnT -= dt;
-  const interval = clamp(5.6 - products * .45 - (registers - 1) * .9 - workers.length * .12, 1.3, 6);
-  if (spawnT <= 0) { spawnT = interval * rnd(.8, 1.2); if (queue.length < 9 && S.tut >= 1) spawnCustomer(); }
-  queue.forEach((cu, i) => { cu.slot = i; });
-  for (const cu of [...customers]) {
-    const p = cu.c.g.position; let tx, tz;
-    if (cu.st === 'leave') { if (p.z < 15) { tx = p.x + .6; tz = 15.3; } else { tx = 42; tz = 15.3; } }
-    else {
-      const [sx, sz] = qSlot(cu.slot);
-      if (cu.st === 'come' && Math.abs(p.x - sx) > 1.5 && p.z > 13) { tx = sx; tz = 15.3; } else { tx = sx; tz = sz; cu.st = cu.st === 'come' ? 'queue' : cu.st; }
-    }
-    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), sp = cu.st === 'leave' ? 3.4 : 3.8;
-    if (d > .08) { const m = Math.min(d, sp * dt); p.x += dx / d * m; p.z += dz / d * m; cu.h = Math.atan2(dx, dz); }
-    else if (cu.st !== 'leave') cu.h = Math.PI; // face the counter
-    cu.c.g.rotation.y = lerpAngle(cu.c.g.rotation.y, cu.h, damp(10, dt));
-    animChar(cu.c, d > .08 ? sp : 0, dt, cu.box.items.length > 0);
-    // serving
-    if (cu.st === 'queue' && cu.slot < registers && d < .15) {
-      cu.cd -= dt; cu.wait += dt;
-      if (cu.cd <= 0) {
-        const it = [...counterBox.items].reverse().find(i => i.type === cu.want);
-        if (it) { moveItem(it, cu.box, .3); cu.got++; cu.cd = .2; cu.wait = 0; counterPad.redraw(); SFX.drop(); setBubble(cu); }
-        else if (cu.wait > 14) { // changes mind instead of blocking the line
-          const stock = [...new Set(counterBox.items.map(i => i.type))];
-          if (stock.length) { cu.want = pick(stock); cu.n = cu.got + Math.min(cu.n - cu.got, 3); cu.wait = 0; setBubble(cu); }
-        }
-        if (cu.got >= cu.n) pay(cu);
-      }
-    }
-    if (cu.st === 'leave' && p.x > 41) { cu.c.dispose(); cu.box.items.slice().forEach(killItem); boxes.splice(boxes.indexOf(cu.box), 1); cu.el.remove(); customers.splice(customers.indexOf(cu), 1); }
+const activeStands = () => ITEM_ORDER.map(t => stands[t]).filter(s => s.on);
+B.stand = (t) => {
+  // nothing tall on the stand: the name sits on the front panel, so the pads behind it stay visible
+  const g = new THREE.Group(), col = STAND_COL[t];
+  const scal = []; for (let i = 0; i < 6; i++) scal.push(part(G.cone(.24, .2, 3), i % 2 ? 0xffffff : col, [-1.15 + i * .46, .98, .66], [Math.PI, 0, 0], [1, 1, .25]));
+  g.add(mesh([part(G.box(2.7, 1, 1.15), 0xb5793f, [0, .5, 0]), part(G.box(2.85, .12, 1.3), 0xe0a866, [0, 1.06, 0]), part(G.box(2.6, .7, .06), col, [0, .5, .6]), part(G.box(2.9, .16, .12), col, [0, 1.08, .64]), ...scal,
+    part(G.box(.5, .4, .4), 0x9c6b3e, [-1.7, .2, .3]), part(G.box(.4, .3, .35), 0xc28a52, [1.65, .15, .35])]));
+  const tc = texCanvas(256, 72), c = tc.ctx; c.fillStyle = '#fff8e6'; c.beginPath(); c.roundRect(4, 4, 248, 64, 14); c.fill();
+  ic(c, t, 206, 36, 58); strokeText(c, ITEMS[t].n, 100, 38, 38, '#3b2412', 0);
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .68), new THREE.MeshBasicMaterial({ map: tc.t, transparent: true })); sp.position.set(0, .5, .78); sp.rotation.x = -.75; g.add(sp);
+  return g;
+};
+function enableStands(anim) {
+  for (const s of Object.values(stands)) {
+    if (s.on || !(PRODUCER[s.type] === null || S.un.includes(PRODUCER[s.type]))) continue;
+    s.on = true; s.pad.cap = UP.shelf();
+    const g = B.stand(s.type); g.position.set(s.x, 0, STAND_Z); scene.add(g); addCollider(s.x, STAND_Z, 2.8, 1.25);
+    showPad(s.pad, anim); showPad(s.cashPad, anim);
+    if (anim) { g.scale.setScalar(.01); popList.push(g); floatText(`דוכן ${ITEMS[s.type].n} חדש!`, new V3(s.x, 3, STAND_Z), '#ffd23f'); }
   }
 }
+// wholesale crate: takes anything at half price, so the player is never stuck holding goods
+const wholePad = makePad({ kind: 'whole', x: 13.4, z: 2.5, w: 1.8, d: 1.4, col: 0x7a5a2a });
+let wholeAcc = 0, wholeT = 0;
+const wholeSink = sinkAt(13.4, .6, 1.2, it => { const v = ITEMS[it.type].price * .5 * UP.price(); wholeAcc += v; addMoney(v, true); SFX.coin(); });
+
+// ---------------------------------------------------------------- customers
+const customers = []; let spawnT = .5, firstCust = true;
+const ov = $('ov');
+const slotPos = (s, i) => [s.x - .1, STAND_Z + 1.2 + i * 1.0];
+function sellable() { return activeStands().map(s => s.type); }
+function chooseStand() {
+  let tot = 0; const opts = [];
+  for (const s of activeStands()) {
+    if (s.queue.length >= QMAX) continue;
+    const n = s.box.items.length, w = n > 0 ? 3 + Math.min(n, 10) - s.queue.length * 1.2 : .3;
+    if (w > 0) { opts.push([s, w]); tot += w; }
+  }
+  let r = Math.random() * tot; for (const [s, w] of opts) if ((r -= w) <= 0) return s;
+  return opts[0]?.[0];
+}
+function spawnCustomer() {
+  const s = chooseStand(); if (!s) return;
+  const vip = S.lvl >= 4 && S.stats.customers > 8 && Math.random() < .1;
+  const c = makeChar({ shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: vip ? 'crown' : Math.random() < .35 ? 'bun' : '' });
+  const side = Math.random() < .5 ? -1 : 1;
+  c.g.position.set(firstCust ? s.x - 9 : side * 32, 0, 15.3); firstCust = false;
+  const maxN = Math.min(6, 2 + Math.floor(S.lvl / 3));
+  const cu = { c, vip, stand: s, want: s.type, n: vip ? 6 + Math.floor(Math.random() * 7) : 1 + Math.floor(Math.random() * maxN), got: 0, st: 'come', h: 0, cd: 0, wait: 0, side, slot: 9 };
+  cu.box = makeBox(frontLayout(c));
+  cu.el = document.createElement('div'); cu.el.className = 'bub' + (vip ? ' vip' : ''); cu.el.style.display = 'none'; ov.appendChild(cu.el);
+  customers.push(cu); s.queue.push(cu); setBubble(cu);
+}
+function setBubble(cu) {
+  cu.el.innerHTML = cu.st === 'leave' ? (cu.happy ? '<span style="padding:0 6px;color:#2b7a3a">✓</span>' : '<span style="padding:0 6px;color:#a3362c">✕</span>') : `<img src="${iconURL(cu.want)}" alt="">${cu.n - cu.got}`;
+  cu.el.classList.toggle('ok', cu.st === 'leave' && cu.happy); cu.el.classList.toggle('sad', cu.st === 'leave' && !cu.happy);
+}
+function leave(cu, happy) {
+  const q = cu.stand.queue, i = q.indexOf(cu); if (i >= 0) q.splice(i, 1);
+  cu.st = 'leave'; cu.lt = 1.2; cu.happy = happy; setBubble(cu);
+}
+function updateCustomers(dt) {
+  const act = activeStands();
+  spawnT -= dt;
+  const interval = clamp(5 - act.length * .4 - workers.length * .1, 1.1, 5.5);
+  const open = S.stats.stocked > 0 || S.lvl > 1;
+  if (spawnT <= 0) { spawnT = interval * rnd(.8, 1.2); if (open && customers.filter(c => c.st !== 'leave').length < act.length * QMAX) spawnCustomer(); }
+  const fast = S.un.includes('register2');
+  for (const cu of [...customers]) {
+    const p = cu.c.g.position; let tx, tz;
+    if (cu.st === 'leave') { if (p.z < 15) { tx = p.x + cu.side * .5; tz = 15.3; } else { tx = cu.side * 42; tz = 15.3; } }
+    else {
+      const s = cu.stand; cu.slot = s.queue.indexOf(cu);
+      const [sx, sz] = slotPos(s, cu.slot);
+      if (cu.st === 'come' && Math.abs(p.x - sx) > .8 && p.z > 14) { tx = sx; tz = 15.3; } else { tx = sx; tz = sz; if (cu.st === 'come') cu.st = 'queue'; }
+    }
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), sp = cu.st === 'leave' ? 3.4 : 4.2;
+    if (d > .08) { const m = Math.min(d, sp * dt); p.x += dx / d * m; p.z += dz / d * m; cu.h = Math.atan2(dx, dz); }
+    else if (cu.st !== 'leave') cu.h = Math.PI; // face the stand
+    cu.c.g.rotation.y = lerpAngle(cu.c.g.rotation.y, cu.h, damp(10, dt));
+    animChar(cu.c, d > .08 ? sp : 0, dt, cu.box.items.length > 0);
+    if (cu.st !== 'queue') { if (cu.st === 'leave' && Math.abs(p.x) > 41) removeCustomer(cu); continue; }
+    const s = cu.stand;
+    if (cu.slot === 0 && d < .2) {
+      cu.cd -= dt;
+      if (cu.cd > 0) continue;
+      const it = s.box.items[s.box.items.length - 1];
+      if (it) { moveItem(it, cu.box, .3); cu.got++; cu.cd = fast ? .1 : .22; cu.wait = 0; s.pad.redraw(); SFX.drop(); setBubble(cu); if (cu.got >= cu.n) pay(cu); continue; }
+      cu.cd = .2; cu.wait += .2;
+      if (cu.wait > 12) {
+        if (cu.got > 0) { cu.n = cu.got; pay(cu); continue; } // pays for what is already in hand
+        const alt = act.filter(o => o !== s && o.box.items.length && o.queue.length < QMAX).sort((a, b) => a.queue.length - b.queue.length)[0];
+        if (alt) { s.queue.splice(s.queue.indexOf(cu), 1); alt.queue.push(cu); cu.stand = alt; cu.want = alt.type; cu.n = Math.min(cu.n, 3); cu.wait = 0; setBubble(cu); }
+        else if (cu.wait > 35) leave(cu, false);
+      }
+    } else if (!s.box.items.length) { cu.wait += dt; if (cu.wait > 45) leave(cu, false); }
+    else cu.wait = 0;
+  }
+  // a hired cashier also sweeps up the cash already lying at the stands
+  if (cashier) { cashSweepT -= dt; if (cashSweepT <= 0) { cashSweepT = .12; for (const s of act) { if (s.cash.items.length) { moveItem(s.cash.items[s.cash.items.length - 1], cashierSink, .4); break; } if (s.pend) { addMoney(s.pend, true); s.pend = 0; } } } }
+}
+let cashSweepT = 0;
+function removeCustomer(cu) { cu.c.dispose(); cu.box.items.slice().forEach(killItem); boxes.splice(boxes.indexOf(cu.box), 1); cu.el.remove(); customers.splice(customers.indexOf(cu), 1); }
 function pay(cu) {
-  cu.st = 'leave'; cu.lt = 1; queue.splice(queue.indexOf(cu), 1); setBubble(cu);
+  const s = cu.stand; leave(cu, true);
   const total = Math.max(1, Math.round(ITEMS[cu.want].price * cu.n * UP.price() * (cu.vip ? 2.5 : 1)));
-  S.stats.sold += cu.n; S.stats.customers++; addXP(cu.n * (cu.vip ? 3 : 1));
+  const st = S.stats; st.sold += cu.n; st.customers++; st.byItem[cu.want] = (st.byItem[cu.want] || 0) + cu.n; if (cu.vip) st.vips++;
   incomeWin += total; SFX.sold();
   const p = cu.c.g.position;
   floatText(`+${fmt(total)}`, new V3(p.x, 2.4, p.z), '#ffd23f');
@@ -1162,34 +1250,22 @@ function pay(cu) {
   for (let i = 0; i < bills; i++) {
     const v = total / bills;
     if (cashier) { const it = newItem('cash', p.x, 1.2, p.z, v); moveItem(it, cashierSink, .35 + i * .05); }
-    else if (cashBox.items.length < 72) { const it = newItem('cash', p.x, 1.2, p.z, v); moveItem(it, cashBox, .35 + i * .05); }
-    else pendingCash += v;
+    else if (s.cash.items.length < 40) { const it = newItem('cash', p.x, 1.2, p.z, v); moveItem(it, s.cash, .35 + i * .05); }
+    else s.pend += v;
   }
 }
-const cashierSink = sinkAt(3.9, 1.2, 6.1, it => { addMoney(it.v); });
+const cashierSink = sinkAt(.3, 1.2, 5.9, it => { addMoney(it.v); });
 
-// ---------------------------------------------------------------- money / xp
-function addMoney(v, quiet) {
-  S.money += v; S.stats.earned += v; moneyDirty = true;
+// ---------------------------------------------------------------- money
+function addMoney(v, quiet, gift) { // gift: rewards and presents, not counted as earnings for tasks
+  S.money += v; if (!gift) S.stats.earned += v; moneyDirty = true;
   if (!quiet) { SFX.coin(); const el = $('money'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 }
 let moneyDirty = true, incomeWin = 0, rateT = 0;
-const xpNeed = l => Math.round(15 * Math.pow(1.32, l - 1));
-function addXP(n) {
-  S.xp += n;
-  while (S.xp >= xpNeed(S.lvl)) {
-    S.xp -= xpNeed(S.lvl); S.lvl++;
-    const bonus = Math.round(20 * Math.pow(1.3, S.lvl));
-    addMoney(bonus, true);
-    toast(`רמה ${S.lvl}!`, `בונוס ${fmt(bonus)} ומחירים גבוהים יותר`); SFX.level(); buzz(30);
-    const p = player.g.position; burst(p.x, 2, p.z, [0xffd23f, 0xff6b5a, 0x5cc152, 0x3a8fd8, 0xffffff], 40, 4, 1.2, 8, 6);
-  }
-  moneyDirty = true;
-}
 function goldBonus(x, z) {
   const next = unlockList(S.un.length);
   const v = Math.max(25, Math.round((next?.cost || 100) * .06));
-  addMoney(v, true); SFX.gold(); floatText(`בונוס זהב +${fmt(v)}`, new V3(x, 2, z), '#ffd23f');
+  addMoney(v, true); S.stats.golds++; SFX.gold(); floatText(`בונוס זהב +${fmt(v)}`, new V3(x, 2, z), '#ffd23f');
   burst(x, 1, z, [0xffd23f, 0xffffff, 0xffc21a], 26, 3, 1, 6, 5);
 }
 const star = mesh([part(G.cone(.25, .5, 5), 0xffd23f, [0, 0, 0], [Math.PI, 0, 0]), part(G.sph(.22, 8, 6), 0xfff3a0, [0, .35, 0])], false, false);
@@ -1207,6 +1283,105 @@ function updateGold(dt) {
   if (f) { const p = f.plants[f.golden]; if (p.g < 1) { f.golden = -1; return; } star.position.set(p.x, 1.6 + Math.sin(performance.now() / 250) * .15, p.z); star.rotation.y += dt * 3; if (Math.random() < .1) burst(p.x, 1.2, p.z, 0xffd23f, 1, .5, .5, -1, .5); }
 }
 
+// ---------------------------------------------------------------- levels: a few tasks per level, a reward at the end
+// The world never resets; levels are chapters that point at what to do next.
+const PLAN = [
+  [['harvest', 10], ['stock', 5], ['collect', 1]],
+  [['unlock', 'coop'], ['sell', 'wheat', 10], ['serve', 5]],
+  [['sell', 'egg', 6], ['unlock', 'shed'], ['upgrade', 1]],
+  [['unlock', 'bakery'], ['sell', 'pie', 4], ['earn', 150]],
+  [['unlock', 'hand1'], ['serve', 25], ['upgrade', 3]],
+  [['unlock', 'carrot1'], ['sell', 'carrot', 12], ['earn', 500]],
+  [['unlock', 'cashier'], ['sell', 'pie', 15], ['gold', 1]],
+  [['unlock', 'barn'], ['sell', 'milk', 8], ['unlock', 'hand2']],
+  [['unlock', 'courier1'], ['serve', 60], ['upgrade', 6]],
+  [['unlock', 'dairy'], ['sell', 'cheese', 6], ['earn', 2500]],
+  [['unlock', 'register2'], ['unlock', 'wheat2'], ['vip', 1]],
+  [['unlock', 'orchard'], ['sell', 'apple', 15], ['earn', 5000]],
+  [['unlock', 'press'], ['sell', 'juice', 8], ['unlock', 'hand3']],
+  [['unlock', 'courier2'], ['unlock', 'hand4'], ['serve', 150]],
+];
+const STATK = { harvest: 'harvested', stock: 'stocked', collect: 'collected', serve: 'customers', earn: 'earned', upgrade: 'upgrades', vip: 'vips', gold: 'golds' };
+const statOf = t => t.k === 'sell' ? (S.stats.byItem[t.t] || 0) : t.k === 'unlock' ? (S.un.includes(t.id) ? 1 : 0) : (S.stats[STATK[t.k]] || 0);
+const taskProg = t => t.k === 'unlock' ? statOf(t) : clamp((statOf(t) - t.base) / t.n, 0, 1);
+function levelReward(L) {
+  if (L <= PLAN.length) return Math.round(25 * Math.pow(1.42, L) / 5) * 5;
+  const t = S.L && S.L.n === L && S.L.tasks.find(x => x.k === 'unlock'), u = t && findUnlock(t.id);
+  return Math.round((u ? u.cost * .35 : 3000) / 5) * 5; // later levels: about a third of the level's unlock
+}
+const unlockCache = {};
+function findUnlock(id) {
+  if (unlockPads.has(id)) return unlockPads.get(id).u; // the pad on the ground is the source of truth
+  if (unlockCache[id]) return unlockCache[id];
+  for (let k = 0; k < 400; k++) { const u = unlockList(k); if (u.id === id) { if (k < UNL.length) unlockCache[id] = u; return u; } }
+  return null;
+}
+function taskText(t) {
+  const left = Math.max(0, Math.ceil(t.n - (statOf(t) - t.base)));
+  switch (t.k) {
+    case 'harvest': return { icon: 'wheat', txt: `קצרו ${t.n} יבולים`, left };
+    case 'stock': return { icon: 'register', txt: `הניחו ${t.n} מוצרים על הדוכן`, left };
+    case 'collect': return { icon: 'cash', txt: 'אספו את הכסף מהקופה', left };
+    case 'sell': return { icon: t.t, txt: `מכרו ${t.n} ${ITEMS[t.t].n}`, left };
+    case 'serve': return { icon: 'crew', txt: `שרתו ${t.n} לקוחות`, left };
+    case 'earn': return { icon: 'coin', txt: `הרוויחו ${fmt(t.n)}`, left };
+    case 'upgrade': return { icon: 'sickle', txt: t.n > 1 ? `קנו ${t.n} שדרוגים במחסן` : 'קנו שדרוג במחסן', left };
+    case 'vip': return { icon: 'star', txt: 'שרתו לקוח VIP עם כתר', left };
+    case 'gold': return { icon: 'star', txt: 'מצאו חיטת זהב בשדה', left };
+    case 'unlock': { const u = findUnlock(t.id); return { icon: u?.icon || 'house', col: u?.col, txt: `פתחו: ${u ? u.n : ''}`, left: 0 }; }
+  }
+}
+function genLevel(L) {
+  let plan = PLAN[L - 1];
+  if (!plan) {
+    seed = 1000 + L * 7;
+    const sel = sellable(), t = sel[Math.floor(srnd() * sel.length)];
+    let next = null; for (let k = 0; k < 400; k++) { const u = unlockList(k); if (!S.un.includes(u.id)) { next = u; break; } }
+    const k = L - PLAN.length;
+    plan = [['unlock', next.id], ['sell', t, Math.round(20 + L * 2.5)], srnd() < .5 ? ['earn', Math.round(4000 * Math.pow(1.3, k) / 100) * 100] : ['serve', 40 + L * 4]];
+  }
+  S.L = { n: L, tasks: plan.map(([k, a, b]) => { const t = k === 'unlock' ? { k, id: a, n: 1 } : k === 'sell' ? { k, t: a, n: b } : { k, n: a }; t.base = k === 'unlock' ? 0 : statOf(t); t.done = false; return t; }) };
+}
+let lvShown = false;
+function updateLevel() {
+  if (!S.L || S.L.n !== S.lvl) genLevel(S.lvl);
+  let all = true;
+  for (const t of S.L.tasks) {
+    const done = taskProg(t) >= 1;
+    if (done && !t.done) { t.done = true; SFX.buy(); const p = player.g.position; floatText('✓ משימה הושלמה', new V3(p.x, 2.8, p.z), '#b8f0a0'); }
+    if (!done) all = false;
+  }
+  if (all && !lvShown && started) { lvShown = true; showLevelUp(); }
+  const n = S.L.tasks.filter(t => t.done).length;
+  if (n !== lvBarN) { lvBarN = n; $('xpbar').firstElementChild.style.width = (100 * n / S.L.tasks.length) + '%'; $('lv').textContent = S.lvl; }
+}
+let lvBarN = -1;
+function showLevelUp() {
+  $('lvupT').textContent = `רמה ${S.lvl} הושלמה!`;
+  $('lvupR').textContent = fmt(levelReward(S.lvl));
+  $('lvup').classList.add('on'); SFX.level(); buzz([20, 40, 20]);
+  const p = player.g.position; burst(p.x, 2, p.z, [0xffd23f, 0xff6b5a, 0x5cc152, 0x3a8fd8, 0xffffff], 60, 5, 1.3, 8, 7);
+}
+$('lvupB').onclick = () => {
+  const r = levelReward(S.lvl);
+  addMoney(r, false, true);
+  S.lvl++; genLevel(S.lvl); lvShown = false; lvBarN = -1;
+  $('lvup').classList.remove('on');
+  floatText(`+${fmt(r)}`, new V3(player.g.position.x, 2.6, player.g.position.z), '#ffd23f');
+  toast(`רמה ${S.lvl}`, 'משימות חדשות · המחירים עלו ב־2%'); save();
+};
+function renderLevelPanel() {
+  $('lvpT').textContent = `רמה ${S.lvl}`;
+  $('lvpR').textContent = fmt(levelReward(S.lvl));
+  $('lvpL').innerHTML = S.L.tasks.map(t => {
+    const x = taskText(t), p = taskProg(t);
+    return `<li class="${p >= 1 ? 'dn' : ''}"><img src="${iconURL(x.icon, x.col)}" alt=""><div><b></b><span class="bar"><i style="width:${p * 100}%"></i></span></div><em>${p >= 1 ? '✓' : t.k === 'unlock' ? '' : x.left}</em></li>`;
+  }).join('');
+  [...$('lvpL').querySelectorAll('b')].forEach((b, i) => b.textContent = taskText(S.L.tasks[i]).txt);
+}
+$('lvl').onclick = () => { renderLevelPanel(); $('lvpanel').classList.add('on'); };
+$('lvpX').onclick = () => $('lvpanel').classList.remove('on');
+
 // ---------------------------------------------------------------- UI helpers
 const floats = [];
 function floatText(t, pos, color = '#fff') {
@@ -1217,14 +1392,11 @@ let toastT = 0;
 function toast(t, sub = '') { const el = $('toast'); el.innerHTML = ''; el.append(t); if (sub) { const s = document.createElement('small'); s.textContent = sub; el.appendChild(s); } el.classList.add('on'); toastT = 2.4; }
 const maxEl = document.createElement('div'); maxEl.className = 'max'; maxEl.textContent = 'MAX'; maxEl.style.display = 'none'; ov.appendChild(maxEl);
 $('coinimg').src = iconURL('coin');
-$('logo').src = iconURL('logo');
+$('logo').src = iconURL('logo'); $('lvupS').src = iconURL('star');
+$('lvupI').src = iconURL('coin'); $('lvpI').src = iconURL('coin');
 let carryKey = '';
 function updateHUD() {
-  if (moneyDirty) {
-    $('mv').textContent = fmt(S.money); $('lv').textContent = S.lvl;
-    $('xpbar').firstElementChild.style.width = (100 * S.xp / xpNeed(S.lvl)) + '%';
-    moneyDirty = false; if (shopOpen) shopButtons();
-  }
+  if (moneyDirty) { $('mv').textContent = fmt(S.money); moneyDirty = false; if (shopOpen) shopButtons(); }
   const counts = {}; for (const it of playerBox.items) counts[it.type] = (counts[it.type] || 0) + 1;
   const key = JSON.stringify(counts);
   if (key !== carryKey) {
@@ -1236,7 +1408,7 @@ const _pr = new V3();
 function toScreen(v) { _pr.copy(v).project(camera); return [(_pr.x + 1) / 2 * innerWidth, (1 - _pr.y) / 2 * innerHeight, _pr.z < 1]; }
 function updateOverlays(dt) {
   for (const cu of customers) {
-    const show = (cu.st === 'queue' && cu.slot < registers + 2) || (cu.st === 'leave' && (cu.lt -= dt) > 0);
+    const show = (cu.st === 'queue' && cu.slot < 2) || (cu.st === 'leave' && (cu.lt -= dt) > 0);
     if (!show) { cu.el.style.display = 'none'; continue; }
     const [x, y, vis] = toScreen(_v.set(cu.c.g.position.x, 2.05 + cu.box.items.length * .2, cu.c.g.position.z));
     cu.el.style.display = vis ? '' : 'none'; cu.el.style.left = x + 'px'; cu.el.style.top = y + 'px';
@@ -1257,46 +1429,61 @@ arrow.rotation.order = 'YXZ'; scene.add(arrow);
 const marker = mesh([part(G.cone(.5, .75, 12), 0xffc21a, [0, 0, 0], [Math.PI, 0, 0]), part(G.cyl(.2, .2, .75, 10), 0xffc21a, [0, .7, 0])], true, false);
 scene.add(marker);
 let goalKey = '';
+const padPos = pd => new V3(pd.x, 0, pd.z);
+const fieldPos = f => new V3((f.x0 + f.x1) / 2, 0, (f.z0 + f.z1) / 2);
+function sourceOf(type) { // where a product comes from
+  const f = fields.find(x => x.on && x.crop === type); if (f) return fieldPos(f);
+  const st = stations.find(x => x.on && x.recipe.out === type); return st ? padPos(st.out) : null;
+}
+function standFor(type) { const s = stands[type]; return s && s.on && s.box.items.length < s.pad.cap ? s : null; }
+function earnTarget() { // the most useful place to go to make money right now
+  for (let i = playerBox.items.length - 1; i >= 0; i--) { const s = standFor(playerBox.items[i].type); if (s) return padPos(s.pad); }
+  for (let i = playerBox.items.length - 1; i >= 0; i--) { const d = destFor(playerBox.items[i].type, null); if (d) return padPos(d); }
+  if (playerBox.items.length) return padPos(wholePad);
+  const rich = activeStands().filter(s => s.cash.items.length).sort((a, b) => b.cash.items.length - a.cash.items.length)[0];
+  if (rich) return padPos(rich.cashPad);
+  const empty = activeStands().filter(s => !s.box.items.length && s.queue.length).map(s => sourceOf(s.type)).find(Boolean);
+  return empty || (workers.length ? null : fieldPos(F('wheat1')));
+}
+function taskTarget(t) {
+  switch (t.k) {
+    case 'harvest': return fieldPos(F('wheat1'));
+    case 'stock': return earnTarget() || fieldPos(F('wheat1'));
+    case 'collect': return earnTarget();
+    case 'sell': { if (playerBox.items.some(i => i.type === t.t) && standFor(t.t)) return padPos(stands[t.t].pad); return stands[t.t]?.box.items.length ? earnTarget() : sourceOf(t.t); }
+    case 'upgrade': return shedPad.on ? padPos(shedPad) : null;
+    case 'gold': { const f = fields.find(x => x.golden >= 0); return f ? new V3(f.plants[f.golden].x, 0, f.plants[f.golden].z) : null; }
+    case 'unlock': { const u = findUnlock(t.id), pd = unlockPads.get(t.id); if (!u || !pd) return earnTarget(); return S.money + (S.paid[u.id] || 0) >= u.cost ? padPos(pd) : earnTarget(); }
+    default: return earnTarget();
+  }
+}
 function objective() {
-  const fc = (f) => new V3((f.x0 + f.x1) / 2, 0, (f.z0 + f.z1) / 2);
-  if (S.tut === 0) return { k: 't0', icon: 'wheat', t: 'היכנסו לשדה וקצרו חיטה', p: Math.min(1, S.stats.harvested / 6), at: fc(F('wheat1')), done: S.stats.harvested >= 6 };
-  if (S.tut === 1) return { k: 't1', icon: 'register', t: 'עמדו על משטח הדוכן כדי להניח את החיטה', p: Math.min(1, S.stats.stocked / 5), at: new V3(counterPad.x, 0, counterPad.z), done: S.stats.stocked >= 5 || (playerBox.items.length === 0 && S.stats.stocked > 0) };
-  if (S.tut === 2) return { k: 't2', icon: 'cash', t: cashBox.items.length ? 'אספו את הכסף מהקופה' : 'הלקוחות קונים… עוד רגע יש כסף', p: S.stats.collected > 0 ? 1 : 0, at: new V3(cashPad.x, 0, cashPad.z), done: S.stats.collected > 0 || !!cashier };
   for (const h of S.hints) {
     const u = UNL.find(x => x.id === h); if (!u || S.hintDone.includes(h)) continue;
     const pd = u.hint.pad();
-    const done = u.hint.up ? Object.values(S.up).some(v => v > 0) : u.hint.st.recv >= 3;
+    const done = u.hint.up ? S.stats.upgrades > 0 || Object.values(S.up).some(v => v > 0) : u.hint.st.recv >= 3;
     if (done) { S.hintDone.push(h); continue; }
-    return { k: 'h' + h, icon: u.hint.up ? 'sickle' : pd.type, t: u.hint.t, p: u.hint.up ? 0 : u.hint.st.recv / 3, at: new V3(pd.x, 0, pd.z) };
+    return { k: 'h' + h, icon: u.hint.up ? 'sickle' : pd.type, t: u.hint.t, p: u.hint.up ? 0 : u.hint.st.recv / 3, at: padPos(pd) };
   }
-  // next unlock
-  let u = null; for (let k = 0; k < 400; k++) { const x = unlockList(k); if (!S.un.includes(x.id)) { u = x; break; } }
-  const paid = S.paid[u.id] || 0, have = S.money + paid;
-  return { k: 'u' + u.id, icon: u.icon, col: u.col, t: have >= u.cost ? `פתחו: ${u.n}` : `אספו ${fmt(u.cost - have)} כדי לפתוח: ${u.n}`, p: Math.min(1, have / u.cost), at: new V3(u.x, 0, u.z), soft: have < u.cost };
+  const t = S.L.tasks.find(x => !x.done);
+  if (!t) return { k: 'lv', icon: 'star', t: 'כל המשימות הושלמו! אספו את הפרס', p: 1, at: null };
+  const x = taskText(t);
+  let p = taskProg(t), txt = x.txt;
+  if (t.k === 'unlock') { const u = findUnlock(t.id), have = S.money + (S.paid[t.id] || 0); p = Math.min(1, have / u.cost); if (have < u.cost) txt += ` (חסרים ${fmt(u.cost - have)})`; }
+  else if (t.n > 1) txt += ` · ${fmt(statOf(t) - t.base)}/${fmt(t.n)}`;
+  return { k: 't' + S.lvl + t.k + (t.id || t.t || ''), icon: x.icon, col: x.col, t: txt, p, at: taskTarget(t) };
 }
 function updateGoal(dt) {
   const o = objective();
-  if (o.done) { S.tut++; $('goal').classList.remove('done'); void $('goal').offsetWidth; $('goal').classList.add('done'); SFX.buy(); return; }
-  if (o.k + o.t !== goalKey) {
-    goalKey = o.k + o.t;
-    $('goal').querySelector('img').src = iconURL(o.icon, o.col);
-    $('goal').querySelector('.t').textContent = o.t;
-  }
+  if (o.k !== goalKey) { if (goalKey) { $('goal').classList.remove('done'); void $('goal').offsetWidth; $('goal').classList.add('done'); } goalKey = o.k; $('goal').querySelector('img').src = iconURL(o.icon, o.col); }
+  if ($('goal').querySelector('.t').textContent !== o.t) $('goal').querySelector('.t').textContent = o.t;
   $('goal').querySelector('.bar i').style.width = (o.p * 100) + '%';
-  // arrow + marker
-  const p = player.g.position;
-  let at = o.at;
-  if (o.soft && at) { // not enough money yet: point at whatever earns money
-    if (playerBox.items.length && counterBox.items.length < counterPad.cap) at = new V3(counterPad.x, 0, counterPad.z);
-    else if (cashBox.items.length) at = new V3(cashPad.x, 0, cashPad.z);
-    else if (!workers.length) at = new V3((F('wheat1').x0 + F('wheat1').x1) / 2, 0, (F('wheat1').z0 + F('wheat1').z1) / 2);
-    else at = null;
-  }
-  const show = !!at;
-  marker.visible = arrow.visible = show;
-  if (!show) return;
+  const p = player.g.position, at = o.at;
+  marker.visible = arrow.visible = !!at;
+  if (!at) return;
   const dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz);
   marker.position.set(at.x, 2.6 + Math.sin(performance.now() / 220) * .25, at.z); marker.rotation.y += dt * 2;
+  marker.visible = d > 1.2;
   arrow.visible = d > 3.2;
   const a = Math.atan2(dx, dz);
   arrow.position.set(p.x + Math.sin(a) * 1.5, .08, p.z + Math.cos(a) * 1.5);
@@ -1310,7 +1497,8 @@ const UPG = [
   { id: 'speed', icon: 'boot', n: 'מגפי ריצה', d: () => `מהירות +9%`, base: 40, m: 1.7, max: 10 },
   { id: 'reach', icon: 'sickle', n: 'מגל רחב', d: () => `קוצרים בטווח רחב יותר`, base: 55, m: 1.75, max: 8 },
   { id: 'grow', icon: 'sprout', n: 'דשן ותנורים', d: () => `צמיחה וייצור מהירים ב־14%`, base: 90, m: 1.8, max: 12 },
-  { id: 'price', icon: 'tag', n: 'דוכן מעוצב', d: () => `מחירי מכירה +10%`, base: 140, m: 1.85, max: 99 },
+  { id: 'shelf', icon: 'register', n: 'מדפים גדולים', d: () => `כל דוכן מחזיק ${UP.shelf()} → ${UP.shelf() + 6}`, base: 70, m: 1.7, max: 10 },
+  { id: 'price', icon: 'tag', n: 'דוכנים מעוצבים', d: () => `מחירי מכירה +10%`, base: 140, m: 1.85, max: 99 },
   { id: 'crew', icon: 'crew', n: 'אימון פועלים', d: () => `פועלים: נשיאה ${UP.wcap()} → ${UP.wcap() + 2}, מהירים יותר`, base: 220, m: 1.8, max: 12, need: () => workers.length > 0 },
 ];
 const upCost = u => Math.round(u.base * Math.pow(u.m, S.up[u.id]));
@@ -1327,7 +1515,8 @@ $('cards').addEventListener('click', e => {
   const b = e.target.closest('.buy'); if (!b || b.disabled) return;
   const u = UPG.find(x => x.id === b.dataset.u), c = upCost(u);
   if (S.money < c) return;
-  S.money -= c; S.up[u.id]++; moneyDirty = true; SFX.buy(); buzz(15);
+  S.money -= c; S.up[u.id]++; S.stats.upgrades++; moneyDirty = true; SFX.buy(); buzz(15);
+  for (const st of Object.values(stands)) { st.pad.cap = UP.shelf(); if (st.on) st.pad.redraw(); }
   const p = player.g.position; burst(p.x, 1.5, p.z, [0xffd23f, 0x5cc152, 0xffffff], 18, 3);
   renderShop(); save();
 });
@@ -1365,7 +1554,7 @@ let hinted = false;
 function hideHint() { if (!hinted) { hinted = true; $('hint').style.opacity = 0; } }
 
 // ---------------------------------------------------------------- player update
-let padT = 0, harvestT = 0, lastPad = null;
+let padT = 0, harvestT = 0, lastPad = null, padStay = 0;
 function collide(p, r = .38) {
   for (const [x0, x1, z0, z1] of colliders) {
     const cx = clamp(p.x, x0, x1), cz = clamp(p.z, z0, z1), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
@@ -1403,23 +1592,31 @@ function updatePlayer(dt) {
   // pads
   padT -= dt;
   let cur = null; for (const pd of pads) if (onPad(pd, p.x, p.z)) { cur = pd; break; }
-  if (cur !== lastPad) { padT = .12; lastPad = cur; if (cur !== shedPad) shopDismissed = false; }
+  padStay = cur === lastPad ? padStay + dt : 0;
+  if (cur !== lastPad) { padT = .12; lastPad = cur; toldPad = null; if (cur !== shedPad) shopDismissed = false; }
   setShop(cur === shedPad && cur.on && !shopDismissed);
   if (cur && padT <= 0) usePad(cur);
 }
 function usePad(pd) {
   const b = playerBox;
-  if (pd.kind === 'in' || pd.kind === 'counter') {
+  if (pd.kind === 'whole' && padStay < .8) return; // a short stay first, so walking past never sells the stack by accident
+  if (pd.kind === 'in' || pd.kind === 'stand' || pd.kind === 'whole') {
     const it = [...b.items].reverse().find(i => padAccepts(pd, i.type));
-    if (it) { moveItem(it, pd.box, .28); afterDrop(pd, true); SFX.drop(); padT = .06; }
+    if (it) { dropTo(pd, it); afterDrop(pd, true); SFX.drop(); padT = pd.kind === 'whole' ? .09 : .06; }
+    else if (pd !== toldPad && b.items.length && pd.kind !== 'whole') { // explain why nothing happened
+      toldPad = pd; const p = player.g.position;
+      floatText(pd.box.items.length >= pd.cap ? 'המדף מלא' : `כאן רק ${ITEMS[pd.type].n}`, new V3(p.x, 2.6, p.z), '#fff');
+    }
   } else if (pd.kind === 'out') {
     if (b.items.length < UP.cap() && pd.box.items.length) { moveItem(pd.box.items[pd.box.items.length - 1], b, .28); pd.redraw(); SFX.pick(); padT = .06; }
   } else if (pd.kind === 'cash') {
     let k = 0;
-    while (cashBox.items.length && k < 3) { const it = cashBox.items[cashBox.items.length - 1]; moveItem(it, walletSink, .25); k++; }
-    if (!cashBox.items.length && pendingCash > 0) { addMoney(pendingCash); pendingCash = 0; }
+    const cb = pd.box, s = pd.stand;
+    while (cb.items.length && k < 3) { moveItem(cb.items[cb.items.length - 1], walletSink, .25); k++; }
+    if (!cb.items.length && s.pend > 0) { addMoney(s.pend); s.pend = 0; k++; }
     if (k) { S.stats.collected++; padT = .03; }
   } else if (pd.kind === 'unlock') {
+    if (padStay < .3) return; // crossing a price circle doesn't spend money
     const u = pd.u, paid = S.paid[u.id] || 0, rem = u.cost - paid;
     if (S.money >= 1 && rem > 0) {
       const step = Math.min(S.money, rem, Math.max(1, Math.ceil(u.cost / 36)));
@@ -1429,13 +1626,14 @@ function usePad(pd) {
     }
   }
 }
+let toldPad = null;
 const walletSink = makeBox((b) => b.items.forEach(it => it.tgt.set(player.g.position.x, 1.6, player.g.position.z)), { sink: true, onArrive: it => addMoney(it.v) });
 const sinkCache = new Map();
 function payInSink(pd) { if (!sinkCache.has(pd)) sinkCache.set(pd, sinkAt(pd.x, .1, pd.z)); return sinkCache.get(pd); }
 function completeUnlock(u) {
   S.un.push(u.id); delete S.paid[u.id];
   if (u.hint) S.hints.push(u.id);
-  applyUnlock(u, true);
+  applyUnlock(u, true); enableStands(true);
   refreshUnlockPads();
   toast('נפתח!', u.n); SFX.unlock(); buzz([20, 40, 20]);
   burst(u.x, 1, u.z, [0xffd23f, 0xff6b5a, 0x5cc152, 0x3a8fd8, 0xffffff, 0xe85d75], 60, 5, 1.3, 8, 7);
@@ -1486,20 +1684,25 @@ function restore() {
   muted = !!S.mute; setMuteIcon();
   // world state
   for (let k = 0; k < S.un.length + 3 && k < 500; k++) { const u = unlockList(k); if (S.un.includes(u.id)) applyUnlock(u, false); }
+  enableStands(false);
   paintGround(); rebuildFences(); refreshUnlockPads();
   enableField(F('wheat1'), false); // starting field is always there
   paintGround(); rebuildFences();
   player.g.position.set(S.p[0], 0, S.p[1]); collide(player.g.position);
   const spawnIn = (type, box) => { const it = newItem(type, 0, 0, 0); it.box = box; box.items.push(it); it.snap = true; };
   S.carry.forEach(t => ITEMS[t] && spawnIn(t, playerBox));
-  S.counter.forEach(t => ITEMS[t] && spawnIn(t, counterBox));
+  // older saves had one shared counter: each item goes to its own stand now
+  const shelf = Object.assign({}, S.shelf); for (const t of S.counter || []) shelf[t] = (shelf[t] || 0) + 1; S.counter = [];
+  for (const [t, n] of Object.entries(shelf)) { const st = stands[t]; if (!ITEMS[t]) continue; const keep = st?.on ? Math.min(n, st.pad.cap) : 0; for (let i = 0; i < keep; i++) spawnIn(t, st.box); S.money += (n - keep) * ITEMS[t].price; }
+  if (S.cash > 0) { S.scash.wheat = (S.scash.wheat || 0) + S.cash; S.cash = 0; }
+  for (const [t, v] of Object.entries(S.scash)) { const st = stands[t]; if (!st?.on || v <= 0) continue; const n = Math.min(12, Math.ceil(v / 5)); for (let i = 0; i < n; i++) { const it = newItem('cash', 0, 0, 0, v / n); it.box = st.cash; st.cash.items.push(it); it.snap = true; } }
   for (const st of stations) if (st.on && S.st[st.id]) {
     for (const [t, n] of Object.entries(S.st[st.id].in || {})) if (st.ins[t]) for (let i = 0; i < Math.min(n, 20); i++) spawnIn(t, st.ins[t].box);
     for (let i = 0; i < Math.min(S.st[st.id].out || 0, 20); i++) spawnIn(st.recipe.out, st.out.box);
   }
-  if (S.cash > 0) { const n = Math.min(24, Math.ceil(S.cash / 5)); for (let i = 0; i < n; i++) { const it = newItem('cash', 0, 0, 0, S.cash / n); it.box = cashBox; cashBox.items.push(it); it.snap = true; } }
   for (const st of stations) if (st.on) st.recv = 3; // hints for loaded stations are done
-  showPad(counterPad, false); showPad(cashPad, false);
+  showPad(wholePad, false);
+  if (!S.L || S.L.n !== S.lvl) genLevel(S.lvl);
   pads.forEach(pd => pd.on && pd.redraw());
   // offline earnings
   const away = (Date.now() - (S.t || Date.now())) / 1000;
@@ -1511,7 +1714,17 @@ function restore() {
     $('play').textContent = 'אספו והמשיכו';
     offline = earn;
   } else if (S.stats.harvested > 0) { $('welcome').textContent = 'החווה מחכה לכם.'; $('play').textContent = 'המשיכו לשחק'; }
+  // daily gift: a little more each day in a row, up to a week
+  const today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
+  if (S.stats.harvested > 0 && S.day !== today) {
+    const streak = S.day === yest ? S.streak + 1 : 1;
+    daily = { streak, v: Math.round((30 + 25 * S.lvl) * (1 + .25 * Math.min(streak - 1, 6))) };
+    const g = $('gift'); g.style.display = '';
+    g.innerHTML = `<p><b>מתנה יומית</b>${streak > 1 ? ` · ${streak} ימים ברצף` : ''}</p><div class="pill" style="display:inline-flex;font-size:26px;min-height:48px"><img src="${iconURL('coin')}" alt="">${fmt(daily.v)}</div>`;
+    $('play').textContent = 'אספו והמשיכו';
+  } else if (!S.day) S.day = today;
 }
+let daily = null;
 let offline = 0;
 function setMuteIcon() { $('sndw').style.display = muted ? 'none' : ''; $('bsnd').setAttribute('aria-pressed', String(!muted)); }
 $('bsnd').onclick = () => { muted = !muted; S.mute = muted; setMuteIcon(); ac(); save(); };
@@ -1526,13 +1739,16 @@ $('yes').onclick = () => { resetting = true; try { localStorage.removeItem(KEY);
 let resetting = false;
 $('play').onclick = () => {
   ac(); $('splash').classList.remove('on');
-  if (offline) { addMoney(offline); floatText(`+${fmt(offline)}`, new V3(player.g.position.x, 2.5, player.g.position.z), '#ffd23f'); offline = 0; }
+  const bonus = offline + (daily ? daily.v : 0);
+  if (daily) { S.day = new Date().toDateString(); S.streak = daily.streak; daily = null; }
+  if (bonus) { addMoney(bonus, false, true); floatText(`+${fmt(bonus)}`, new V3(player.g.position.x, 2.5, player.g.position.z), '#ffd23f'); offline = 0; save(); }
   if (S.stats.harvested > 0) hideHint();
   started = true;
 };
 let started = false;
 
-const stall = B.stall(); stall.position.set(0, 0, 9.1); scene.add(stall); addCollider(0, 9.1, 5, 1.4);
+const crate = mesh([part(G.box(1.3, .7, .9), 0x9c6b3e, [0, .35, 0]), part(G.box(1.36, .1, .96), 0x7a5230, [0, .66, 0]), part(G.box(1.32, .08, .92), 0xc28a52, [0, .2, 0]), part(G.box(.08, 1.3, .08), 0x8a5a2b, [-.5, .65, -.38]), part(G.box(1.1, .45, .06), 0xffc21a, [0, 1.15, -.4])]);
+crate.position.set(13.4, 0, 1.2); scene.add(crate); addCollider(13.4, 1.2, 1.3, .9);
 for (const f of fields) occupied.push([f.x0 - 1, f.x1 + 1, f.z0 - 1, f.z1 + 1]);
 for (const st of stations) occupied.push([st.x - st.w / 2 - 2.5, st.x + st.w / 2 + 2.5, st.z - st.d / 2 - 4, st.z + st.d / 2 + 3]);
 resize();
@@ -1548,7 +1764,7 @@ function frame(now) {
   if (started) updatePlayer(dt); else animChar(player, 0, dt);
   updateFields(dt); updateStations(dt); updateWorkers(dt); updateCustomers(dt); updateGold(dt);
   updateItems(dt); updateParticles(dt); updatePops(dt); updateCamera(dt);
-  updateGoal(dt); updateHUD(); updateOverlays(dt);
+  updateLevel(); updateGoal(dt); updateHUD(); updateOverlays(dt);
   rateT += dt; if (rateT > 10) { S.rate = lerp(S.rate, incomeWin / rateT, .3); incomeWin = 0; rateT = 0; }
   saveT += dt; if (saveT > 4 && !resetting) { saveT = 0; save(); }
   // keep counter / cash labels fresh
@@ -1558,7 +1774,7 @@ function frame(now) {
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
 
 // test/debug hooks
-window.__farm = { pads, unlockPads, counterBox, fields, S, give: v => addMoney(v, true), tp: (x, z) => player.g.position.set(x, 0, z), get state() { return S; }, unl: () => S.un.slice(), workers, customers, stations };
+window.__farm = { pads, unlockPads, stands, fields, S, give: v => addMoney(v, true), tp: (x, z) => player.g.position.set(x, 0, z), get state() { return S; }, unl: () => S.un.slice(), workers, customers, stations };
 </script>
 </body>
 </html>
