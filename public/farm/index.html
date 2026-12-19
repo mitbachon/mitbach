@@ -2577,7 +2577,7 @@ $('stgB').onclick = () => { $('stg').classList.remove('on'); if (stgOpen >= 0) c
 
 // ---------------------------------------------------------------- lobby
 let lobbyOn = true, lobbyTab = 'stages', codeArm = false;
-const SHARE_URL = '';
+const SHARE_URL = 'https://mitbachon.github.io/mitbach/farm/';
 const shareURL = () => SHARE_URL || (/^https?:$/.test(location.protocol) && !/claudeusercontent|claude\.ai|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : '');
 function lobbyMoney() { $('lbM').querySelector('span').textContent = fmt(S.money); $('lbMI').src = iconURL('coin'); }
 function openLobby(tab) {
