@@ -33,10 +33,12 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff2,webmanifest}'],
+        // the gang game under /loko/ is a separate page with its own files
+        globIgnores: ['loko/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         // older versions under /v1/ etc. have their own pages
-        navigateFallbackDenylist: [/\/v\d+\//],
+        navigateFallbackDenylist: [/\/v\d+\//, /\/loko\//],
         cleanupOutdatedCaches: true,
       },
     }),
