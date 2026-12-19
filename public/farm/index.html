@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>חוות הזהב</title>
-<meta name="claude:search" content="חוות הזהב: משחק חווה תלת־ממדי בעברית בסגנון ארקייד־איידל. קוצרים חיטה וגזר, מאכילים תרנגולות ופרות, אופים פאי ומייצרים גבינה ומיץ, ומוכרים בשוק שבו לכל מוצר דוכן ותור משלו. עולם אחד מתמשך עם רמות ומשימות, פועלים, שדרוגים, מתנה יומית ושמירה אוטומטית. Farm arcade idle game with a joystick, carrying a stack of crops to customers.">
+<meta name="claude:search" content="חוות הזהב: משחק חווה תלת־ממדי בעברית בסגנון ארקייד־איידל. קוצרים, מגדלים, אופים ומוכרים בשוק שבו לכל מוצר דוכן ותור משלו, וממלאים הזמנות של משאית נגד השעון. עולם אחד מתמשך עם רמות, אירועים כמו שעת עומס וגשם, כלב חווה, קומבו מכירות, הישגים, פועלים ושדרוגים, ושמירה בחשבון. Farm arcade idle game with a joystick, carrying a stack of crops to customers.">
 <meta name="theme-color" content="#7cc04a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,6 +100,31 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .stats b{display:block;font-size:20px;direction:ltr}
 #splash .logo{width:160px;height:160px;margin:-10px auto 0}
 .how{text-align:right;font-size:15px;line-height:1.55;padding-right:18px;margin:8px 0}
+#saved{position:absolute;top:9px;left:calc(100% + 8px);background:rgba(40,24,10,.62);color:#fff;font-weight:700;font-size:13px;border-radius:999px;padding:6px 11px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+#saved.on{opacity:1}
+.rb.dot{position:relative}
+.rb.dot::after{content:"";position:absolute;top:1px;right:1px;width:13px;height:13px;border-radius:50%;background:var(--red);border:2px solid #fff}
+#order{top:calc(64px + var(--st));left:calc(10px + var(--sl));background:#fff8e6;border:3px solid #3b2412;border-radius:16px;padding:6px 8px 8px;display:none;pointer-events:none;box-shadow:0 4px 0 rgba(59,36,18,.35);max-width:min(260px,calc(100vw - 170px))}
+#order.on{display:block}
+#order .oh{display:flex;align-items:center;gap:6px;font-weight:900;font-size:14px}
+#order .oh img{width:30px;height:30px}
+#order .oh span{margin-inline-start:auto;direction:ltr;color:#a3362c;font-size:16px}
+#order .rows{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+#order .rows div{display:flex;align-items:center;gap:2px;font-weight:900;font-size:15px;direction:ltr;background:#fff;border:2px solid #e2cfa6;border-radius:10px;padding:1px 6px 1px 2px}
+#order .rows div.dn{background:#eaf8e2;border-color:#9fd88a;color:#2b7a3a}
+#order .rows img{width:26px;height:26px}
+#ev{top:calc(86px + var(--st));left:50%;transform:translateX(-50%) scale(.8);opacity:0;pointer-events:none;transition:.3s;background:#3b2412;color:#fff;border-radius:999px;padding:4px 16px 4px 6px;display:flex;gap:8px;align-items:center;font-weight:800;font-size:15px;white-space:nowrap}
+#ev.on{opacity:1;transform:translateX(-50%)}
+#ev img{width:30px;height:30px}
+#ev b{color:var(--gold);direction:ltr;min-width:2ch}
+#boost{left:calc(18px + var(--sl));bottom:calc(20px + var(--sb));width:68px;height:68px;border-radius:50%;display:none;place-items:center;background:conic-gradient(var(--gold) calc(var(--p,1) * 360deg),#b9ad96 0);border:4px solid #3b2412;box-shadow:0 5px 0 rgba(59,36,18,.4)}
+#boost.on{display:grid}
+#boost svg{width:36px;height:36px}
+#boost.go{animation:bump .5s infinite}
+@media (max-width:640px){#ev{top:auto;bottom:calc(86px + var(--sb))}#ev .d{display:none}#boost{bottom:calc(86px + var(--sb));left:calc(12px + var(--sl));width:60px;height:60px}}
+.tasks .buy{min-width:72px;font-size:15px;padding:6px 8px}
+#menu h2{margin:16px 0 0;font-size:22px}
+claude-share{display:block;margin-top:10px}
 #fade{position:fixed;inset:0;background:#7cc04a;z-index:20;display:grid;place-items:center;font-weight:900;font-size:28px;color:#fff;transition:opacity .5s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -118,7 +143,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="btns" class="ui">
   <button class="rb" id="bmenu" aria-label="תפריט"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <button class="rb" id="bsnd" aria-label="צליל"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path id="sndw" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <div id="saved">נשמר ✓</div>
 </div>
+<div id="order" class="ui" aria-live="polite"><div class="oh"><img id="ordI" alt=""><b>הזמנת משאית</b><span id="ordT"></span></div><div class="rows" id="ordL"></div></div>
+<div id="ev" class="ui"><img alt=""><span class="n"></span><span class="d"></span><b></b></div>
+<button id="boost" class="ui" aria-label="ריצה מהירה (רווח)"><svg viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L9.5 22 19 9.5h-6z" fill="#fff" stroke="#3b2412" stroke-width="2" stroke-linejoin="round"/></svg></button>
 <div id="goal" class="ui"><img alt=""><div><div class="t"></div><div class="bar"><i></i></div></div></div>
 <div id="hint" class="ui out"><div class="hand"></div>גררו על המסך כדי ללכת</div>
 <div id="toast" class="ui out"></div>
@@ -162,13 +191,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="box">
     <h1 style="font-size:30px">החווה שלי</h1>
     <div class="stats" id="stats"></div>
+    <p id="savest" style="font-size:14px;color:#7a5a36"></p>
+    <h2>הישגים</h2>
+    <ul class="tasks" id="ach"></ul>
+    <h2>איך משחקים</h2>
     <ul class="how">
-      <li>הולכים עם גרירה על המסך, או עם החצים / WASD.</li>
+      <li>הולכים עם גרירה על המסך, או עם החצים / WASD. הכפתור הצהוב (או רווח) נותן ריצה מהירה.</li>
       <li>נכנסים לשדה כדי לקצור. הערימה על הגב גדלה.</li>
       <li>עומדים על משטח כדי להניח או לאסוף. עומדים בעיגול מחיר כדי לשלם ולפתוח.</li>
+      <li>משאית ההזמנות משלמת פי 2.5, אבל רק עד שהזמן נגמר.</li>
       <li>פועלים קוצרים ומובילים לבד. גם כשאתם לא במשחק, החווה ממשיכה להרוויח.</li>
     </ul>
     <button class="big" id="menux">חזרה למשחק</button><br>
+    <claude-share></claude-share>
     <button class="ghost" id="reset">התחלה מחדש</button>
   </div>
 </div>
@@ -178,6 +213,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p>כל הכסף, השדרוגים והמבנים יימחקו.</p>
     <button class="big" id="yes" style="background:#e8473b;color:#fff;box-shadow:0 5px 0 #9c2a21">כן, למחוק</button><br>
     <button class="ghost" id="no" style="color:#3b2412">ביטול</button>
+  </div>
+</div>
+<div id="cloudq" class="ui modal">
+  <div class="box">
+    <h1 style="font-size:28px">נמצאה התקדמות שמורה</h1>
+    <p id="cloudqT"></p>
+    <button class="big" id="cloudYes">טענו אותה</button><br>
+    <button class="ghost" id="cloudNo" style="color:#3b2412">המשיכו מכאן</button>
   </div>
 </div>
 
@@ -293,6 +336,25 @@ function ic(c, type, x, y, s, col) {
     case 'star':
       c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 20 : 46, a = i * Math.PI / 5 - Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); F('#ffd23f');
       break;
+    case 'truck':
+      rr(-48, -34, 60, 54, 6); F('#fff3dc');
+      c.fillStyle = '#e8473b'; c.fillRect(-45, -6, 54, 10);
+      poly([[12, -16], [32, -16], [46, 2], [46, 20], [12, 20]]); F('#e8473b');
+      poly([[18, -10], [30, -10], [39, 2], [18, 2]]); F('#9fd8ff');
+      for (const x of [-28, 28]) { el(x, 26, 12, 12); F('#3b2412'); el(x, 26, 4, 4); c.fillStyle = '#d0d0d0'; c.fill(); }
+      break;
+    case 'bolt':
+      poly([[10, -50], [-30, 8], [-4, 8], [-12, 50], [30, -10], [4, -10]]); F('#ffd23f');
+      break;
+    case 'rain':
+      c.beginPath(); c.arc(-18, -8, 20, Math.PI * .5, Math.PI * 1.5); c.arc(4, -22, 24, Math.PI, 0); c.arc(26, -6, 18, Math.PI * 1.5, Math.PI * .5); c.closePath(); F('#eef6fd');
+      c.strokeStyle = '#3a8fd8'; c.lineWidth = 7; for (const x of [-20, 0, 20]) { c.beginPath(); c.moveTo(x + 4, 24); c.lineTo(x - 4, 44); c.stroke(); }
+      break;
+    case 'trophy':
+      c.lineWidth = 9; c.beginPath(); c.arc(-30, -24, 14, Math.PI * .5, Math.PI * 1.5); c.stroke(); c.beginPath(); c.arc(30, -24, 14, -Math.PI * .5, Math.PI * .5); c.stroke(); c.lineWidth = 6;
+      c.beginPath(); c.moveTo(-32, -44); c.lineTo(32, -44); c.lineTo(28, -8); c.bezierCurveTo(24, 12, -24, 12, -28, -8); c.closePath(); F('#ffc93a');
+      rr(-8, 8, 16, 20, 3); F('#e7a512'); rr(-26, 28, 52, 16, 4); F('#8a5a2b');
+      break;
     case 'logo':
       el(0, 0, 48, 48); F('#ffc93a');
       c.save(); c.scale(.8, .8); c.translate(0, 4); ic(c, 'wheat', 0, 0, 100); c.restore();
@@ -322,7 +384,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
-const SKY = new THREE.Color(0x9fd8ff), DUSK = new THREE.Color(0xf6b38a);
+const SKY = new THREE.Color(0x9fd8ff), DUSK = new THREE.Color(0xf6b38a), RAINSKY = new THREE.Color(0x8b9fb2);
 scene.background = SKY.clone();
 scene.fog = new THREE.Fog(0x9fd8ff, 55, 110);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 220);
@@ -650,16 +712,19 @@ const SFX = {
   buy: () => { tone(660, .1, 'triangle', .14); tone(990, .16, 'triangle', .14, 0, .08); },
   sold: () => { tone(988, .09, 'sine', .14); tone(1318, .14, 'sine', .12, 0, .07); },
   gold: () => [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, .18, 'sine', .12, 0, i * .06)),
+  honk: () => { tone(392, .16, 'square', .05); tone(330, .26, 'square', .05, 0, .2); },
+  bark: () => { tone(620, .07, 'sawtooth', .05, 380, 0, 'b'); tone(600, .09, 'sawtooth', .05, 360, .13); },
+  whoosh: () => tone(260, .35, 'sawtooth', .04, 900),
+  event: () => [659, 880, 1046, 880, 1318].forEach((f, i) => tone(f, .16, 'triangle', .1, 0, i * .08)),
 };
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } };
 
 // ---------------------------------------------------------------- save state
 const KEY = 'golden-farm-save-v1';
-const DEF = () => ({ v: 1, money: 0, lvl: 1, L: null, up: { cap: 0, speed: 0, reach: 0, grow: 0, price: 0, crew: 0, shelf: 0 }, un: [], paid: {}, hints: [], hintDone: [], stats: { sold: 0, earned: 0, harvested: 0, stocked: 0, collected: 0, customers: 0, upgrades: 0, vips: 0, golds: 0, byItem: {} }, rate: 0, t: Date.now(), p: [0, 2], carry: [], counter: [], cash: 0, shelf: {}, scash: {}, st: {}, mute: false, signs: 0, day: '', streak: 0 });
+let resetting = false;
+const DEF = () => ({ v: 1, money: 0, lvl: 1, L: null, up: { cap: 0, speed: 0, reach: 0, grow: 0, price: 0, crew: 0, shelf: 0 }, un: [], paid: {}, hints: [], hintDone: [], stats: { sold: 0, earned: 0, harvested: 0, stocked: 0, collected: 0, customers: 0, upgrades: 0, vips: 0, golds: 0, orders: 0, bestCombo: 0, byItem: {} }, rate: 0, t: Date.now(), p: [0, 2], carry: [], counter: [], cash: 0, shelf: {}, scash: {}, st: {}, mute: false, signs: 0, day: '', streak: 0, truck: null, truckCd: 25, ach: [], seen: {} });
 let S = DEF();
-function loadSave() {
-  let d = window.claude?.hot?.data?.save;
-  if (!d) { try { const raw = localStorage.getItem(KEY); if (raw) d = JSON.parse(raw); } catch (e) { } }
+function loadSave(d) {
   if (d && d.v === 1) {
     const base = DEF(); S = Object.assign(base, d); S.up = Object.assign(DEF().up, d.up); S.stats = Object.assign(DEF().stats, d.stats); S.stats.byItem = Object.assign({}, d.stats?.byItem);
     if (d.stats && d.stats.upgrades === undefined) S.stats.upgrades = Object.values(S.up).reduce((a, b) => a + b, 0);
@@ -677,8 +742,62 @@ function serialize() {
   S.st = {}; for (const st of stations) if (st.on) { S.st[st.id] = { in: {}, out: st.out.box.items.length }; for (const [t, pd] of Object.entries(st.ins)) S.st[st.id].in[t] = pd.box.items.length; }
   return S;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(serialize())); } catch (e) { } }
-window.claude?.hot?.snapshot?.(() => ({ save: serialize() }));
+// force: write to the account now (leaving the page, buying, unlocking), otherwise at most every 20 s
+function save(force) { if (resetting) return; try { localStorage.setItem(KEY, JSON.stringify(serialize())); } catch (e) { } cloudPush(force); }
+window.claude?.hot?.snapshot?.(() => (resetting ? {} : { save: serialize() }));
+
+// ---------------------------------------------------------------- account save
+// On claude.ai the farm is kept in the player's own private document (data/users/<id>/farm),
+// so it comes back on any device. Elsewhere it lives in this browser only.
+const cloud = { ref: null, ready: false, hold: false, busy: false, again: false, at: 0, ok: 0, last: '' };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function cloudLoad() { // resolves the saved farm, false when the account has none, null when there is no account store here
+  return new Promise(async res => {
+    try {
+      const use = window.claude?.use; if (typeof use !== 'function') return res(null);
+      const [db, user] = await Promise.all([use('db'), use('user')]);
+      if (!db || !user) return res(null);
+      const id = await user.id(); if (!id) return res(null);
+      const ref = db.doc('data/users/' + id + '/farm');
+      let done = false, un = null;
+      un = ref.onSnapshot(s => {
+        if (done || s.metadata.fromCache) return; // only an answer from the store says what is saved
+        done = true; un && un(); cloud.ref = ref;
+        let d = false;
+        if (s.exists) { try { const x = JSON.parse(s.data().save); if (x && x.v === 1) d = x; } catch (e) { } }
+        res(d);
+      }, () => { if (!done) { done = true; res(null); } });
+      if (done) un();
+    } catch (e) { res(null); }
+  });
+}
+async function cloudPush(force) {
+  if (!cloud.ref || !cloud.ready || cloud.hold || resetting) return;
+  const now = Date.now(); if (!force && now - cloud.at < 20000) return;
+  if (cloud.busy) { cloud.again = true; return; }
+  const json = JSON.stringify(serialize()), key = json.replace(/"t":\d+/, '');
+  if (key === cloud.last) return;
+  cloud.busy = true; cloud.at = now;
+  try { await cloud.ref.set({ v: 1, t: S.t, lvl: S.lvl, save: json }); cloud.last = key; cloud.ok = Date.now(); savedChip(); }
+  catch (e) { if (['invalid_argument', 'revoked', 'not_granted', 'capability_disabled', 'capability_removed'].includes(e?.code)) cloud.ref = null; }
+  cloud.busy = false;
+  if (cloud.again) { cloud.again = false; cloudPush(true); }
+}
+let savedTimer = 0;
+function savedChip() { const el = $('saved'); el.textContent = 'נשמר בחשבון ✓'; el.classList.add('on'); clearTimeout(savedTimer); savedTimer = setTimeout(() => el.classList.remove('on'), 1600); }
+const newest = (...list) => list.filter(d => d && d.v === 1).sort((a, b) => (b.t || 0) - (a.t || 0))[0] || null;
+let bootT = 0;
+function lateCloud(d) { // the account answered after the game had started
+  if (d === null) return;
+  if (d && (d.t || 0) > bootT + 2000) {
+    cloud.hold = true; // nothing is written until the player chooses
+    $('cloudqT').textContent = `בחשבון שלכם שמורה חווה ברמה ${d.lvl || 1} עם ${fmt(d.money || 0)} מטבעות, חדשה יותר ממה שנטען כאן.`;
+    $('cloudq').classList.add('on');
+  }
+  cloud.ready = true;
+}
+$('cloudYes').onclick = () => { resetting = true; try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); };
+$('cloudNo').onclick = () => { $('cloudq').classList.remove('on'); cloud.hold = false; cloudPush(true); };
 
 // derived stats from upgrades
 const UP = {
@@ -708,6 +827,7 @@ function makePad(o) {
     const n = pd.box ? (pd.kind === 'cash' ? 0 : pd.box.items.length) : 0;
     if (pd.kind === "cash") { c.globalAlpha = .35; ic(c, "cash", 64, 64, 70); c.globalAlpha = 1; }
     else if (pd.kind === 'whole') { ic(c, 'bag', 64, 50, 62); strokeText(c, 'סיטונאי ½', 64, 106, 24, '#fff', 6); }
+    else if (pd.kind === 'truck') { ic(c, 'truck', 64, 52, 72); strokeText(c, 'למשאית', 64, 108, 24, '#fff', 6); }
     else if (pd.kind === 'shed') { ic(c, 'sickle', 64, 54, 70); strokeText(c, 'שדרוגים', 64, 108, 22, '#fff', 6); }
     else {
       c.globalAlpha = n ? .45 : 1; ic(c, pd.type, 64, 50, 64); c.globalAlpha = 1;
@@ -726,6 +846,7 @@ const onPad = (pd, x, z) => pd.on && Math.abs(x - pd.x) < pd.w / 2 && Math.abs(z
 function padAccepts(pd, type) {
   if (pd.kind === 'in' || pd.kind === 'stand') return pd.type === type && pd.box.items.length < pd.cap;
   if (pd.kind === 'whole') return true;
+  if (pd.kind === 'truck') return truckWants(type) > 0;
   return false;
 }
 
@@ -863,7 +984,7 @@ function fieldMatrices(f) {
   });
   f.inst.instanceMatrix.needsUpdate = true; f.dirty = false;
 }
-function growTime(f) { return (f.crop === 'apple' ? 9 : f.crop === 'carrot' ? 7 : 5.5) * UP.grow(); }
+function growTime(f) { return (f.crop === 'apple' ? 9 : f.crop === 'carrot' ? 7 : 5.5) * UP.grow() / (ev === 'rain' ? 3 : 1); }
 function updateFields(dt) {
   for (const f of fields) if (f.on) {
     const gt = growTime(f);
@@ -1032,7 +1153,10 @@ function applyUnlock(u, anim) {
 }
 const popList = [];
 let signsPlaced = 0;
-function dropTo(pd, it) { moveItem(it, pd.kind === 'whole' ? wholeSink : pd.box, .26); }
+function dropTo(pd, it) {
+  if (pd.kind === 'truck') { S.truck.got[it.type]++; T.dirty = true; moveItem(it, truckSink, .4); return; }
+  moveItem(it, pd.kind === 'whole' ? wholeSink : pd.box, .26);
+}
 
 // ---------------------------------------------------------------- player
 const player = makeChar({ shirt: 0xe04b3a, pants: 0x2f5aa0, skin: 0xf2c29b, hair: 0x5a3a22, hat: 'straw' });
@@ -1200,7 +1324,7 @@ function leave(cu, happy) {
 function updateCustomers(dt) {
   const act = activeStands();
   spawnT -= dt;
-  const interval = clamp(5 - act.length * .4 - workers.length * .1, 1.1, 5.5);
+  const interval = clamp(5 - act.length * .4 - workers.length * .1, 1.1, 5.5) / (ev === 'rush' ? 2.6 : 1);
   const open = S.stats.stocked > 0 || S.lvl > 1;
   if (spawnT <= 0) { spawnT = interval * rnd(.8, 1.2); if (open && customers.filter(c => c.st !== 'leave').length < act.length * QMAX) spawnCustomer(); }
   const fast = S.un.includes('register2');
@@ -1241,11 +1365,16 @@ let cashSweepT = 0;
 function removeCustomer(cu) { cu.c.dispose(); cu.box.items.slice().forEach(killItem); boxes.splice(boxes.indexOf(cu.box), 1); cu.el.remove(); customers.splice(customers.indexOf(cu), 1); }
 function pay(cu) {
   const s = cu.stand; leave(cu, true);
-  const total = Math.max(1, Math.round(ITEMS[cu.want].price * cu.n * UP.price() * (cu.vip ? 2.5 : 1)));
+  // sales close together build a combo: up to +50% while the market keeps moving
+  const now = performance.now() / 1000; combo = now - lastPayT < 4 ? combo + 1 : 1; lastPayT = now;
+  const mult = (cu.vip ? 2.5 : 1) * (ev === 'fair' ? 2 : 1) * (1 + Math.min(combo - 1, 10) * .05);
+  const total = Math.max(1, Math.round(ITEMS[cu.want].price * cu.n * UP.price() * mult));
   const st = S.stats; st.sold += cu.n; st.customers++; st.byItem[cu.want] = (st.byItem[cu.want] || 0) + cu.n; if (cu.vip) st.vips++;
+  if (combo > st.bestCombo) st.bestCombo = combo;
   incomeWin += total; SFX.sold();
   const p = cu.c.g.position;
-  floatText(`+${fmt(total)}`, new V3(p.x, 2.4, p.z), '#ffd23f');
+  floatText(`+${fmt(total)}`, new V3(p.x, 2.4, p.z), ev === 'fair' ? '#ff9c1a' : '#ffd23f');
+  if (combo >= 3) floatText(`קומבו ×${combo}`, new V3(p.x, 3.3, p.z), '#ff6b5a');
   const bills = Math.min(8, Math.max(1, cu.n));
   for (let i = 0; i < bills; i++) {
     const v = total / bills;
@@ -1254,6 +1383,7 @@ function pay(cu) {
     else s.pend += v;
   }
 }
+let combo = 0, lastPayT = -9;
 const cashierSink = sinkAt(.3, 1.2, 5.9, it => { addMoney(it.v); });
 
 // ---------------------------------------------------------------- money
@@ -1283,6 +1413,251 @@ function updateGold(dt) {
   if (f) { const p = f.plants[f.golden]; if (p.g < 1) { f.golden = -1; return; } star.position.set(p.x, 1.6 + Math.sin(performance.now() / 250) * .15, p.z); star.rotation.y += dt * 3; if (Math.random() < .1) burst(p.x, 1.2, p.z, 0xffd23f, 1, .5, .5, -1, .5); }
 }
 
+// ---------------------------------------------------------------- order truck: a timed order that pays 2.5x
+const TRUCK_X = -22, TRUCK_Z = 16.35;
+const T = { x: -48, ph: 'away', dirty: true, sec: -1, bump: 0, speed: 0 };
+{
+  const g = new THREE.Group();
+  const axles = [-1.3, -.45, 1.3];
+  g.add(mesh([
+    part(G.box(3.9, .28, 1.3), 0x3b3b3b, [0, .55, 0]),
+    part(G.box(2.5, 1.6, 1.5), 0xfff3dc, [-.65, 1.5, 0]), part(G.box(2.52, .3, 1.52), 0xe8473b, [-.65, 1.05, 0]), part(G.box(2.58, .1, 1.58), 0xe0d2b8, [-.65, 2.33, 0]),
+    part(G.box(1.2, 1.25, 1.42), 0xe8473b, [1.35, 1.25, 0]), part(G.box(.06, .55, 1.2), 0x9fd8ff, [1.96, 1.5, 0]),
+    part(G.box(.8, .5, .04), 0x9fd8ff, [1.35, 1.5, .72]), part(G.box(.8, .5, .04), 0x9fd8ff, [1.35, 1.5, -.72]),
+    part(G.box(.14, .25, 1.36), 0xdddddd, [2.02, .75, 0]), part(G.box(.08, .14, .26), 0xfff6a0, [2.04, .97, .46]), part(G.box(.08, .14, .26), 0xfff6a0, [2.04, .97, -.46]),
+    ...axles.flatMap(x => [-1, 1].flatMap(s => [part(G.cyl(.34, .34, .26, 12), 0x2b2420, [x, .34, s * .66], [HP, 0, 0]), part(G.cyl(.15, .15, .28, 8), 0xd0d0d0, [x, .34, s * .66], [HP, 0, 0])]))
+  ]));
+  T.tc = texCanvas(512, 160);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 1.03), new THREE.MeshBasicMaterial({ map: T.tc.t, transparent: true }));
+  board.position.set(-.5, 3.05, .25); board.rotation.x = -.62; g.add(board);
+  g.position.set(T.x, 0, TRUCK_Z); g.visible = false; scene.add(g); T.g = g;
+}
+const truckPad = makePad({ kind: 'truck', x: TRUCK_X, z: 12.3, w: 2.4, d: 1.7, col: 0x2f6fb5 });
+const truckCol = addCollider(-999, -999, 0, 0);
+const truckSink = sinkAt(TRUCK_X - .6, 1.8, TRUCK_Z, () => { T.bump = 1; SFX.drop(); });
+const truckWants = type => (S.truck && T.ph === 'park' ? (S.truck.need[type] || 0) - (S.truck.got[type] || 0) : 0);
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function newOrder() {
+  const types = sellable(); if (types.length < 2) return null;
+  const k = Math.min(types.length, S.lvl >= 9 ? 3 : 2);
+  const ts = types.slice().sort(() => Math.random() - .5).slice(0, k);
+  const need = {}, got = {}; let val = 0, n = 0;
+  for (const t of ts) { const q = clamp(Math.round(rnd(.75, 1.15) * (5 + S.lvl * 1.1) * Math.sqrt(6 / (ITEMS[t].price + 4))), 3, 40); need[t] = q; got[t] = 0; val += q * ITEMS[t].price; n += q; }
+  return { need, got, val, left: Math.round(90 + n * 6) };
+}
+function drawBoard(msg) {
+  const c = T.tc.ctx; c.clearRect(0, 0, 512, 160);
+  c.fillStyle = '#fff8e6'; c.strokeStyle = '#3b2412'; c.lineWidth = 8; c.beginPath(); c.roundRect(6, 6, 500, 148, 24); c.fill(); c.stroke();
+  const o = S.truck;
+  if (msg || !o) { strokeText(c, msg || '', 256, 82, 64, '#3fae4f', 10); T.tc.t.needsUpdate = true; return; }
+  const ts = Object.keys(o.need), w = 500 / (ts.length + 1);
+  ts.forEach((t, i) => {
+    const x = 506 - w * (i + .5), done = o.got[t] >= o.need[t];
+    ic(c, t, x, 58, 74); strokeText(c, done ? '✓' : `${o.got[t]}/${o.need[t]}`, x, 124, 36, done ? '#b8f0a0' : '#fff', 8);
+  });
+  strokeText(c, mmss(o.left), 6 + w / 2, 80, 46, o.left < 20 ? '#ff6b5a' : '#ffd23f', 9);
+  T.tc.t.needsUpdate = true;
+}
+function renderOrder() {
+  const o = S.truck, on = !!o && T.ph === 'park';
+  $('order').classList.toggle('on', on);
+  if (!on) return;
+  $('ordT').textContent = mmss(o.left);
+  $('ordL').innerHTML = Object.keys(o.need).map(t => { const d = o.got[t] >= o.need[t]; return `<div class="${d ? 'dn' : ''}"><img src="${iconURL(t)}" alt="${ITEMS[t].n}">${d ? '✓' : o.got[t] + '/' + o.need[t]}</div>`; }).join('');
+}
+function parkTruck() {
+  T.ph = 'park'; T.x = TRUCK_X; T.g.visible = true; T.dirty = true;
+  truckCol.splice(0, 4, TRUCK_X - 1.95, TRUCK_X + 1.95, TRUCK_Z - .75, TRUCK_Z + .75);
+  showPad(truckPad, true);
+}
+function finishOrder(ok) {
+  const o = S.truck, p = new V3(TRUCK_X, 3.2, TRUCK_Z);
+  if (ok) {
+    const r = Math.round(o.val * UP.price() * 2.5);
+    addMoney(r); S.stats.orders++; floatText(`+${fmt(r)}`, p, '#ffd23f');
+    toast('ההזמנה הושלמה!', `המשאית שילמה ${fmt(r)}`); SFX.unlock(); buzz([20, 40, 20]);
+    burst(TRUCK_X, 2.5, TRUCK_Z, [0xffd23f, 0xff6b5a, 0x5cc152, 0x3a8fd8, 0xffffff], 50, 4, 1.2, 8, 6);
+    S.truckCd = rnd(45, 70); drawBoard('תודה!');
+  } else {
+    let v = 0; for (const t in o.got) v += o.got[t] * ITEMS[t].price * UP.price(); v = Math.round(v);
+    if (v) addMoney(v);
+    toast('המשאית יצאה', v ? `שולם על מה שהספקתם: ${fmt(v)}` : 'משאית חדשה תגיע בקרוב');
+    S.truckCd = rnd(35, 50); drawBoard('להתראות');
+  }
+  S.truck = null; T.ph = 'out'; T.speed = 0;
+  truckPad.on = false; scene.remove(truckPad.g); truckCol.splice(0, 4, -999, -999, -999, -999);
+  SFX.honk(); renderOrder(); save(true);
+}
+function updateTruck(dt) {
+  T.bump = Math.max(0, T.bump - dt * 4);
+  if (T.ph === 'away') {
+    if (!started || S.lvl < 3) return;
+    S.truckCd -= dt;
+    if (S.truckCd > 0) return;
+    const o = newOrder(); if (!o) { S.truckCd = 15; return; }
+    S.truck = o; T.ph = 'in'; T.x = -48; T.speed = 12; T.g.visible = true; drawBoard(); SFX.honk();
+    toast('משאית הזמנות הגיעה!', 'מביאים לה את המוצרים ומקבלים פי 2.5');
+  } else if (T.ph === 'in') {
+    T.speed = Math.max(1.2, Math.min(12, (TRUCK_X - T.x) * 1.4));
+    T.x = Math.min(TRUCK_X, T.x + T.speed * dt);
+    if (T.x >= TRUCK_X - .01) { parkTruck(); SFX.honk(); }
+  } else if (T.ph === 'park') {
+    const o = S.truck;
+    if (started) o.left -= dt;
+    if (Object.keys(o.need).every(t => o.got[t] >= o.need[t])) { finishOrder(true); return; }
+    if (o.left <= 0) { finishOrder(false); return; }
+    const sec = Math.ceil(o.left);
+    if (sec !== T.sec || T.dirty) { T.sec = sec; T.dirty = false; drawBoard(); renderOrder(); }
+  } else if (T.ph === 'out') {
+    T.speed = Math.min(14, T.speed + dt * 7); T.x += T.speed * dt;
+    if (T.x > 48) { T.ph = 'away'; T.g.visible = false; }
+  }
+  const moving = T.ph === 'in' || T.ph === 'out';
+  T.g.position.set(T.x, moving ? Math.abs(Math.sin(performance.now() / 70)) * .03 : 0, TRUCK_Z);
+  T.g.scale.set(1 + T.bump * .04, 1 - T.bump * .05, 1 + T.bump * .04);
+  if (moving && Math.random() < .3) burst(T.x - 2.1, .4, TRUCK_Z - .4, 0xdddddd, 1, .3, 1.4, -1.5, .6);
+}
+
+// ---------------------------------------------------------------- random events
+const EVENTS = {
+  rush: { n: 'שעת עומס', d: 'המון לקוחות מגיעים לשוק', icon: 'crew', t: 45 },
+  fair: { n: 'יום שוק', d: 'כל המחירים בדוכנים כפולים', icon: 'tag', t: 35 },
+  rain: { n: 'גשם מבורך', d: 'השדות צומחים פי 3', icon: 'rain', t: 35 },
+};
+let ev = null, evLeft = 0, evT = 70, rainK = 0, evSec = -1;
+function startEvent(id) {
+  ev = id; evLeft = EVENTS[id].t; evSec = -1;
+  const e = EVENTS[id]; $('ev').querySelector('img').src = iconURL(e.icon); $('ev').querySelector('.n').textContent = e.n; $('ev').querySelector('.d').textContent = '· ' + e.d;
+  $('ev').classList.add('on'); toast(e.n + '!', e.d); SFX.event();
+}
+function updateEvents(dt) {
+  if (started && ev) {
+    evLeft -= dt;
+    if (evLeft <= 0) { ev = null; $('ev').classList.remove('on'); }
+    else if (Math.ceil(evLeft) !== evSec) { evSec = Math.ceil(evLeft); $('ev').querySelector('b').textContent = evSec; }
+  } else if (started && S.lvl >= 2) {
+    evT -= dt;
+    if (evT <= 0) { evT = rnd(100, 160); startEvent(pick(activeStands().length >= 2 ? ['rush', 'fair', 'rain'] : ['rain', 'rush'])); }
+  }
+  rainK = lerp(rainK, ev === 'rain' ? 1 : 0, damp(1.2, dt));
+  updateRain(dt);
+}
+const RN = 700, rainPos = new Float32Array(RN * 6);
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMat = new THREE.LineBasicMaterial({ color: 0xdbeeff, transparent: true, opacity: 0, depthWrite: false });
+const rainLines = new THREE.LineSegments(rainGeo, rainMat); rainLines.frustumCulled = false; rainLines.visible = false; scene.add(rainLines);
+const drops = Array.from({ length: RN }, () => ({ x: rnd(-24, 24), y: rnd(0, 18), z: rnd(-20, 16) }));
+function updateRain(dt) {
+  rainLines.visible = rainK > .02; if (!rainLines.visible) return;
+  rainMat.opacity = .6 * rainK;
+  drops.forEach((d, i) => {
+    d.y -= 24 * dt; if (d.y < 0) { d.y = rnd(14, 18); d.x = rnd(-24, 24); d.z = rnd(-20, 16); }
+    const x = look.x + d.x, z = look.z + d.z, o = i * 6;
+    rainPos[o] = x + .1; rainPos[o + 1] = d.y + .8; rainPos[o + 2] = z; rainPos[o + 3] = x; rainPos[o + 4] = d.y; rainPos[o + 5] = z;
+  });
+  rainGeo.attributes.position.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- dash: a short burst of speed and reach
+const BOOST = 10, BOOST_CD = 35;
+let boostT = 0, boostCd = 0, trailT = 0;
+function useBoost() {
+  if (!started || S.lvl < 2 || boostCd > 0) return;
+  boostT = BOOST; boostCd = BOOST + BOOST_CD; ac(); SFX.whoosh(); buzz(15);
+  const p = player.g.position; floatText('ריצה!', new V3(p.x, 2.6, p.z), '#ffd23f');
+}
+$('boost').onclick = useBoost;
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); useBoost(); } });
+function updateBoost(dt) {
+  const show = S.lvl >= 2 && started;
+  $('boost').classList.toggle('on', show);
+  if (show && !S.seen.boost) { S.seen.boost = 1; setTimeout(() => toast('חדש: ריצה מהירה', 'הכפתור הצהוב או מקש רווח'), 2600); }
+  boostT = Math.max(0, boostT - dt); boostCd = Math.max(0, boostCd - dt);
+  $('boost').style.setProperty('--p', boostT > 0 ? boostT / BOOST : 1 - boostCd / (BOOST + BOOST_CD));
+  $('boost').classList.toggle('go', boostT > 0);
+  if (boostT > 0 && (trailT -= dt) <= 0) { trailT = .05; const p = player.g.position; burst(p.x, .2, p.z, [0xffd23f, 0xffffff], 2, .8, .9, 3, 1); }
+}
+
+// ---------------------------------------------------------------- farm dog: follows you and sniffs out golden wheat
+const dog = { on: false, x: 0, z: 4, h: 0, ph: 0, barkT: 2 };
+{
+  const fur = 0xc98a4a, dark = 0x7a4a26;
+  dog.body = mesh([part(G.box(.34, .3, .62), fur, [0, .44, 0]), part(G.box(.32, .3, .32), fur, [0, .68, .38]), part(G.box(.18, .13, .18), 0xe8c39a, [0, .61, .6]),
+    part(G.box(.08, .07, .05), 0x2b1a10, [0, .66, .7]), part(G.box(.05, .05, .02), 0x2b1a10, [-.08, .74, .55]), part(G.box(.05, .05, .02), 0x2b1a10, [.08, .74, .55]),
+    part(G.box(.08, .18, .12), dark, [-.15, .82, .33], [0, 0, .3]), part(G.box(.08, .18, .12), dark, [.15, .82, .33], [0, 0, -.3]),
+    part(G.box(.36, .06, .1), 0xe8473b, [0, .56, .26])], false);
+  dog.legs = [[-.11, .2], [.11, .2], [-.11, -.2], [.11, -.2]].map(([x, z]) => { const m = new THREE.Mesh(merge([part(G.box(.09, .3, .09), fur, [0, -.15, 0])]), matFlat); m.position.set(x, .32, z); m.castShadow = true; return m; });
+  dog.tail = new THREE.Mesh(merge([part(G.box(.06, .06, .3), dark, [0, 0, -.15])]), matFlat); dog.tail.position.set(0, .55, -.3); dog.tail.rotation.x = -.6;
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(.4, 14), shadowMat); sh.rotation.x = -HP; sh.position.y = .02;
+  dog.g = new THREE.Group(); dog.g.add(dog.body, dog.tail, sh, ...dog.legs); dog.g.visible = false; scene.add(dog.g);
+}
+function updateDog(dt) {
+  const want = S.lvl >= 2;
+  if (want && !dog.on) {
+    dog.on = true; dog.g.visible = true; const p = player.g.position; dog.x = p.x + 1.2; dog.z = p.z + .6;
+  }
+  if (!dog.on) return;
+  if (!S.seen.dog && started) { S.seen.dog = 1; floatText('כלב החווה הצטרף אליכם!', new V3(dog.x, 2.2, dog.z), '#ffd23f'); SFX.bark(); }
+  const p = player.g.position, gf = fields.find(f => f.golden >= 0), gp = gf && gf.plants[gf.golden];
+  let tx = p.x - Math.sin(heading) * 1.3 + Math.cos(heading) * .7, tz = p.z - Math.cos(heading) * 1.3 - Math.sin(heading) * .7, hunting = false;
+  if (gp && Math.hypot(gp.x - p.x, gp.z - p.z) < 16) { tx = gp.x + .9; tz = gp.z + .9; hunting = true; }
+  const dx = tx - dog.x, dz = tz - dog.z, d = Math.hypot(dx, dz);
+  const sp = d > .25 ? Math.min(d * 3, hunting ? 7.5 : UP.speed() * (boostT > 0 ? 1.6 : 1.05)) : 0;
+  if (sp) { dog.x += dx / d * sp * dt; dog.z += dz / d * sp * dt; dog.h = Math.atan2(dx, dz); }
+  else if (hunting) dog.h = Math.atan2(gp.x - dog.x, gp.z - dog.z);
+  dog.g.position.set(dog.x, 0, dog.z); dog.g.rotation.y = lerpAngle(dog.g.rotation.y, dog.h, damp(10, dt));
+  dog.ph += dt * (sp ? 6 + sp * 2 : 2);
+  const k = clamp(sp / 4, 0, 1);
+  dog.legs.forEach((l, i) => l.rotation.x = Math.sin(dog.ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * .8 * k);
+  dog.body.position.y = Math.abs(Math.sin(dog.ph)) * .06 * k;
+  dog.tail.rotation.y = Math.sin(performance.now() / (hunting || !sp ? 70 : 140)) * .6;
+  if (hunting && d < 1.5 && (dog.barkT -= dt) <= 0) { dog.barkT = 2.6; SFX.bark(); floatText('הב! הב!', new V3(dog.x, 1.6, dog.z), '#fff'); }
+}
+
+// ---------------------------------------------------------------- achievements: long goals with a reward each
+const ACH = [
+  ['serve50', 'שרתו 50 לקוחות', 'crew', () => S.stats.customers, 50],
+  ['gold5', 'מצאו 5 חיטות זהב', 'star', () => S.stats.golds, 5],
+  ['order3', 'השלימו 3 הזמנות משאית', 'truck', () => S.stats.orders, 3],
+  ['combo8', 'הגיעו לקומבו ×8', 'bolt', () => S.stats.bestCombo, 8],
+  ['pie50', 'מכרו 50 פאי', 'pie', () => S.stats.byItem.pie || 0, 50],
+  ['lvl10', 'הגיעו לרמה 10', 'trophy', () => S.lvl, 10],
+  ['vip10', 'שרתו 10 לקוחות VIP', 'star', () => S.stats.vips, 10],
+  ['cheese40', 'מכרו 40 גבינות', 'cheese', () => S.stats.byItem.cheese || 0, 40],
+  ['serve500', 'שרתו 500 לקוחות', 'crew', () => S.stats.customers, 500],
+  ['crew6', 'גייסו 6 פועלים', 'crew', () => workers.length, 6],
+  ['juice40', 'מכרו 40 מיצים', 'juice', () => S.stats.byItem.juice || 0, 40],
+  ['order20', 'השלימו 20 הזמנות משאית', 'truck', () => S.stats.orders, 20],
+  ['up30', 'קנו 30 שדרוגים', 'sickle', () => S.stats.upgrades, 30],
+  ['lvl20', 'הגיעו לרמה 20', 'trophy', () => S.lvl, 20],
+  ['earn100k', 'הרוויחו 100K בסך הכול', 'coin', () => S.stats.earned, 1e5],
+];
+const achReward = i => Math.round(60 * Math.pow(1.5, i) / 10) * 10;
+const achReady = a => !S.ach.includes(a[0]) && a[3]() >= a[4];
+let achT = 0, achKnown = null;
+function updateAch(dt) {
+  if ((achT -= dt) > 0) return; achT = 1;
+  const ready = ACH.filter(achReady).map(a => a[0]);
+  $('bmenu').classList.toggle('dot', ready.length > 0);
+  if (!achKnown) { achKnown = new Set(ready); return; } // no fanfare for what was already waiting at load
+  const fresh = ready.filter(id => !achKnown.has(id));
+  if (fresh.length && started) { const a = ACH.find(x => x[0] === fresh[0]); toast('הישג חדש!', a[1] + ' · אספו בתפריט'); SFX.level(); }
+  fresh.forEach(id => achKnown.add(id));
+}
+function renderAch() {
+  $('ach').innerHTML = ACH.map((a, i) => {
+    const [id, , icon, f, n] = a, done = S.ach.includes(id), v = Math.min(f(), n), ready = !done && v >= n;
+    return `<li class="${done ? 'dn' : ''}"><img src="${iconURL(icon)}" alt=""><div><b></b><span class="bar"><i style="width:${100 * v / n}%"></i></span></div>${ready ? `<button class="buy" data-a="${id}"><img src="${iconURL('coin')}" alt="">${fmt(achReward(i))}</button>` : `<em>${done ? '✓' : fmt(v) + '/' + fmt(n)}</em>`}</li>`;
+  }).join('');
+  [...$('ach').querySelectorAll('b')].forEach((b, i) => b.textContent = ACH[i][1]);
+}
+$('ach').addEventListener('click', e => {
+  const b = e.target.closest('.buy'); if (!b) return;
+  const i = ACH.findIndex(a => a[0] === b.dataset.a); if (i < 0 || !achReady(ACH[i])) return;
+  const r = achReward(i); S.ach.push(ACH[i][0]); addMoney(r, false, true); SFX.gold(); buzz(20);
+  renderAch(); achT = 0; save(true);
+});
+
 // ---------------------------------------------------------------- levels: a few tasks per level, a reward at the end
 // The world never resets; levels are chapters that point at what to do next.
 const PLAN = [
@@ -1291,17 +1666,17 @@ const PLAN = [
   [['sell', 'egg', 6], ['unlock', 'shed'], ['upgrade', 1]],
   [['unlock', 'bakery'], ['sell', 'pie', 4], ['earn', 150]],
   [['unlock', 'hand1'], ['serve', 25], ['upgrade', 3]],
-  [['unlock', 'carrot1'], ['sell', 'carrot', 12], ['earn', 500]],
+  [['unlock', 'carrot1'], ['sell', 'carrot', 12], ['order', 1]],
   [['unlock', 'cashier'], ['sell', 'pie', 15], ['gold', 1]],
   [['unlock', 'barn'], ['sell', 'milk', 8], ['unlock', 'hand2']],
   [['unlock', 'courier1'], ['serve', 60], ['upgrade', 6]],
-  [['unlock', 'dairy'], ['sell', 'cheese', 6], ['earn', 2500]],
+  [['unlock', 'dairy'], ['sell', 'cheese', 6], ['order', 2]],
   [['unlock', 'register2'], ['unlock', 'wheat2'], ['vip', 1]],
   [['unlock', 'orchard'], ['sell', 'apple', 15], ['earn', 5000]],
   [['unlock', 'press'], ['sell', 'juice', 8], ['unlock', 'hand3']],
   [['unlock', 'courier2'], ['unlock', 'hand4'], ['serve', 150]],
 ];
-const STATK = { harvest: 'harvested', stock: 'stocked', collect: 'collected', serve: 'customers', earn: 'earned', upgrade: 'upgrades', vip: 'vips', gold: 'golds' };
+const STATK = { harvest: 'harvested', stock: 'stocked', collect: 'collected', serve: 'customers', earn: 'earned', upgrade: 'upgrades', vip: 'vips', gold: 'golds', order: 'orders' };
 const statOf = t => t.k === 'sell' ? (S.stats.byItem[t.t] || 0) : t.k === 'unlock' ? (S.un.includes(t.id) ? 1 : 0) : (S.stats[STATK[t.k]] || 0);
 const taskProg = t => t.k === 'unlock' ? statOf(t) : clamp((statOf(t) - t.base) / t.n, 0, 1);
 function levelReward(L) {
@@ -1327,7 +1702,8 @@ function taskText(t) {
     case 'earn': return { icon: 'coin', txt: `הרוויחו ${fmt(t.n)}`, left };
     case 'upgrade': return { icon: 'sickle', txt: t.n > 1 ? `קנו ${t.n} שדרוגים במחסן` : 'קנו שדרוג במחסן', left };
     case 'vip': return { icon: 'star', txt: 'שרתו לקוח VIP עם כתר', left };
-    case 'gold': return { icon: 'star', txt: 'מצאו חיטת זהב בשדה', left };
+    case 'gold': return { icon: 'star', txt: 'מצאו חיטת זהב בשדה (הכלב יעזור)', left };
+    case 'order': return { icon: 'truck', txt: t.n > 1 ? `השלימו ${t.n} הזמנות משאית` : 'השלימו הזמנת משאית', left };
     case 'unlock': { const u = findUnlock(t.id); return { icon: u?.icon || 'house', col: u?.col, txt: `פתחו: ${u ? u.n : ''}`, left: 0 }; }
   }
 }
@@ -1338,7 +1714,8 @@ function genLevel(L) {
     const sel = sellable(), t = sel[Math.floor(srnd() * sel.length)];
     let next = null; for (let k = 0; k < 400; k++) { const u = unlockList(k); if (!S.un.includes(u.id)) { next = u; break; } }
     const k = L - PLAN.length;
-    plan = [['unlock', next.id], ['sell', t, Math.round(20 + L * 2.5)], srnd() < .5 ? ['earn', Math.round(4000 * Math.pow(1.3, k) / 100) * 100] : ['serve', 40 + L * 4]];
+    const r = srnd();
+    plan = [['unlock', next.id], ['sell', t, Math.round(20 + L * 2.5)], r < .36 ? ['earn', Math.round(4000 * Math.pow(1.3, k) / 100) * 100] : r < .7 ? ['order', 1 + Math.floor(L / 12)] : ['serve', 40 + L * 4]];
   }
   S.L = { n: L, tasks: plan.map(([k, a, b]) => { const t = k === 'unlock' ? { k, id: a, n: 1 } : k === 'sell' ? { k, t: a, n: b } : { k, n: a }; t.base = k === 'unlock' ? 0 : statOf(t); t.done = false; return t; }) };
 }
@@ -1368,7 +1745,7 @@ $('lvupB').onclick = () => {
   S.lvl++; genLevel(S.lvl); lvShown = false; lvBarN = -1;
   $('lvup').classList.remove('on');
   floatText(`+${fmt(r)}`, new V3(player.g.position.x, 2.6, player.g.position.z), '#ffd23f');
-  toast(`רמה ${S.lvl}`, 'משימות חדשות · המחירים עלו ב־2%'); save();
+  toast(`רמה ${S.lvl}`, 'משימות חדשות · המחירים עלו ב־2%'); save(true);
 };
 function renderLevelPanel() {
   $('lvpT').textContent = `רמה ${S.lvl}`;
@@ -1393,7 +1770,7 @@ function toast(t, sub = '') { const el = $('toast'); el.innerHTML = ''; el.appen
 const maxEl = document.createElement('div'); maxEl.className = 'max'; maxEl.textContent = 'MAX'; maxEl.style.display = 'none'; ov.appendChild(maxEl);
 $('coinimg').src = iconURL('coin');
 $('logo').src = iconURL('logo'); $('lvupS').src = iconURL('star');
-$('lvupI').src = iconURL('coin'); $('lvpI').src = iconURL('coin');
+$('lvupI').src = iconURL('coin'); $('lvpI').src = iconURL('coin'); $('ordI').src = iconURL('truck');
 let carryKey = '';
 function updateHUD() {
   if (moneyDirty) { $('mv').textContent = fmt(S.money); moneyDirty = false; if (shopOpen) shopButtons(); }
@@ -1437,6 +1814,7 @@ function sourceOf(type) { // where a product comes from
 }
 function standFor(type) { const s = stands[type]; return s && s.on && s.box.items.length < s.pad.cap ? s : null; }
 function earnTarget() { // the most useful place to go to make money right now
+  if (playerBox.items.some(i => truckWants(i.type) > 0)) return padPos(truckPad);
   for (let i = playerBox.items.length - 1; i >= 0; i--) { const s = standFor(playerBox.items[i].type); if (s) return padPos(s.pad); }
   for (let i = playerBox.items.length - 1; i >= 0; i--) { const d = destFor(playerBox.items[i].type, null); if (d) return padPos(d); }
   if (playerBox.items.length) return padPos(wholePad);
@@ -1452,6 +1830,7 @@ function taskTarget(t) {
     case 'collect': return earnTarget();
     case 'sell': { if (playerBox.items.some(i => i.type === t.t) && standFor(t.t)) return padPos(stands[t.t].pad); return stands[t.t]?.box.items.length ? earnTarget() : sourceOf(t.t); }
     case 'upgrade': return shedPad.on ? padPos(shedPad) : null;
+    case 'order': { if (!S.truck || T.ph !== 'park') return earnTarget(); if (playerBox.items.some(i => truckWants(i.type) > 0)) return padPos(truckPad); const t = Object.keys(S.truck.need).find(x => truckWants(x) > 0); const st = stands[t]; return (st?.box.items.length ? null : sourceOf(t)) || sourceOf(t); }
     case 'gold': { const f = fields.find(x => x.golden >= 0); return f ? new V3(f.plants[f.golden].x, 0, f.plants[f.golden].z) : null; }
     case 'unlock': { const u = findUnlock(t.id), pd = unlockPads.get(t.id); if (!u || !pd) return earnTarget(); return S.money + (S.paid[u.id] || 0) >= u.cost ? padPos(pd) : earnTarget(); }
     default: return earnTarget();
@@ -1471,6 +1850,7 @@ function objective() {
   let p = taskProg(t), txt = x.txt;
   if (t.k === 'unlock') { const u = findUnlock(t.id), have = S.money + (S.paid[t.id] || 0); p = Math.min(1, have / u.cost); if (have < u.cost) txt += ` (חסרים ${fmt(u.cost - have)})`; }
   else if (t.n > 1) txt += ` · ${fmt(statOf(t) - t.base)}/${fmt(t.n)}`;
+  if (t.k === 'order' && T.ph !== 'park') txt += ' · המשאית בדרך';
   return { k: 't' + S.lvl + t.k + (t.id || t.t || ''), icon: x.icon, col: x.col, t: txt, p, at: taskTarget(t) };
 }
 function updateGoal(dt) {
@@ -1518,7 +1898,7 @@ $('cards').addEventListener('click', e => {
   S.money -= c; S.up[u.id]++; S.stats.upgrades++; moneyDirty = true; SFX.buy(); buzz(15);
   for (const st of Object.values(stands)) { st.pad.cap = UP.shelf(); if (st.on) st.pad.redraw(); }
   const p = player.g.position; burst(p.x, 1.5, p.z, [0xffd23f, 0x5cc152, 0xffffff], 18, 3);
-  renderShop(); save();
+  renderShop(); save(true);
 });
 function setShop(on) { if (on === shopOpen) return; shopOpen = on; $('shop').classList.toggle('on', on); if (on) renderShop(); }
 $('shopx').onclick = () => { setShop(false); shopDismissed = true; };
@@ -1573,7 +1953,7 @@ function updatePlayer(dt) {
   let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
   if (joy.active) { ix = joy.x; iz = joy.y; }
   let m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; m = 1; }
-  const sp = UP.speed(), p = player.g.position;
+  const sp = UP.speed() * (boostT > 0 ? 1.55 : 1), p = player.g.position;
   const tv = _v.set(ix * sp, 0, iz * sp);
   vel.lerp(tv, damp(m > .05 ? 14 : 18, dt));
   p.x += vel.x * dt; p.z += vel.z * dt;
@@ -1586,7 +1966,7 @@ function updatePlayer(dt) {
   harvestT -= dt;
   if (harvestT <= 0) {
     const cap = UP.cap(); let n = 0;
-    for (const f of fields) if (f.on && playerBox.items.length < cap) n += harvest(f, p.x, p.z, UP.reach(), playerBox, cap, 2);
+    for (const f of fields) if (f.on && playerBox.items.length < cap) n += harvest(f, p.x, p.z, UP.reach() * (boostT > 0 ? 1.5 : 1), playerBox, cap, 2);
     if (n) { harvestT = .045; S.stats.harvested += n; SFX.pick(); }
   }
   // pads
@@ -1600,12 +1980,12 @@ function updatePlayer(dt) {
 function usePad(pd) {
   const b = playerBox;
   if (pd.kind === 'whole' && padStay < .8) return; // a short stay first, so walking past never sells the stack by accident
-  if (pd.kind === 'in' || pd.kind === 'stand' || pd.kind === 'whole') {
+  if (pd.kind === 'in' || pd.kind === 'stand' || pd.kind === 'whole' || pd.kind === 'truck') {
     const it = [...b.items].reverse().find(i => padAccepts(pd, i.type));
     if (it) { dropTo(pd, it); afterDrop(pd, true); SFX.drop(); padT = pd.kind === 'whole' ? .09 : .06; }
     else if (pd !== toldPad && b.items.length && pd.kind !== 'whole') { // explain why nothing happened
       toldPad = pd; const p = player.g.position;
-      floatText(pd.box.items.length >= pd.cap ? 'המדף מלא' : `כאן רק ${ITEMS[pd.type].n}`, new V3(p.x, 2.6, p.z), '#fff');
+      floatText(pd.kind === 'truck' ? 'המשאית לא צריכה את זה' : pd.box.items.length >= pd.cap ? 'המדף מלא' : `כאן רק ${ITEMS[pd.type].n}`, new V3(p.x, 2.6, p.z), '#fff');
     }
   } else if (pd.kind === 'out') {
     if (b.items.length < UP.cap() && pd.box.items.length) { moveItem(pd.box.items[pd.box.items.length - 1], b, .28); pd.redraw(); SFX.pick(); padT = .06; }
@@ -1637,7 +2017,7 @@ function completeUnlock(u) {
   refreshUnlockPads();
   toast('נפתח!', u.n); SFX.unlock(); buzz([20, 40, 20]);
   burst(u.x, 1, u.z, [0xffd23f, 0xff6b5a, 0x5cc152, 0x3a8fd8, 0xffffff, 0xe85d75], 60, 5, 1.3, 8, 7);
-  shake = .35; save();
+  shake = .35; save(true);
 }
 let shake = 0;
 
@@ -1663,8 +2043,9 @@ function updateCamera(dt, snap) {
   // gentle golden-hour cycle: never too dark to play
   dayT += dt;
   const k = (Math.sin(dayT / 70) + 1) / 2, e = Math.pow(k, 3);
-  scene.background.copy(SKY).lerp(DUSK, e * .7); scene.fog.color.copy(scene.background);
-  sun.color.setHex(0xfff1d0).lerp(_c.setHex(0xffb070), e * .8); sun.intensity = 2.2 - e * .5;
+  scene.background.copy(SKY).lerp(DUSK, e * .7).lerp(RAINSKY, rainK * .65); scene.fog.color.copy(scene.background);
+  sun.color.setHex(0xfff1d0).lerp(_c.setHex(0xffb070), e * .8); sun.intensity = (2.2 - e * .5) * (1 - rainK * .4);
+  hemi.intensity = 1.6 - rainK * .25;
 }
 
 // ---------------------------------------------------------------- pop-in animation for new things
@@ -1679,8 +2060,8 @@ function updatePops(dt) {
 }
 
 // ---------------------------------------------------------------- boot
-function restore() {
-  loadSave();
+function restore(d) {
+  loadSave(d);
   muted = !!S.mute; setMuteIcon();
   // world state
   for (let k = 0; k < S.un.length + 3 && k < 500; k++) { const u = unlockList(k); if (S.un.includes(u.id)) applyUnlock(u, false); }
@@ -1702,6 +2083,7 @@ function restore() {
   }
   for (const st of stations) if (st.on) st.recv = 3; // hints for loaded stations are done
   showPad(wholePad, false);
+  if (S.truck && S.truck.need) { parkTruck(); truckPad.pop = undefined; truckPad.g.scale.setScalar(1); drawBoard(); } else S.truck = null;
   if (!S.L || S.L.n !== S.lvl) genLevel(S.lvl);
   pads.forEach(pd => pd.on && pd.redraw());
   // offline earnings
@@ -1727,21 +2109,27 @@ function restore() {
 let daily = null;
 let offline = 0;
 function setMuteIcon() { $('sndw').style.display = muted ? 'none' : ''; $('bsnd').setAttribute('aria-pressed', String(!muted)); }
-$('bsnd').onclick = () => { muted = !muted; S.mute = muted; setMuteIcon(); ac(); save(); };
+$('bsnd').onclick = () => { muted = !muted; S.mute = muted; setMuteIcon(); ac(); save(true); };
 $('bmenu').onclick = () => {
-  $('stats').innerHTML = [['רמה', S.lvl], ['לקוחות', fmt(S.stats.customers)], ['מוצרים שנמכרו', fmt(S.stats.sold)], ['הרווחתם', fmt(S.stats.earned)], ['פועלים', workers.length], ['מבנים ושטחים', S.un.length]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+  $('stats').innerHTML = [['רמה', S.lvl], ['לקוחות', fmt(S.stats.customers)], ['מוצרים שנמכרו', fmt(S.stats.sold)], ['הרווחתם', fmt(S.stats.earned)], ['הזמנות משאית', S.stats.orders], ['קומבו שיא', '×' + S.stats.bestCombo], ['פועלים', workers.length], ['מבנים ושטחים', S.un.length]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+  $('savest').textContent = cloud.ref && cloud.ready ? (cloud.ok ? `ההתקדמות נשמרת בחשבון שלכם ונטענת בכל מכשיר. נשמר לאחרונה לפני ${Math.max(1, Math.round((Date.now() - cloud.ok) / 1000))} שניות.` : 'ההתקדמות נשמרת בחשבון שלכם ונטענת בכל מכשיר.') : 'ההתקדמות נשמרת בדפדפן הזה.';
+  renderAch(); save(true);
   $('menu').classList.add('on');
 };
 $('menux').onclick = () => $('menu').classList.remove('on');
 $('reset').onclick = () => { $('menu').classList.remove('on'); $('confirm').classList.add('on'); };
 $('no').onclick = () => $('confirm').classList.remove('on');
-$('yes').onclick = () => { resetting = true; try { localStorage.removeItem(KEY); } catch (e) { } window.claude?.hot?.snapshot?.(() => ({})); location.reload(); };
-let resetting = false;
+$('yes').onclick = async () => {
+  resetting = true; $('confirm').classList.remove('on');
+  try { localStorage.removeItem(KEY); } catch (e) { }
+  if (cloud.ref) { try { await Promise.race([cloud.ref.delete(), wait(5000)]); } catch (e) { } }
+  location.reload();
+};
 $('play').onclick = () => {
   ac(); $('splash').classList.remove('on');
   const bonus = offline + (daily ? daily.v : 0);
   if (daily) { S.day = new Date().toDateString(); S.streak = daily.streak; daily = null; }
-  if (bonus) { addMoney(bonus, false, true); floatText(`+${fmt(bonus)}`, new V3(player.g.position.x, 2.5, player.g.position.z), '#ffd23f'); offline = 0; save(); }
+  if (bonus) { addMoney(bonus, false, true); floatText(`+${fmt(bonus)}`, new V3(player.g.position.x, 2.5, player.g.position.z), '#ffd23f'); offline = 0; save(true); }
   if (S.stats.harvested > 0) hideHint();
   started = true;
 };
@@ -1753,9 +2141,20 @@ for (const f of fields) occupied.push([f.x0 - 1, f.x1 + 1, f.z0 - 1, f.z1 + 1]);
 for (const st of stations) occupied.push([st.x - st.w / 2 - 2.5, st.x + st.w / 2 + 2.5, st.z - st.d / 2 - 4, st.z + st.d / 2 + 3]);
 resize();
 decor();
-const boot = () => { restore(); updateCamera(0, true); requestAnimationFrame(t => { last = t; $('fade').style.opacity = 0; setTimeout(() => $('fade').remove(), 600); frame(t); }); };
-addEventListener('visibilitychange', () => { if (document.hidden && !resetting) save(); });
-addEventListener('pagehide', () => { if (!resetting) save(); });
+const boot = async hd => {
+  let local = null; try { const raw = localStorage.getItem(KEY); if (raw) local = JSON.parse(raw); } catch (e) { }
+  let best = newest(hd?.save || window.claude?.hot?.data?.save, local), acct;
+  if (typeof window.claude?.use === 'function') {
+    $('fade').textContent = 'טוענים את החווה שלכם…';
+    const p = cloudLoad();
+    acct = await Promise.race([p, wait(7000).then(() => 'late')]);
+    if (acct === 'late') p.then(lateCloud);
+    else if (acct !== null) { cloud.ready = true; if (acct) best = newest(best, acct); }
+  }
+  bootT = best?.t || 0;
+  restore(best); updateCamera(0, true); requestAnimationFrame(t => { last = t; $('fade').style.opacity = 0; setTimeout(() => $('fade').remove(), 600); frame(t); }); };
+addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
+addEventListener('pagehide', () => save(true));
 document.fonts?.ready?.then(() => { pads.forEach(pd => pd.on && pd.redraw()); });
 
 let last = performance.now(), saveT = 0;
@@ -1763,6 +2162,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (started) updatePlayer(dt); else animChar(player, 0, dt);
   updateFields(dt); updateStations(dt); updateWorkers(dt); updateCustomers(dt); updateGold(dt);
+  updateTruck(dt); updateEvents(dt); updateBoost(dt); updateDog(dt); updateAch(dt);
   updateItems(dt); updateParticles(dt); updatePops(dt); updateCamera(dt);
   updateLevel(); updateGoal(dt); updateHUD(); updateOverlays(dt);
   rateT += dt; if (rateT > 10) { S.rate = lerp(S.rate, incomeWin / rateT, .3); incomeWin = 0; rateT = 0; }
@@ -1774,7 +2174,7 @@ function frame(now) {
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
 
 // test/debug hooks
-window.__farm = { pads, unlockPads, stands, fields, S, give: v => addMoney(v, true), tp: (x, z) => player.g.position.set(x, 0, z), get state() { return S; }, unl: () => S.un.slice(), workers, customers, stations };
+window.__farm = { carry: (t, n) => { for (let i = 0; i < n; i++) { const p = player.g.position, it = newItem(t, p.x, 1, p.z); moveItem(it, playerBox, .1); } }, T, truckPad, startEvent, get ev() { return ev; }, dog, cloud, ACH, useBoost, pads, unlockPads, stands, fields, get S() { return S; }, give: v => addMoney(v, true), tp: (x, z) => player.g.position.set(x, 0, z), get state() { return S; }, unl: () => S.un.slice(), workers, customers, stations };
 </script>
 </body>
 </html>
