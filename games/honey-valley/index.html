@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>עמק הדבש</title>
-<meta name="claude:search" content="A farm and town building game in Hebrew: plant crops, raise animals, run factories, fill orders and a delivery truck, dig in a mine and grow a small village into a city across 14 story chapters. The world is saved and keeps working while you are away. Drawn as a sunny top-down valley with a forest edge and a river. Similar to mobile farm-town games.">
+<meta name="claude:search" content="A farm and town building game in Hebrew: plant crops, raise animals, run factories, fill orders and a delivery truck, dig in a mine, visit and help neighbouring villages, join seasonal events with exclusive decorations, and grow a small village into a city across 14 story chapters. The world is saved and keeps working while you are away. Drawn as a sunny top-down valley with a forest edge and a river. Similar to mobile farm-town games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
@@ -43,7 +43,8 @@ h1,h2,h3,.fd{font-family:Fredoka,Rubik,sans-serif}
 #goal .gb{width:70px;height:8px;background:var(--line);border-radius:4px;overflow:hidden;flex:none}
 #goal .gb i{display:block;height:100%;background:var(--ok)}
 /* map */
-#mapwrap{flex:1;overflow:auto;position:relative;z-index:0;direction:ltr;touch-action:pan-x pan-y;scrollbar-width:none;background:var(--forest)}
+#stage{flex:1;position:relative;min-height:0}
+#mapwrap{position:absolute;inset:0;overflow:auto;z-index:0;direction:ltr;touch-action:pan-x pan-y;scrollbar-width:none;background:var(--forest)}
 #mapwrap::-webkit-scrollbar{display:none}
 #map{position:relative;direction:ltr;width:calc(var(--t)*28);height:calc(var(--t)*28);
  background-color:var(--forest);
@@ -51,6 +52,12 @@ h1,h2,h3,.fd{font-family:Fredoka,Rubik,sans-serif}
  background-size:calc(var(--t)*1.15) calc(var(--t)*1.15)}
 .river{position:absolute;left:0;right:0;bottom:calc(var(--t)*.25);height:calc(var(--t)*1.3);background:linear-gradient(#5fb8e0,#3c93c4);border-block:6px solid #c9b07a}
 .river::after{content:"";position:absolute;inset:30% 0 auto;height:3px;background:repeating-linear-gradient(90deg,#ffffff70 0 22px,transparent 22px 60px)}
+#world,.vw{background-color:var(--grass);background-image:radial-gradient(circle at 30% 40%,var(--grass2) 0 2px,transparent 3px),radial-gradient(circle at 72% 78%,var(--grass2) 0 1.5px,transparent 2.5px);background-size:var(--t) var(--t)}
+[data-season=winter]{--grass:light-dark(#cfe2cf,#3a5444);--grass2:light-dark(#ffffff,#8fa79a)}
+[data-season=spring]{--grass2:light-dark(#f19bc4,#9a5f7c)}
+[data-season=summer]{--grass:light-dark(#a7cd58,#4e6b31);--grass2:light-dark(#e2d46a,#77703a)}
+[data-season=autumn]{--grass:light-dark(#b8c46c,#56612f);--grass2:light-dark(#e08a3a,#7d4b20)}
+.vw{position:absolute;left:calc(var(--t)*2);top:calc(var(--t)*2)}
 #world{position:absolute;left:calc(var(--t)*2);top:calc(var(--t)*2);width:calc(var(--t)*24);height:calc(var(--t)*24);background-color:var(--grass);
  background-image:radial-gradient(circle at 30% 40%,var(--grass2) 0 2px,transparent 3px),radial-gradient(circle at 72% 78%,var(--grass2) 0 1.5px,transparent 2.5px);background-size:var(--t) var(--t)}
 #world.placing::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#0002 1px,transparent 1px),linear-gradient(90deg,#0002 1px,transparent 1px);background-size:var(--t) var(--t);z-index:1;pointer-events:none}
@@ -78,10 +85,14 @@ h1,h2,h3,.fd{font-family:Fredoka,Rubik,sans-serif}
 .fl{position:fixed;z-index:200;pointer-events:none;font:700 18px Fredoka,sans-serif;color:#fff;text-shadow:0 2px 0 #0008;animation:up 1s ease-out forwards;white-space:nowrap}
 @keyframes up{to{transform:translateY(-50px);opacity:0}}
 /* floating buttons */
-#fab{position:absolute;left:12px;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:25}
-#fab button,.zm button{width:52px;height:52px;border-radius:50%;border:3px solid #6b4423;background:#fff8e6;color:#3a2412;font-size:22px;box-shadow:0 4px 0 #6b4423;display:grid;place-items:center;position:relative}
+#fab{position:absolute;left:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;z-index:25}
+#fab button,.zm button,#side button{width:52px;height:52px;border-radius:50%;border:3px solid #6b4423;background:#fff8e6;color:#3a2412;font-size:22px;box-shadow:0 4px 0 #6b4423;display:grid;place-items:center;position:relative}
+#side{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:10px;z-index:25}
+#side button small{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:var(--c,#6b4423);color:#fff;font:700 12px Rubik;border-radius:10px;padding:1px 7px;white-space:nowrap}
+#side button.hot{box-shadow:0 4px 0 #6b4423,0 0 0 4px var(--honey)}
+#side em{position:absolute;top:-8px;right:-8px;background:var(--red);color:#fff;font:700 12px Rubik;font-style:normal;border-radius:10px;padding:1px 6px}
 #fab button small{position:absolute;top:-8px;left:-8px;background:var(--red);color:#fff;font:700 12px Rubik;border-radius:10px;padding:1px 6px}
-.zm{position:absolute;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:25}
+.zm{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;z-index:25}
 .zm button{width:44px;height:44px;font-size:20px;font-weight:700}
 /* dock */
 #dock{display:flex;justify-content:space-around;background:linear-gradient(#6b4423,#4f3118);padding:6px 4px max(6px,env(safe-area-inset-bottom));z-index:30;gap:2px}
@@ -90,7 +101,7 @@ h1,h2,h3,.fd{font-family:Fredoka,Rubik,sans-serif}
 #dock button:active{background:#0003}
 #dock button[disabled]{opacity:.4}
 #dock em{position:absolute;top:0;right:calc(50% - 26px);background:var(--red);color:#fff;font:700 12px Rubik;font-style:normal;border-radius:10px;padding:0 6px;min-width:20px}
-#placebar{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--panel);border:3px solid #6b4423;border-radius:18px;padding:8px 10px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 0 #0003;max-width:calc(100% - 140px)}
+#placebar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:40;background:var(--panel);border:3px solid #6b4423;border-radius:18px;padding:8px 10px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 0 #0003;max-width:calc(100% - 140px)}
 #placebar p{margin:0 4px;font-size:14px}
 /* sheet */
 #shade{position:fixed;inset:0;background:#0007;z-index:50}
@@ -164,6 +175,27 @@ ul.help li{margin:4px 0}
 #modal .box{background:var(--panel);border-radius:22px;padding:20px;width:min(420px,100%);text-align:center;border:4px solid var(--honey);max-height:90%;overflow:auto}
 #modal h2{margin:0 0 6px;font-size:30px;line-height:1.05}
 .big-n{font:700 52px/1 Fredoka,sans-serif;color:var(--honey2)}
+.emo{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:48cqw;line-height:1;pointer-events:none}
+.emo.g{font-size:38cqw;top:48%}
+.card .th .emo{font-size:52cqh}
+#fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:20}
+#fx i{position:absolute;top:-30px;font-style:normal;animation:fall linear infinite;will-change:transform}
+#fx i.snow{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 3px #fff8}
+@keyframes fall{to{transform:translate(50px,calc(100vh + 60px)) rotate(300deg)}}
+#visit{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;background:var(--forest)}
+#visit header{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(#2f6f8f,#245a75);color:#fff}
+#visit header .x{background:#fff3;color:#fff;font-size:22px}
+#visit .vn{flex:1;display:flex;flex-direction:column;line-height:1.2}
+#visit .vn b{font:600 20px Fredoka,sans-serif}
+#visit .vn small{font-size:13px;opacity:.85}
+#vReq{background:var(--panel);color:var(--ink);padding:8px 14px;display:flex;flex-direction:column;gap:6px;border-bottom:2px solid var(--line)}
+#vReq:empty{display:none}
+#vwrap{flex:1;overflow:auto;direction:ltr;position:relative;scrollbar-width:none}
+#vwrap::-webkit-scrollbar{display:none}
+#vmap{position:relative}
+.evh{display:flex;align-items:center;gap:14px;background:var(--c);color:#fff;border-radius:18px;padding:10px 16px;margin-bottom:6px}
+.evh .mute{color:#fffd}
+@media (prefers-reduced-motion:reduce){#fx{display:none}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.bub,.fl,.toast{animation:none}}
 @media (max-width:480px){#hud{gap:4px;flex-wrap:nowrap}.hsp{display:none}.chip{padding:4px 7px;font-size:13px;gap:3px;min-height:36px;flex:1 1 auto;justify-content:center}.lv{padding-inline-end:4px}.lv small{display:none}#dock button{font-size:11.5px}}
@@ -180,15 +212,19 @@ ul.help li{margin:4px 0}
   <button class="chip" data-a="barn" id="barnChip" title="מחסן">📦 <span id="cBarn">0</span></button>
  </header>
  <button id="goal" data-a="story"><span class="gt" id="goalT">טוען את העמק…</span><span class="gb"><i id="goalB" style="width:0"></i></span></button>
+ <div id="stage">
  <div id="mapwrap">
   <div id="map"><div class="river"></div><div id="world"></div></div>
  </div>
+ <div id="fx"></div>
+ <div id="side"><button data-a="event" id="evBtn" hidden aria-label="אירוע עונתי"><span id="evTok">🎉</span><small id="evPts">0</small></button><button data-a="neighbors" id="nbBtn" hidden aria-label="שכנים">🏘️<em id="nbN" hidden></em></button></div>
  <div id="fab">
   <button data-a="collectAll" title="אסוף הכל" aria-label="אסוף הכל">🧺<small id="readyN" hidden>0</small></button>
   <button data-a="plantAll" title="שתול בכל השדות הריקים" aria-label="שתול בכל השדות הריקים">🌱</button>
  </div>
  <div class="zm"><button data-a="zoom" data-d="1" aria-label="הגדלה">+</button><button data-a="zoom" data-d="-1" aria-label="הקטנה">−</button></div>
  <div id="placebar" hidden><p id="placeT">בחרו מקום על המפה</p><button class="btn pri" data-a="place" id="placeOk" disabled>✔ כאן</button><button class="btn" data-a="cancelPlace">סיום</button></div>
+ </div>
  <nav id="dock">
   <button data-a="shop"><span>🔨</span>בנייה</button>
   <button data-a="orders"><span>📋</span>הזמנות<em id="bOrd" hidden></em></button>
@@ -200,6 +236,7 @@ ul.help li{margin:4px 0}
 </div>
 <div id="shade" hidden data-a="close"></div>
 <div id="sheet" hidden><header><h2 id="shT"></h2><button class="x" data-a="close" aria-label="סגירה">✕</button></header><div class="tabs" id="shTabs" hidden></div><div class="sb" id="shB"></div></div>
+<div id="visit" hidden><header><button class="x" data-a="goHome" aria-label="חזרה הביתה">🏠</button><div class="vn"><b id="vName"></b><small id="vSub"></small></div><span class="chip" id="vHelps" style="background:#0003;flex:none"></span></header><div id="vReq"></div><div id="vwrap"><div id="vmap"><div class="vw" id="vworld"></div></div></div></div>
 <div id="modal" hidden><div class="box" id="modalB"></div></div>
 <div id="toasts"></div>
 <script>
@@ -300,6 +337,35 @@ const B={
  lamp:dc('פנס רחוב',5,70,2,'lamp'), pine:dc('ברוש',6,60,2,'pine'), fountain:dc('מזרקה',8,300,6,'fountain'),
  statue:dc('פסל',12,650,10,'statue'), gazebo:dc('סוכת גן',16,1100,14,'gazebo'), windmill:dc('טחנת רוח',20,2200,20,'windmill'),
  o_tree:{n:'עץ פראי',k:'obst',s:1,look:'wtree',cc:8}, o_rock:{n:'סלע',k:'obst',s:1,look:'rock',cc:12}, o_bush:{n:'שיח קוצני',k:'obst',s:1,look:'bush',cc:5}};
+/* seasonal events: each runs on real calendar dates, every year */
+const EVENTS=[
+ {id:'lights',n:'פסטיבל האורות',a:[12,1],b:[1,10],tok:'🕯️',tn:'נרות',sea:'winter',fx:'snow',col:'#e08a00',d:'חורף בעמק: מדליקים אורות, אופים מאפים חמים ומקשטים את הכיכר.',goods:['bread','cookie','butter','cheese','honey','jam','icecream','pancake'],deco:['ev_menorah','ev_snowman','ev_lighttree']},
+ {id:'trees',n:'חג האילנות',a:[1,11],b:[2,15],tok:'🌱',tn:'נבטים',sea:'winter',fx:'petal',col:'#4f9a3a',d:'השקדייה פורחת. שותלים, קוטפים ומכינים פירות לכל השכנים.',goods:['carrot','strawberry','grapes','olive','jam','grapejuice','carrotjuice'],deco:['ev_almond','ev_birdhouse','ev_greenhouse']},
+ {id:'carnival',n:'קרנבל העמק',a:[2,16],b:[3,31],tok:'🎊',tn:'קונפטי',sea:'spring',fx:'petal',col:'#c2186b',d:'תחפושות, מוזיקה ודוכני ממתקים בכל רחוב.',goods:['popcorn','cookie','lolly','choco','scarf','shirt','dress','bread'],deco:['ev_balloon','ev_mask','ev_carousel']},
+ {id:'bloom',n:'פריחת האביב',a:[4,1],b:[5,15],tok:'🌸',tn:'פריחות',sea:'spring',fx:'petal',col:'#d4589a',d:'העמק מתכסה כלניות. זה הזמן לפיקניקים ולדבש טרי.',goods:['honey','egg','milk','cake','sunflower','strawberry','salad'],deco:['ev_anemone','ev_butterfly','ev_arch']},
+ {id:'firstfruits',n:'חג הביכורים',a:[5,16],b:[6,30],tok:'🧺',tn:'סלסלות',sea:'summer',fx:'',col:'#c07a00',d:'מביאים את היבול הראשון לכיכר ומתחרים על הסלסלה היפה ביותר.',goods:['wheat','corn','milk','cheese','butter','bread','grapes'],deco:['ev_sheaf','ev_tractor','ev_fair']},
+ {id:'summer',n:'קיץ על הנהר',a:[7,1],b:[8,31],tok:'🐚',tn:'צדפים',sea:'summer',fx:'',col:'#1f8fbf',d:'חופשה ליד הנהר: גלידות, דגים צלויים ומיצים קרים.',goods:['icecream','grapejuice','carrotjuice','fish','fishplate','fries','tomato','corn'],deco:['ev_parasol','ev_icecart','ev_boat']},
+ {id:'asif',n:'חג האסיף',a:[9,1],b:[10,15],tok:'🍎',tn:'תפוחים',sea:'autumn',fx:'leaf',col:'#b8352a',d:'שנה חדשה בעמק: דבש, פירות וסוכה גדולה לכל השכנים.',goods:['honey','cake','pie','lolly','grapes','oil','shakshuka','bread'],deco:['ev_apple','ev_honeypot','ev_sukkah']},
+ {id:'pumpkins',n:'פסטיבל הדלעות',a:[10,16],b:[11,30],tok:'🍂',tn:'עלים',sea:'autumn',fx:'leaf',col:'#d0651c',d:'הסתיו מגיע: דלעות ענקיות, מרק חם ויריד בכיכר.',goods:['pumpkin','pie','potato','fries','corn','popcorn','bacon'],deco:['ev_pumpkins','ev_leaves','ev_wheel']}];
+const ED={ev_menorah:['חנוכייה','🕎','stone',5],ev_snowman:['איש שלג','☃️','snow',8],ev_lighttree:['עץ האורות','🎄','grand',25],
+ ev_almond:['שקדייה','🌸','round',5],ev_birdhouse:['בית ציפורים','🐦','stone',8],ev_greenhouse:['חממה','🪴','grand',25],
+ ev_balloon:['בלונים','🎈','round',5],ev_mask:['מסכת קרנבל','🎭','stone',8],ev_carousel:['קרוסלה','🎠','grand',25],
+ ev_anemone:['כלניות','🌺','round',5],ev_butterfly:['גן פרפרים','🦋','round',8],ev_arch:['קשת פרחים','💐','grand',25],
+ ev_sheaf:['אלומת חיטה','🌾','round',5],ev_tractor:['טרקטור','🚜','stone',8],ev_fair:['אוהל הביכורים','🎪','grand',25],
+ ev_parasol:['שמשייה','⛱️','sand',5],ev_icecart:['עגלת גלידה','🍦','stone',8],ev_boat:['סירת מפרש','⛵','water',25],
+ ev_apple:['עץ תפוחים','🍎','round',5],ev_honeypot:['כד דבש','🍯','stone',8],ev_sukkah:['סוכה','🛖','grand',25],
+ ev_pumpkins:['ערימת דלעות','🎃','round',5],ev_leaves:['ערימת עלים','🍁','round',8],ev_wheel:['גלגל ענק','🎡','grand',25]};
+for(const[id,[n,emo,base,beauty]]of Object.entries(ED))B[id]={n,k:'decor',cat:'season',s:base==='grand'||base==='water'?2:1,lvl:1,cost:0,beauty,look:'emo',emo,base};
+const EVT=[15,40,80,130,200,290,400,530,680,850];
+/* neighbours: villages next door that grow with you */
+const NB=[
+ {id:'noa',n:'נועה',av:'👩‍🌾',home:'משק התאנה',at:3,off:-1,sty:'farm',spec:['wheat','corn','egg','bread','carrot'],hi:'בוקר טוב! החיטה שלי צמחה מהר השנה.'},
+ {id:'moshe',n:'סבא משה',av:'👴',home:'הכרם הישן',at:3,off:3,sty:'vine',spec:['grapes','milk','cheese','grapejuice','carrot','corn'],hi:'בגילי כבר לא קל לקטוף לבד. טוב שבאתם.'},
+ {id:'dana',n:'דנה',av:'👩‍🍳',home:'המאפייה שעל הגבעה',at:6,off:0,sty:'bakery',spec:['bread','cookie','cake','sugar','butter','pie','egg'],hi:'התנור כבר חם! יש לכם קצת חמאה?'},
+ {id:'omer',n:'עומר',av:'🧔',home:'מעגן הדייגים',at:10,off:2,sty:'river',spec:['fish','corn','fries','tomato','potato','wheat'],hi:'הנהר שקט היום. בואו לראות מה דגתי.'},
+ {id:'lia',n:'ליה',av:'👧',home:'חוות הפרחים',at:15,off:-2,sty:'flowers',spec:['sunflower','honey','strawberry','jam','lolly','egg'],hi:'הדבורים שלי מזמזמות כל היום!'},
+ {id:'yossi',n:'יוסי',av:'👷',home:'כפר הכורים',at:20,off:4,sty:'mine',spec:['potato','bacon','sandwich','shirt','scarf','bread'],hi:'מצאתי אבן מבריקה במכרה. רוצים לראות?'}];
+const HL=[0,5,15,30,50,80,120,170,230,300];
 const IT={};
 for(const[id,a]of Object.entries(CROPS))IT[id]={n:a[0],e:a[1],sec:a[2],lvl:a[3],cost:a[4],p:a[5],x:a[6],crop:1};
 for(const[id,a]of Object.entries(GOODS))IT[id]={n:a[0],e:a[1],p:a[2],x:a[3]};
@@ -327,18 +393,18 @@ const CH=[
  {n:'מתיקות של עיר',d:'העיר מתעוררת לריח קפה ושוקולד.',g:[['have','sweets',1,'בנו חנות ממתקים'],['made','choco',10,'הכינו 10 שוקולדים'],['have','cafe',1,'פתחו בית קפה'],['made','pancake',10,'הכינו 10 פנקייקים'],['pop','',500,'הגיעו ל־500 תושבים']],r:{coins:15000,gems:14}},
  {n:'ארץ זית ושמן',d:'עצי הזית הוותיקים נותנים פרי. הגיע זמן בית הבד.',g:[['have','press',1,'בנו בית בד'],['made','oil',12,'הפיקו 12 כדי שמן'],['have','theater',1,'בנו תיאטרון'],['have','restaurant',1,'פתחו מסעדה'],['made','shakshuka',10,'בשלו 10 שקשוקות']],r:{coins:20000,gems:16}},
  {n:'עמק הדבש המלא',d:'הפרק הגדול: עיר שלמה, מהנהר ועד היער.',g:[['zones','',16,'פתחו את כל העמק'],['have','hospital',1,'בנו בית חולים'],['have','stadium',1,'בנו אצטדיון'],['sets','',4,'השלימו את כל האוספים'],['lvl','',45,'הגיעו לשלב 45']],r:{coins:40000,gems:25}}];
-const DT=[['harvest','קצרו {n} שדות',10,25,1],['orders','השלימו {n} הזמנות',4,10,1],['crafted','ייצרו {n} מוצרים במפעלים',5,15,5],['animals','אספו {n} תוצרת מבעלי חיים',6,15,2],['crates','מלאו {n} ארגזי משאית',2,5,7],['dig','חפרו {n} פעמים במכרה',6,14,8]];
+const DT=[['harvest','קצרו {n} שדות',10,25,1],['orders','השלימו {n} הזמנות',4,10,1],['crafted','ייצרו {n} מוצרים במפעלים',5,15,5],['animals','אספו {n} תוצרת מבעלי חיים',6,15,2],['crates','מלאו {n} ארגזי משאית',2,5,7],['dig','חפרו {n} פעמים במכרה',6,14,8],['helps','עזרו לשכנים {n} פעמים',3,8,3]];
 
 /* ================= state ================= */
 const KEY='honeyValley.save.v1';
 let S=null;
 const ui={tab:'farm',placing:null,ghost:null,sheet:null,menuTab:'daily',lastPt:{x:innerWidth/2,y:innerHeight/2},dirty:false};
-const cloud={st:'בודק…',doc:null,ok:false,lastJson:''};
+const cloud={st:'בודק…',doc:null,ok:false,lastJson:'',lastTown:'',db:null,user:null,id:null};
 function newWorld(){
  const t=now();
  const s={v:1,created:t,savedAt:t,coins:200,gems:15,xp:0,tx:0,lvl:1,inv:{wheat:4},mat:{},bl:[],nid:1,zones:['1,1','2,1'],orders:[],truck:null,
   mine:{depth:1,max:1,grid:null,picks:12,pt:t},relics:{},sets:[],barnLvl:0,ch:0,endless:null,
-  st:{orders:0,trucks:0,crates:0,harvest:0,clear:0,dig:0,crafted:0,animals:0,made:{},earned:0},daily:null,drop:0,lastCrop:'wheat',sound:true,auto:true,zoom:56};
+  st:{orders:0,trucks:0,crates:0,harvest:0,clear:0,dig:0,crafted:0,animals:0,made:{},earned:0,helps:0,nbreq:0},daily:null,ev:null,deco:{},nb:{},rf:{},rfSent:{},helpSeen:t,drop:0,lastCrop:'wheat',sound:true,auto:true,zoom:56};
  const add=(t,x,y,o={})=>s.bl.push({id:s.nid++,t,x,y,...o});
  add('hall',7,7); add('barn',14,7);
  add('field',10,8,{f:{c:'wheat',st:t-30000,end:t}}); add('field',11,8,{f:{c:'wheat',st:t-30000,end:t}}); add('field',10,9,{f:null});
@@ -404,7 +470,7 @@ function barnFull(){toast('המחסן מלא! מכרו משהו או שדרגו 
 function harvest(b,quiet){
  if(!b.f||now()<b.f.end)return 0;
  if(space()<2){if(!quiet)barnFull();return -1}
- const c=b.f.c;give(c,2);S.st.harvest++;made(c,2);addXP(IT[c].x*2);dropRoll();b.f=null;
+ const c=b.f.c;give(c,2);S.st.harvest++;made(c,2);addXP(IT[c].x*2);dropRoll();if(Math.random()<.08)addTok(1);b.f=null;
  if(S.auto&&IT[c].lvl<=S.lvl)plant(b,c,true);
  return 1}
 function plant(b,c,quiet){const it=IT[c];if(S.coins<it.cost){if(!quiet)toast('חסרים מטבעות לזרעים');return false}S.coins-=it.cost;const t=now();b.f={c,st:t,end:t+it.sec*1000};S.lastCrop=c;return true}
@@ -415,7 +481,7 @@ function collectPen(b,quiet){const d=B[b.t];let got=0,full=false;for(let i=0;i<b
  if(full&&!quiet)barnFull();feedPen(b);return got}
 function facDone(b){return b.q.filter(j=>now()>=j.end).length}
 function collectFac(b,quiet){let got=0,full=false;b.q=b.q.filter(j=>{if(now()>=j.end){const q=R[j.r].q||1;if(space()>=q){give(j.r,q);made(j.r,q);S.st.crafted+=q;addXP(IT[j.r].x*q);got+=q;return false}full=true}return true});
- if(got)dropRoll();if(full&&!quiet)barnFull();return got}
+ if(got){dropRoll();if(Math.random()<.25)addTok(1)}if(full&&!quiet)barnFull();return got}
 function enqueue(b,rid){const r=R[rid];if(b.q.length>=b.sl){toast('התור מלא — שדרגו או חכו');return false}
  if(!hasAll(r.in)){toast('חסרים חומרים');return false}
  take(r.in);const last=b.q.length?b.q[b.q.length-1].end:0;const st=Math.max(now(),last);b.q.push({r:rid,st,end:st+r.sec*1000});blip(520);return true}
@@ -457,7 +523,7 @@ function genOrder(){
 function fillOrders(){const n=orderSlots();while(S.orders.length<n)S.orders.push(genOrder());S.orders=S.orders.map(o=>o.wait&&now()>=o.wait?genOrder():o)}
 function canFill(items){return items.every(([i,q])=>inv(i)>=q)}
 function shipOrder(i){const o=S.orders[i];if(!o||!o.items||!canFill(o.items))return;
- for(const[it,q]of o.items)take({[it]:q});addCoins(o.coins);addXP(o.xp);S.st.orders++;
+ for(const[it,q]of o.items)take({[it]:q});addCoins(o.coins);addXP(o.xp);S.st.orders++;addTok(3);
  if(o.mat){giveMat(o.mat);toast('בונוס: '+MAT[o.mat][0])}
  floatAt('🪙 +'+nf(o.coins)+'  ⭐ +'+o.xp);blip(880);S.orders[i]={wait:now()+8000};refresh()}
 function genTruck(){const av=Object.keys(IT).filter(id=>canMake(id)&&!FEED.has(id));
@@ -501,7 +567,7 @@ function chapter(){if(S.ch<CH.length)return CH[S.ch];
 function chDone(c){return c.g.every(g=>gProg(g)>=g[2])}
 function claimChapter(){const c=chapter();if(!chDone(c))return;S.coins+=c.r.coins||0;S.gems+=c.r.gems||0;for(const[m,n]of Object.entries(c.r.mat||{}))giveMat(m,n);S.ch++;blip(990,.2);
  modal(`<div class="big-n">📖</div><h2>${c.n} — הושלם!</h2><p>${rewardText(c.r)}</p><p class="mute">הפרק הבא: ${chapter().n}</p><button class="btn hon" data-a="modalClose">ממשיכים</button>`);refresh()}
-function rewardText(r){return[r.coins?'🪙 '+nf(r.coins):'',r.gems?'💎 '+r.gems:'',...Object.entries(r.mat||{}).map(([m,n])=>MAT[m][1]+' '+n)].filter(Boolean).join(' · ')}
+function rewardText(r){return[r.deco?B[r.deco].emo+' '+B[r.deco].n:'',r.coins?'🪙 '+nf(r.coins):'',r.gems?'💎 '+r.gems:'',r.picks?'⛏️ '+r.picks:'',...Object.entries(r.mat||{}).map(([m,n])=>MAT[m][1]+' '+n)].filter(Boolean).join(' · ')}
 function goalHint(g){const[t,a]=g;
  if(t==='have'){const d=B[a];if(d.lvl>S.lvl)return'נפתח בשלב '+d.lvl;return'בנייה ← '+({farm:'חקלאות',fac:'מפעלים',house:'בתים',civic:'ציבור',decor:'קישוט'}[d.cat]||'')}
  if(t==='made')return IT[a].crop?'שותלים בשדה':'מייצרים ב'+srcName(a);
@@ -514,6 +580,120 @@ function dailyCheck(){const d=today();if(S.daily&&S.daily.d===d)return;
  const pool=DT.filter(t=>S.lvl>=t[4]);const tasks=[];while(tasks.length<3&&tasks.length<pool.length){const t=pick(pool);if(!tasks.find(x=>x.k===t[0]))tasks.push({k:t[0],n:rnd(t[2],t[3]),base:S.st[t[0]]||0,c:0})}
  S.daily={d,streak,gift:0,tasks}}
 const dProg=t=>Math.min(t.n,(S.st[t.k]||0)-t.base);
+
+/* ================= seasonal events ================= */
+function evNow(){const d=new Date(),y=d.getFullYear(),v=(d.getMonth()+1)*100+d.getDate();
+ for(const e of EVENTS){const a=e.a[0]*100+e.a[1],b=e.b[0]*100+e.b[1],wr=a>b;
+  if(wr?(v>=a||v<=b):(v>=a&&v<=b)){const sy=wr&&v<=b?y-1:y,ey=wr?sy+1:sy;return{...e,inst:e.id+'-'+sy,end:new Date(ey,e.b[0]-1,e.b[1]+1).getTime()}}}
+ return null}
+const evOn=()=>!!(ui.ev&&S.lvl>=3&&S.ev&&S.ev.id===ui.ev.inst);
+function addTok(n){if(!evOn())return;S.ev.pts+=n;floatAt(ui.ev.tok+' +'+n)}
+function evReward(i,e){const L=S.lvl;return[{coins:100+L*20},{deco:e.deco[0]},{gems:3},{mat:L>=9?{brick:2,glass:2,slab:2}:{axe:1,saw:1,deed:1}},{deco:e.deco[1]},{picks:5,coins:200+L*30},{gems:5},{mat:{hammer:2,nails:2,paint:2,axe:1,saw:1,deed:1}},{coins:500+L*60,gems:3},{deco:e.deco[2],gems:10}][i]}
+function giveReward(r){if(r.coins)addCoins(r.coins);if(r.gems)S.gems+=r.gems;for(const[m,n]of Object.entries(r.mat||{}))giveMat(m,n);if(r.picks)S.mine.picks+=r.picks;if(r.deco)S.deco[r.deco]=(S.deco[r.deco]||0)+1}
+function evCheck(){const e=evNow();ui.ev=e;if(!e||S.lvl<3)return;
+ if(!S.ev||S.ev.id!==e.inst){
+  if(S.ev&&S.ev.id){const old=EVENTS.find(x=>S.ev.id.startsWith(x.id+'-'));if(old)EVT.forEach((t,i)=>{if(S.ev.pts>=t&&!S.ev.cl.includes(i))giveReward(evReward(i,old))})}
+  S.ev={id:e.inst,pts:0,cl:[],ord:null};ui.evNew=e}
+ if(!S.ev.ord||(S.ev.ord.wait&&now()>=S.ev.ord.wait))S.ev.ord=genEvOrder()}
+function genEvOrder(){const e=ui.ev,av=Object.keys(IT).filter(i=>canMake(i)&&!FEED.has(i));let pool=e.goods.filter(canMake);
+ if(pool.length<2)pool=[...new Set([...pool,...av.slice(-5)])];const ch=[];while(ch.length<Math.min(2,pool.length)){const i=pick(pool);if(!ch.includes(i))ch.push(i)}
+ const target=40+S.lvl*14;const items=ch.map(i=>{const p=IT[i].p;return[i,clamp(Math.round(target/ch.length/p),1,Math.min(8,Math.max(1,Math.round(140/p))))]});
+ return{items,tok:12+rnd(0,8),coins:Math.round(items.reduce((a,[i,q])=>a+IT[i].p*q,0)*1.3)}}
+const evClaimable=()=>evOn()&&EVT.some((t,i)=>S.ev.pts>=t&&!S.ev.cl.includes(i));
+function fmtDays(ms){const d=Math.floor(ms/864e5);return d>=1?d+' ימים':fmt(ms)}
+let fxKind=null;
+function setFx(k){if(k===fxKind)return;fxKind=k;const fx=$('#fx');if(!k){fx.innerHTML='';return}
+ let h='';for(let i=0;i<18;i++){const l=Math.random()*100,du=8+Math.random()*9,dl=-Math.random()*du,sz=10+Math.random()*8;
+  h+=k==='snow'?`<i class="snow" style="left:${l}%;animation-duration:${du}s;animation-delay:${dl}s;opacity:${.5+Math.random()*.5}"></i>`:`<i style="left:${l}%;animation-duration:${du}s;animation-delay:${dl}s;font-size:${sz}px">${k==='leaf'?pick(['🍂','🍁']):'🌸'}</i>`}
+ fx.innerHTML=h}
+function seasonNow(){if(ui.ev)return ui.ev.sea;const m=new Date().getMonth()+1;return m<3||m===12?'winter':m<6?'spring':m<9?'summer':'autumn'}
+
+/* ================= neighbours ================= */
+const hlv=h=>HL.filter(x=>h>=x).length-1;
+function nbSt(id){if(!S.nb[id])S.nb[id]={h:0,next:0,left:5,req:null,gift:''};return S.nb[id]}
+const nbLvl=nb=>clamp(S.lvl+nb.off,2,60);
+function nbReq(nb){const st=nbSt(nb.id);if(st.req&&(!st.req.wait||now()<st.req.wait))return st.req;
+ let pool=nb.spec.filter(canMake);if(!pool.length)pool=Object.keys(IT).filter(i=>canMake(i)&&!FEED.has(i));const i=pick(pool),p=IT[i].p;
+ st.req={i,q:clamp(Math.round((15+S.lvl*6)/p),1,Math.min(8,Math.max(1,Math.round(120/p))))};return st.req}
+function nbAction(){let n=0;for(const nb of NB){if(S.lvl<nb.at)continue;const st=nbSt(nb.id),r=nbReq(nb);if(now()>=st.next||(!r.wait&&inv(r.i)>=r.q)||(hlv(st.h)>=1&&st.gift!==today()))n++}return n}
+function heart(id,n){const st=nbSt(id),a=hlv(st.h);st.h+=n;const b=hlv(st.h);if(b>a){const nb=NB.find(x=>x.id===id);const r={gems:b,coins:100*b,mat:{[pick(matPool())]:2}};giveReward(r);
+ modal(`<div class="big-n">${nb.av}</div><h2>חברות ברמה ${b} עם ${nb.n}!</h2><p>מתנה: ${rewardText(r)}</p><p class="mute">מעכשיו ${nb.n} שולחים לכם מתנה כל יום.</p><button class="btn hon" data-a="modalClose">איזה כיף</button>`)}}
+function genTown(seed,nl,sty){const r=seeded(seed*997+nl*13),W=nl<10?12:18,H=nl<20?12:18,used=new Set(),out=[];
+ const fits=(x,y,s)=>{for(let i=0;i<s;i++)for(let j=0;j<s;j++)if(x+i>=W||y+j>=H||used.has((x+i)+','+(y+j)))return false;return true};
+ const put=(t,x,y,o={})=>{const s=B[t].s;for(let i=0;i<s;i++)for(let j=0;j<s;j++)used.add((x+i)+','+(y+j));out.push({t,x,y,...o})};
+ const place=(t,o)=>{const s=B[t].s;for(let k=0;k<80;k++){const x=Math.floor(r()*(W-s+1)),y=Math.floor(r()*(H-s+1));if(fits(x,y,s)){put(t,x,y,o);return true}}return false};
+ const rp=a=>a[Math.floor(r()*a.length)];
+ put('hall',Math.floor(W/2)-1,Math.floor(H/2)-1);place('barn');
+ const crops=Object.keys(CROPS).filter(c=>IT[c].lvl<=nl),fav=crops.filter(c=>(NB.find(n=>n.sty===sty)||{spec:[]}).spec.includes(c));
+ const fx0=sty==='river'?1:Math.floor(r()*3),fy0=1;let n=Math.min(4+nl,24),fx=fx0,fy=fy0;
+ while(n>0&&fy<H){if(fits(fx,fy,1)){put('field',fx,fy,{c:fav.length&&r()<.7?rp(fav):rp(crops)});n--}fx++;if(fx>=fx0+6){fx=fx0;fy++}}
+ for(const[t,d]of Object.entries(B))if(d.k==='pen'&&d.lvl<=nl)place(t);
+ if(sty==='river'&&nl<25)place('pond');if(sty==='flowers'&&nl<14)place('hive');
+ Object.entries(B).filter(([,d])=>d.k==='fac'&&d.lvl<=nl).slice(0,9).forEach(([t])=>place(t));
+ Object.entries(B).filter(([,d])=>d.k==='civic'&&d.lvl<=nl).forEach(([t])=>place(t));
+ const hs=Object.entries(B).filter(([,d])=>d.k==='house'&&d.lvl<=nl).map(([t])=>t);for(let i=0;i<3+Math.floor(nl/2);i++)place(hs[Math.min(hs.length-1,Math.floor(r()*hs.length*1.3))]);
+ const dec={farm:['tree','flowers','bench'],vine:['tree','pine','tree'],bakery:['bench','lamp','flowers'],river:['fountain','tree','bench'],flowers:['flowers','flowers','tree'],mine:['o_rock','pine','lamp']}[sty].filter(t=>(B[t].lvl||0)<=nl);if(!dec.length)dec.push('tree');
+ for(let i=0;i<4+Math.floor(nl/2);i++)place(rp(dec));for(let i=0;i<5;i++)place(rp(['o_tree','o_tree','o_bush']));
+ return{W,H,bl:out}}
+const helpable=b=>['field','pen','fac','house','civic'].includes(B[b.t].k);
+function spots(town,n){const idx=town.bl.map((b,i)=>helpable(b)?i:-1).filter(i=>i>=0);const s=new Set();while(s.size<Math.min(n,idx.length))s.add(pick(idx));return s}
+function visitNb(id){const nb=NB.find(n=>n.id===id),st=nbSt(id),nl=nbLvl(nb);
+ if(now()>=st.next&&st.left<=0)st.left=5;
+ ui.visit={kind:'nb',id,nl,town:genTown(NB.indexOf(nb)+1,nl,nb.sty),spots:new Set()};if(now()>=st.next)ui.visit.spots=spots(ui.visit.town,st.left);showVisit()}
+function visitF(id){const f=(ui.friends||[]).find(x=>x.id===id);if(!f)return;const r=S.rf[id]||{};
+ const bl=f.bl.filter(b=>Array.isArray(b)&&B[b[0]]).map(([t,x,y,c])=>({t,x:+x,y:+y,c:IT[c]&&IT[c].crop?c:''})).filter(b=>b.x>=0&&b.y>=0&&b.x<24&&b.y<24);
+ const town={W:24,H:24,bl,zones:f.zones.filter(z=>/^[0-3],[0-3]$/.test(z))};
+ ui.visit={kind:'f',id,name:f.name,nl:f.lvl,town,spots:!r.next||now()>=r.next?spots(town,3):new Set()};showVisit()}
+function showVisit(){closeSheet();$('#visit').hidden=false;vRender();const w=$('#vwrap'),t=ui.visit.town;
+ const hb=t.bl.find(b=>b.t==='hall')||{x:t.W/2,y:t.H/2};w.scrollLeft=(hb.x+3)*T-w.clientWidth/2;w.scrollTop=(hb.y+3)*T-w.clientHeight/2}
+function vHtml(b,i,help){const d=B[b.t];let ov='';
+ if(d.k==='field'&&b.c)ov=`<div class="crop">${Array(4).fill(IT[b.c].e).map(e=>`<span>${e}</span>`).join('')}</div>`;
+ else if(d.k==='pen')ov=`<div class="anim">${Array(3).fill(d.a).map(e=>`<span>${e}</span>`).join('')}</div>`;
+ return`<div class="b" ${help?`data-a="help" data-i="${i}"`:''} style="${pos(b.x,b.y,d.s,(b.y+d.s)*40+b.x)}">${sprite(b.t)}${ov}${help?'<div class="bub">🤝</div>':''}</div>`}
+function vRender(){const v=ui.visit;if(!v)return;const t=v.town,vw=$('#vworld');
+ $('#vmap').style.cssText=`width:calc(var(--t)*${t.W+4});height:calc(var(--t)*${t.H+4})`;vw.style.width=`calc(var(--t)*${t.W})`;vw.style.height=`calc(var(--t)*${t.H})`;vw.dataset.season=seasonNow();
+ let z='';if(t.zones)for(let zy=0;zy<4;zy++)for(let zx=0;zx<4;zx++)if(!t.zones.includes(zx+','+zy))z+=`<div class="zone" style="${pos(zx*6,zy*6,6,2000)}"></div>`;
+ vw.innerHTML=z+t.bl.map((b,i)=>vHtml(b,i,v.spots.has(i))).join('');
+ const hc=v.spots.size;
+ if(v.kind==='nb'){const nb=NB.find(n=>n.id===v.id),st=nbSt(v.id),r=nbReq(nb);
+  $('#vName').textContent=nb.av+' '+nb.n;$('#vSub').textContent=nb.home+' · שלב '+v.nl+' · ❤️ '+hlv(st.h);
+  $('#vHelps').textContent=hc?'🤝 '+hc:'🤝 שוב בעוד '+fmt(st.next-now());
+  $('#vReq').innerHTML=`<span>„${nb.hi}”</span>`+(hc?`<span class="mute">לחצו על 🤝 כדי לעזור. כל עזרה: מטבעות, ⭐, ❤️${evOn()?' ו־'+ui.ev.tok:''}.</span>`:'')+
+   (r.wait?`<span class="mute">בקשה חדשה בעוד <b data-end="${r.wait}">${fmt(r.wait-now())}</b></span>`:`<div class="row"><b>הבקשה של ${nb.n}:</b>${needChip(r.i,r.q)}<span class="mute">פרס: 🪙${nf(IT[r.i].p*r.q*1.8)} ❤️3${evOn()?' '+ui.ev.tok+'5':''}</span><button class="btn pri" data-a="nbGive" ${inv(r.i)>=r.q?'':'disabled'}>תנו</button></div>`)}
+ else{const r=S.rf[v.id]||{};$('#vName').textContent='🙂 '+v.name;$('#vSub').textContent='חבר מהעמק · שלב '+v.nl;
+  $('#vHelps').textContent=hc?'🤝 '+hc:r.next&&now()<r.next?'🤝 שוב בעוד '+fmt(r.next-now()):'🤝 0';
+  $('#vReq').innerHTML=hc?`<span class="mute">לחצו על 🤝 כדי לעזור. כשתסיימו, גם הם יקבלו מתנה בפעם הבאה שישחקו.</span>`:''}}
+function doHelp(i){const v=ui.visit;if(!v||!v.spots.has(i))return;v.spots.delete(i);const c=5+S.lvl;addCoins(c);addXP(2);S.st.helps++;let msg='🪙 +'+c;
+ if(Math.random()<.12){const m=pick(matPool());giveMat(m);msg+=' '+MAT[m][1]}floatAt(msg);addTok(1);blip(700);
+ if(v.kind==='nb'){const st=nbSt(v.id);st.left=v.spots.size;if(!v.spots.size){st.next=now()+4*36e5;st.left=0;toast(NB.find(n=>n.id===v.id).n+': תודה רבה על העזרה! 💛')}heart(v.id,1)}
+ else if(!v.spots.size){S.rf[v.id]={next:now()+4*36e5};sendHelp(v.id);toast('עזרתם ל'+v.name+'! הם יקבלו מתנה')}
+ refresh()}
+function nbSheet(){let h=`<p>בעמקים הסמוכים גרים שכנים שגדלים יחד איתכם. בקרו אותם, עזרו (5 עזרות כל 4 שעות) ומלאו בקשות. ככל שהחברות גדלה — המתנות גדלות.</p><div class="list">`;
+ for(const nb of NB){if(S.lvl<nb.at){h+=`<div class="rec" style="opacity:.55"><span class="big">${nb.av}</span><div class="mid"><b>${nb.n}</b><span class="mute">${nb.home} · אפשר לבקר משלב ${nb.at}</span></div></div>`;continue}
+  const st=nbSt(nb.id),hl=hlv(st.h),nx=HL[hl+1],av=now()>=st.next,r=nbReq(nb),gift=hl>=1&&st.gift!==today();
+  h+=`<div class="rec"><span class="big">${nb.av}</span><div class="mid"><b>${nb.n} <span class="mute">· ${nb.home} · שלב ${nbLvl(nb)}</span></b>
+  <div class="row"><span class="need">❤️ ${hl}</span><div class="pbar" style="flex:1;min-width:60px"><i style="width:${nx?(st.h-HL[hl])/(nx-HL[hl])*100:100}%;background:var(--red)"></i></div></div>
+  <div class="row">${av?`<span class="need ok">🤝 ${st.left>0?st.left:5} עזרות</span>`:`<span class="mute">🤝 בעוד <b data-end="${st.next}">${fmt(st.next-now())}</b></span>`}${r.wait?'':`<span class="need ${inv(r.i)>=r.q?'ok':'no'}">בקשה: ${IT[r.i].e} ${inv(r.i)}/${r.q}</span>`}</div></div>
+  <div class="row" style="flex-direction:column;gap:6px">${gift?`<button class="btn hon" data-a="nbGift" data-id="${nb.id}" aria-label="מתנה">🎁</button>`:''}<button class="btn pri" data-a="visit" data-id="${nb.id}">בקרו</button></div></div>`}
+ return{t:'השכנים',h:h+`</div><h3>חברים אמיתיים</h3>${friendsHtml()}`}}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function friendsHtml(){if(!cloud.ok)return`<p class="mute">כשהמשחק פתוח ב־claude.ai, חברים שמשחקים באותו קישור יופיעו כאן. מצב: ${cloud.st}</p>`;
+ if(!ui.friends)return'<p class="mute">טוען חברים…</p>';
+ if(!ui.friends.length)return'<p class="mute">עוד אין כאן חברים. שתפו את הקישור למשחק מתפריט השיתוף של claude.ai. כשחברים ישחקו, הכפר שלהם יופיע כאן ותוכלו לבקר ולעזור זה לזה.</p>';
+ return`<div class="list">${ui.friends.map(f=>{const r=S.rf[f.id]||{},av=!r.next||now()>=r.next;return`<div class="rec"><span class="big">🙂</span><div class="mid"><b>${esc(f.name)}</b><span class="mute">שלב ${f.lvl} · 👥 ${f.pop}${av?' · 🤝 אפשר לעזור':''}</span></div><button class="btn pri" data-a="visitF" data-id="${esc(f.id)}">בקרו</button></div>`}).join('')}</div>`}
+async function loadFriends(){if(!cloud.ok||!cloud.db)return;
+ try{const q=await cloud.db.collection('towns').orderBy('at','desc').limit(40).get();
+  const list=q.docs.filter(d=>d.exists&&d.id!==cloud.id).map(d=>{const x=d.data()||{};return{id:d.id,lvl:Math.max(1,Math.round(+x.lvl||1)),pop:Math.max(0,Math.round(+x.pop||0)),bl:Array.isArray(x.bl)?x.bl.slice(0,800):[],zones:Array.isArray(x.zones)?x.zones.map(String):[],name:''}});
+  if(list.length&&cloud.user){try{const ps=await cloud.user.profiles(list.map(f=>f.id));list.forEach(f=>f.name=(ps&&ps[f.id]&&ps[f.id].name)||'')}catch(e){}}
+  list.forEach(f=>{if(!f.name)f.name='שכן מהעמק'});ui.friends=list}catch(e){ui.friends=[]}
+ if(ui.sheet===nbSheet)drawSheet()}
+async function sendHelp(fid){S.rfSent[fid]=now();const k=Object.keys(S.rfSent);if(k.length>60)k.sort((a,b)=>S.rfSent[a]-S.rfSent[b]).slice(0,k.length-60).forEach(x=>delete S.rfSent[x]);
+ if(!cloud.ok)return;try{await cloud.db.doc('likes/'+cloud.id).set({to:S.rfSent,at:now()})}catch(e){}}
+async function checkHelps(){try{const q=await cloud.db.collection('likes').orderBy('at','desc').limit(200).get();let n=0;
+ for(const d of q.docs){if(d.id===cloud.id)continue;const x=d.data()||{};const ts=x.to&&+x.to[cloud.id];if(ts&&ts>S.helpSeen)n++}
+ if(n){const c=(40+S.lvl*5)*n;addCoins(c);S.gems+=Math.min(n,3);S.helpSeen=now();toast(n+' חברים עזרו בכפר שלכם! 🪙'+nf(c)+' 💎'+Math.min(n,3));refresh()}else S.helpSeen=now()}catch(e){}}
+async function publishTown(){if(!cloud.ok||!cloud.id)return;const bl=S.bl.map(b=>[b.t,b.x,b.y,b.f?b.f.c:0]);const j=JSON.stringify([S.lvl,pop(),bl,S.zones]);if(j===cloud.lastTown)return;
+ try{await cloud.db.doc('towns/'+cloud.id).set({lvl:S.lvl,pop:pop(),at:now(),bl,zones:S.zones});cloud.lastTown=j}catch(e){cloud.lastTown=j}}
 
 /* ================= sprites ================= */
 const SH='<ellipse cx="54" cy="90" rx="42" ry="8" fill="#000" opacity=".17"/>';
@@ -547,9 +727,17 @@ const LOOK={
  gazebo:()=>`<ellipse cx="52" cy="86" rx="36" ry="8" fill="#000" opacity=".18"/><ellipse cx="50" cy="80" rx="36" ry="9" fill="#d8c49a"/>${[20,36,64,80].map(x=>`<rect x="${x-2}" y="40" width="5" height="40" fill="#fff"/>`).join('')}<path d="M10 42 L50 10 L90 42Z" fill="#3f8a6f"/><path d="M50 10 L90 42 L50 42Z" fill="#000" opacity=".13"/>`,
  windmill:()=>`<ellipse cx="54" cy="90" rx="20" ry="5" fill="#000" opacity=".2"/><path d="M38 90 L44 36 L56 36 L62 90Z" fill="#efe2c8"/><path d="M50 36 L56 36 L62 90 L50 90Z" fill="#000" opacity=".1"/><path d="M40 38 L50 26 L60 38Z" fill="#b5523b"/><g stroke="#8b5a2b" stroke-width="4"><path d="M50 32 L20 8 M50 32 L80 8 M50 32 L22 56 M50 32 L78 56"/></g><circle cx="50" cy="32" r="4" fill="#6b4423"/><rect x="46" y="74" width="8" height="16" fill="#6b4423"/>`};
 const SPC={};
+function svBase(base,col){
+ if(base==='stone')return`<ellipse cx="52" cy="86" rx="38" ry="8" fill="#000" opacity=".18"/><path d="M14 72 L26 58 L74 58 L86 72 L74 86 L26 86Z" fill="#a9a196"/><path d="M14 72 L26 58 L74 58 L86 72Z" fill="#d8d1c4"/>`;
+ if(base==='snow')return`<ellipse cx="52" cy="84" rx="40" ry="9" fill="#000" opacity=".12"/><ellipse cx="50" cy="76" rx="40" ry="14" fill="#fff"/><ellipse cx="38" cy="72" rx="14" ry="5" fill="#e3efff"/>`;
+ if(base==='sand')return`<ellipse cx="50" cy="76" rx="42" ry="16" fill="#ecd9a0"/><ellipse cx="36" cy="72" rx="9" ry="3" fill="#fff" opacity=".5"/>`;
+ if(base==='water')return`<ellipse cx="50" cy="56" rx="47" ry="38" fill="#c9b07a"/><ellipse cx="50" cy="54" rx="42" ry="33" fill="#4aa6d6"/><path d="M18 50 Q28 45 38 50 M60 74 Q70 69 80 74" stroke="#fff" stroke-opacity=".55" stroke-width="2" fill="none"/>`;
+ if(base==='grand')return`<rect x="4" y="8" width="92" height="88" rx="12" fill="#000" opacity=".12"/><rect x="4" y="4" width="92" height="88" rx="12" fill="#e6d5b3"/><rect x="12" y="14" width="76" height="70" rx="8" fill="#d8c49a"/><path d="M6 8 Q50 28 94 8" stroke="#6b4423" stroke-width="1" fill="none"/>${[0,1,2,3,4,5,6,7].map(i=>{const x=9+i*10.5,y=9+Math.sin((i+.5)/8*Math.PI)*9;return`<path d="M${x} ${y} l7 0 l-3.5 8z" fill="${i%2?col:'#fff'}"/>`}).join('')}<circle cx="10" cy="86" r="4" fill="#ffe27a"/><circle cx="90" cy="86" r="4" fill="#ffe27a"/>`;
+ return`<ellipse cx="52" cy="84" rx="38" ry="8" fill="#000" opacity=".15"/><ellipse cx="50" cy="74" rx="38" ry="16" fill="#5fa83c"/>${[[16,74],[28,85],[50,89],[72,85],[84,74]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5" fill="${col}"/>`).join('')}`}
+const evOf=t=>EVENTS.find(e=>e.deco.includes(t));
 function sprite(t){if(SPC[t])return SPC[t];const d=B[t];let body;
- if(LOOK[t])body=LOOK[t]();else if(d.k==='field')body=LOOK.field();else if(d.k==='house')body=svHouse(d);else if(d.k==='fac')body=svFac(d);else if(d.k==='pen')body=svPen(d);else if(d.k==='civic')body=svCivic(d);else body=LOOK[d.look]();
- return SPC[t]=`<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`+(d.sign?`<span class="sign">${d.sign}</span>`:'')}
+ if(d.look==='emo')body=svBase(d.base,evOf(t).col);else if(LOOK[t])body=LOOK[t]();else if(d.k==='field')body=LOOK.field();else if(d.k==='house')body=svHouse(d);else if(d.k==='fac')body=svFac(d);else if(d.k==='pen')body=svPen(d);else if(d.k==='civic')body=svCivic(d);else body=LOOK[d.look]();
+ return SPC[t]=`<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`+(d.sign?`<span class="sign">${d.sign}</span>`:'')+(d.emo?`<span class="emo ${d.s>1?'g':''}">${d.emo}</span>`:'')}
 
 /* ================= rendering ================= */
 const world=$('#world'),wrap=$('#mapwrap');
@@ -580,6 +768,8 @@ function renderHUD(){const need=lvlNeed(S.lvl);$('#lvN').textContent=S.lvl;$('#l
  badge('#bTruck',S.truck&&!S.truck.back?S.truck.crates.filter(c=>!c.done&&inv(c.i)>=c.q).length:0);
  badge('#bMine',S.lvl>=8&&S.mine.picks>=maxPicks()?S.mine.picks:0);
  badge('#bStory',chDone(chapter())?'!':0);
+ const eb=$('#evBtn');eb.hidden=!ui.ev||S.lvl<3;if(ui.ev&&S.lvl>=3&&S.ev){$('#evTok').textContent=ui.ev.tok;$('#evPts').textContent=nf(S.ev.pts);eb.style.setProperty('--c',ui.ev.col);eb.classList.toggle('hot',evClaimable()||!!(S.ev.ord&&S.ev.ord.items&&canFill(S.ev.ord.items)))}
+ $('#nbBtn').hidden=S.lvl<3;if(S.lvl>=3)badge('#nbN',nbAction());
  const dl=S.daily;badge('#bMenu',dl&&(!dl.gift||dl.tasks.some(t=>!t.c&&dProg(t)>=t.n))?'!':0);
  const r=readyCount();const rn=$('#readyN');rn.hidden=!r;rn.textContent=r}
 function badge(s,n){const e=$(s);e.hidden=!n;e.textContent=n}
@@ -589,10 +779,11 @@ function renderGoal(){const c=chapter();const g=c.g.find(g=>gProg(g)<g[2]);
 let nextEv=Infinity;
 function calcNext(){const t=now();let n=Infinity;const m=v=>{if(v&&v>t&&v<n)n=v};
  for(const b of S.bl){m(b.bt);if(b.f)m(b.f.end);if(b.an)b.an.forEach(m);if(b.q)b.q.forEach(j=>m(j.end));if(b.r&&B[b.t].k==='house')m(b.r+600000)}
- S.orders.forEach(o=>m(o.wait));if(S.truck)m(S.truck.back);if(S.mine.picks<maxPicks())m(S.mine.pt+pickRegen());
+ S.orders.forEach(o=>m(o.wait));if(S.ev&&S.ev.ord)m(S.ev.ord.wait);if(ui.ev)m(ui.ev.end);for(const st of Object.values(S.nb)){m(st.next);if(st.req)m(st.req.wait)}for(const r of Object.values(S.rf))m(r.next);if(S.truck)m(S.truck.back);if(S.mine.picks<maxPicks())m(S.mine.pt+pickRegen());
  nextEv=n}
-function refresh(){updPicks();dailyCheck();fillOrders();truckCheck();renderHUD();renderMap();renderGoal();if(ui.sheet)drawSheet();calcNext();save();
- if(pendingLevel.length&&$('#modal').hidden)showLevelUp()}
+function refresh(){updPicks();dailyCheck();fillOrders();truckCheck();evCheck();world.dataset.season=seasonNow();setFx(ui.ev?ui.ev.fx:'');if(ui.visit)vRender();renderHUD();renderMap();renderGoal();if(ui.sheet)drawSheet();calcNext();save();
+ if(pendingLevel.length&&$('#modal').hidden)showLevelUp();
+ if(ui.evNew&&$('#modal').hidden){const e=ui.evNew;ui.evNew=null;modal(`<div class="big-n">${e.tok}</div><h2>${e.n} התחיל!</h2><p>${e.d}</p><p>אספו ${e.tn} מהזמנות, ממשאיות, מעזרה לשכנים ומהזמנת האירוע, וקבלו קישוטים מיוחדים שאין בשום מקום אחר.</p><p class="mute">עד ${new Date(e.end-1).toLocaleDateString('he-IL')}</p><button class="btn hon" data-a="event">לאירוע</button> <button class="btn" data-a="modalClose">אחר כך</button>`)}}
 
 /* ================= sheets ================= */
 function openSheet(fn){ui.sheet=fn;$('#shade').hidden=false;$('#sheet').hidden=false;drawSheet(true)}
@@ -606,7 +797,7 @@ const coinChip=c=>`<span class="need ${S.coins>=c?'ok':'no'}">🪙 ${nf(c)}</spa
 function speedBtn(ms,a,id){const g=gemCost(ms);return`<button class="btn gem" data-a="${a}" data-id="${id}" ${S.gems<g?'disabled':''}>⚡ סיימו עכשיו · 💎${g}</button>`}
 
 function priceOf(t){const d=B[t];const n=count(t);if(t==='field')return n<3?0:Math.min(400,5+5*n);if(d.k==='house')return Math.round(d.cost*1.12**n);if(d.k==='decor')return Math.round(d.cost*1.08**n);return d.cost}
-function buildCheck(t){const d=B[t],c=priceOf(t),mats=d.mats?{brick:d.mats,glass:d.mats,slab:d.mats}:null;
+function buildCheck(t){const d=B[t];if(d.cat==='season'){const ok=(S.deco[t]||0)>0;return{ok,why:ok?'':'אין במלאי',c:0,mats:null}}const c=priceOf(t),mats=d.mats?{brick:d.mats,glass:d.mats,slab:d.mats}:null;
  let why='';if(d.lvl>S.lvl)why='נפתח בשלב '+d.lvl;
  else if((d.k==='pen'||d.k==='fac'||d.unique)&&count(t))why='כבר נבנה';
  else if(t==='field'&&count(t)>=maxFields())why='עד '+maxFields()+' שדות בשלב הזה';
@@ -615,7 +806,11 @@ function buildCheck(t){const d=B[t],c=priceOf(t),mats=d.mats?{brick:d.mats,glass
  else if(S.coins<c)why='חסרים מטבעות';
  else if(mats&&!Object.entries(mats).every(([m,q])=>mat(m)>=q))why='חסרים חומרי בנייה';
  return{ok:!why,why,c,mats}}
-function shopSheet(){const tabs=[['farm','חקלאות'],['fac','מפעלים'],['house','בתים'],['civic','ציבור'],['decor','קישוט']];
+function seasonTab(){const own=Object.keys(ED).filter(k=>(S.deco[k]||0)>0);const e=ui.ev;
+ return(own.length?`<div class="grid">${own.map(t=>`<div class="card"><div class="th">${sprite(t)}</div><h3>${B[t].n}</h3><div class="mute">✨ יופי +${B[t].beauty} · ${evOf(t).n}</div><button class="btn pri" data-a="buy" data-t="${t}">הציבו (${S.deco[t]})</button></div>`).join('')}</div>`:'<p>עוד אין לכם קישוטי אירוע.</p>')+
+ (e?`<h3>${e.tok} ${e.n}</h3><p class="mute">אפשר לזכות בהם רק עכשיו, בפרסי האירוע:</p><div class="grid">${e.deco.map(t=>`<div class="card"><div class="th">${sprite(t)}</div><h3>${B[t].n}</h3><div class="mute">✨ יופי +${B[t].beauty}</div><button class="btn hon" data-a="event">לאירוע</button></div>`).join('')}</div>`:'')}
+function shopSheet(){const tabs=[['farm','חקלאות'],['fac','מפעלים'],['house','בתים'],['civic','ציבור'],['decor','קישוט'],['season','עונתי']];
+ if(ui.tab==='season')return{t:'בנייה',tabs:tabs.map(([k,n])=>`<button class="${ui.tab===k?'on':''}" data-a="tab" data-k="${k}">${n}</button>`).join(''),h:seasonTab()};
  const list=Object.entries(B).filter(([,d])=>d.cat===ui.tab).sort((a,b)=>a[1].lvl-b[1].lvl);
  const h=`<div class="grid">${list.map(([t,d])=>{const ck=buildCheck(t);const locked=d.lvl>S.lvl;
   let info='';if(d.k==='pen')info=`${d.a} ← ${itm(d.out)} · אוכל ${itm(d.in)}`;else if(d.k==='fac')info='מייצר: '+Object.entries(R).filter(([,r])=>r.b===t).map(([i])=>itm(i)).join(' ');else if(d.k==='house')info=`👥 +${d.pp} · שכירות 🪙`;else if(d.k==='civic')info=`מקום ל־${d.cap} תושבים${d.beauty?' · ✨'+d.beauty:''}`;else if(d.k==='decor')info='✨ יופי +'+d.beauty;else if(t==='field')info=`${count(t)}/${maxFields()} שדות`;
@@ -656,7 +851,7 @@ function infoSheet(id){return()=>{const b=byId(id);if(!b)return null;if(b.bt)ret
  else if(d.k==='hall')h+=`<p>הלב של העמק. נותן מקום ל־${d.cap} תושבים. כדי שיגיעו עוד תושבים — בנו מבני ציבור.</p><p>👥 ${pop()}/${popCap()} · ✨ יופי ${beauty()} (בונוס מטבעות +${Math.round((coinMult()-1)*100)}%)</p>`;
  else if(d.k==='civic')h+=`<p>מקום ל־${d.cap} תושבים נוספים${d.beauty?' · ✨ יופי '+d.beauty:''}.</p>`;
  else if(d.k==='decor')h+=`<p>✨ יופי +${d.beauty}. כל נקודת יופי מעלה את המטבעות מהזמנות (עד +30%). כרגע: +${Math.round(Math.min(.3,beauty()*.003)*100)}%.</p>`;
- h+=`<div class="row" style="margin-top:10px"><button class="btn" data-a="move" data-id="${id}">הזיזו</button>${d.k==='decor'?`<button class="btn" data-a="sellB" data-id="${id}">מכרו (🪙${Math.round(d.cost/2)})</button>`:''}</div>`;
+ h+=`<div class="row" style="margin-top:10px"><button class="btn" data-a="move" data-id="${id}">הזיזו</button>${d.cat==='season'?`<button class="btn" data-a="storeB" data-id="${id}">החזירו למלאי</button>`:d.k==='decor'?`<button class="btn" data-a="sellB" data-id="${id}">מכרו (🪙${Math.round(d.cost/2)})</button>`:''}</div>`;
  return{t:d.n,h}}}
 function obstSheet(id){return()=>{const b=byId(id);if(!b)return null;const d=B[b.t],c=d.cc*(1+Math.floor((S.zones.length-2)/2));
  return{t:d.n,h:`<div class="card"><div class="th">${sprite(b.t)}</div></div><p>מפנים את המקום לבנייה. לפעמים מוצאים כלים בדרך.</p><button class="btn pri" data-a="clear" data-id="${id}" data-c="${c}" ${S.coins<c?'disabled':''}>נקו · 🪙${c}</button>`}}}
@@ -670,8 +865,18 @@ function barnSheet(){const u=barnUsed(),c=barnCap(),bc=barnCost(),nd=needs();
  <h3>כלים וחומרים</h3><div class="row">${Object.keys(MAT).map(m=>`<span class="need">${MAT[m][1]} ${MAT[m][0]} ${mat(m)}</span>`).join('')}</div>
  <h3>שדרוג המחסן ← דרגה ${S.barnLvl+1} (+30 מקום)</h3><div class="row">${coinChip(bc.coins)}${MP.barn.map(m=>matChip(m,bc.m)).join('')}</div>
  <p><button class="btn pri" data-a="barnUp" ${ok?'':'disabled'}>שדרגו</button></p><p class="mute">פטישים, מסמרים וצבע מגיעים מקציר, ממשאית, מהזמנות ומהמכרה. אחרי 20 איסופים בלי מציאה — מובטח כלי.</p>`}}
+function evOrderHtml(){if(!evOn())return'';const e=ui.ev,o=S.ev.ord;if(!o)return'';
+ if(o.wait)return`<div class="ord" style="border-color:${e.col}"><span class="mute">${e.tok} הזמנת אירוע חדשה בעוד <b data-end="${o.wait}">${fmt(o.wait-now())}</b></span></div>`;
+ const can=canFill(o.items);return`<div class="ord ${can?'can':''}" style="border-color:${e.col};border-width:3px"><b style="color:${e.col}">${e.tok} הזמנת ${e.n}</b><div class="row">${o.items.map(([it,q])=>`<button class="need ${inv(it)>=q?'ok':'no'}" data-a="where" data-i="${it}" style="border-style:solid">${IT[it].e} ${inv(it)}/${q}</button>`).join('')}</div>
+ <div class="row"><span class="need">${e.tok} ${o.tok}</span><span class="need">🪙 ${nf(o.coins)}</span><span style="flex:1"></span>${can?`<button class="btn pri" data-a="evShip">שלחו</button>`:''}<button class="btn" data-a="evSkip" title="החליפו">↻</button></div></div>`}
+function eventSheet(){const e=ui.ev;if(!e)return{t:'אירועים',h:'<p>אין אירוע כרגע.</p>'};
+ if(S.lvl<3)return{t:e.n,h:`<p>${e.d}</p><p>אירועים נפתחים בשלב 3.</p>`};const ev=S.ev;
+ return{t:e.n,h:`<div class="evh" style="--c:${e.col}"><span class="big-n" style="color:#fff">${e.tok}</span><div><b class="fd" style="font-size:24px">${nf(ev.pts)} ${e.tn}</b><p class="mute" style="margin:0">נגמר בעוד ${fmtDays(e.end-now())}</p></div></div><p>${e.d}</p>${evOrderHtml()}
+ <h3>פרסי האירוע</h3><div class="list">${EVT.map((t,i)=>{const r=evReward(i,e),got=ev.cl.includes(i),can=ev.pts>=t;return`<div class="rec" style="${got?'opacity:.55':''}"><span class="big">${r.deco?B[r.deco].emo:'🎁'}</span><div class="mid"><b>${rewardText(r)}</b><div class="pbar h"><i style="width:${Math.min(100,ev.pts/t*100)}%"></i></div><span class="mute">${nf(Math.min(ev.pts,t))}/${t} ${e.tok}</span></div>${got?'✅':`<button class="btn hon" data-a="evClaim" data-i="${i}" ${can?'':'disabled'}>קבלו</button>`}</div>`}).join('')}</div>
+ <details style="margin-top:12px"><summary>איך אוספים ${e.tn}?</summary><ul class="help"><li>📋 כל הזמנה: 3</li><li>📦 ארגז משאית: 4, משאית מלאה: עוד 8</li><li>${e.tok} הזמנת האירוע: 12–20</li><li>🏘️ עזרה לשכנים: 1, בקשה של שכן: 5</li><li>✅ משימה יומית: 5</li><li>🌾 קציר ומפעלים: לפעמים 1</li></ul><p class="mute">פרסים שהגעתם אליהם ולא לקחתם — נכנסים אליכם לבד כשהאירוע נגמר.</p></details>
+ <details style="margin-top:8px"><summary>כל האירועים של השנה</summary>${EVENTS.map(x=>`<p>${x.tok} <b>${x.n}</b> · ${x.a[1]}.${x.a[0]} עד ${x.b[1]}.${x.b[0]} · ${x.deco.map(k=>B[k].emo).join(' ')}</p>`).join('')}<p class="mute">כל אירוע חוזר כל שנה עם אותם קישוטים.</p></details>`}}
 function ordersSheet(){const nd=S.orders;
- return{t:'לוח ההזמנות',h:`<div class="list">${nd.map((o,i)=>{if(o.wait)return`<div class="ord"><span class="mute">לקוח חדש מגיע בעוד <b data-end="${o.wait}">${fmt(o.wait-now())}</b></span></div>`;
+ return{t:'לוח ההזמנות',h:evOrderHtml()+`<div class="list">${nd.map((o,i)=>{if(o.wait)return`<div class="ord"><span class="mute">לקוח חדש מגיע בעוד <b data-end="${o.wait}">${fmt(o.wait-now())}</b></span></div>`;
   const can=canFill(o.items);const miss=o.items.reduce((a,[it,q])=>a+Math.max(0,q-inv(it))*IT[it].p,0),mg=Math.max(1,Math.ceil(miss/15));
   return`<div class="ord ${can?'can':''}"><div class="row">${o.items.map(([it,q])=>`<button class="need ${inv(it)>=q?'ok':'no'}" data-a="where" data-i="${it}" style="border-style:solid">${IT[it].e} ${inv(it)}/${q}</button>`).join('')}</div>
   <div class="row"><span class="need">🪙 ${nf(o.coins)}</span><span class="need">⭐ ${o.xp}</span>${o.mat?`<span class="need">${MAT[o.mat][1]} בונוס</span>`:''}<span class="hsp" style="flex:1"></span>
@@ -705,7 +910,7 @@ function menuSheet(){const tabs=[['daily','יומי'],['sets','אוספים'],['
  if(t==='sets')h=`<p>אוצרים מהמכרה. אוסף שלם נותן בונוס קבוע לכל המשחק.</p><div class="sets">${SETS.map((s,si)=>{const all=s.it.every((x,ii)=>S.relics[si+'-'+ii]);const dup=s.it.reduce((a,x,ii)=>a+Math.max(0,(S.relics[si+'-'+ii]||0)-1),0);
   return`<div class="card"><h3>${s.n} ${setDone(si)?'✅':''}</h3><div class="relic">${s.it.map((x,ii)=>{const n=S.relics[si+'-'+ii]||0;return`<span class="${n?'':'no'}" title="${x[1]}">${x[0]}${n>1?`<small>${n}</small>`:''}</span>`}).join('')}</div><p class="mute">${s.d}</p>
   <div class="row">${!setDone(si)?`<button class="btn hon" data-a="claimSet" data-i="${si}" ${all?'':'disabled'}>קבלו בונוס</button>`:''}${dup?`<button class="btn" data-a="sellDup" data-i="${si}">מכרו כפולים · 🪙${dup*60}</button>`:''}</div></div>`}).join('')}</div>`;
- if(t==='help')h=`<details open><summary>הלולאה של המשחק</summary><ul class="help"><li>🌾 שותלים בשדות וקוצרים.</li><li>🏭 מעבדים במפעלים ומאכילים חיות.</li><li>📋 שולחים הזמנות ומשאיות ← מטבעות ⭐.</li><li>🏡 בונים בתים ← תושבים ← מפעלים חדשים. כשאין מקום — מבנה ציבור.</li><li>🪓 מרחיבים לתוך היער, ⛏️ חופרים במכרה לחומרי בנייה ואוצרות.</li><li>📖 הפס הצהוב למעלה תמיד אומר מה הצעד הבא.</li></ul></details>
+ if(t==='help')h=`<details open><summary>הלולאה של המשחק</summary><ul class="help"><li>🌾 שותלים בשדות וקוצרים.</li><li>🏭 מעבדים במפעלים ומאכילים חיות.</li><li>📋 שולחים הזמנות ומשאיות ← מטבעות ⭐.</li><li>🏡 בונים בתים ← תושבים ← מפעלים חדשים. כשאין מקום — מבנה ציבור.</li><li>🪓 מרחיבים לתוך היער, ⛏️ חופרים במכרה לחומרי בנייה ואוצרות.</li><li>📖 הפס הצהוב למעלה תמיד אומר מה הצעד הבא.</li><li>🎉 אירוע עונתי לפי לוח השנה: אוספים מטבע אירוע ומקבלים קישוטים מיוחדים.</li><li>🏘️ שכנים: מבקרים, עוזרים וממלאים בקשות — וגם חברים אמיתיים שמשחקים באותו קישור.</li></ul></details>
  <details><summary>מה שיפרנו לעומת משחקי חווה רגילים</summary><ul class="help">
  <li><b>בלי תשלום אמיתי ובלי חסימות.</b> יהלומים מרוויחים רק מהמשחק: שלבים, פרקים, מכרה, משאית ומתנה יומית.</li>
  <li><b>זמני המתנה קצרים יותר.</b> חיטה 30 שניות, המוצר הכי איטי עד 35 דקות. מבנים נבנים בדקות, לא בימים.</li>
@@ -714,6 +919,7 @@ function menuSheet(){const tabs=[['daily','יומי'],['sets','אוספים'],['
  <li><b>תמיד ברור מה עושים.</b> 14 פרקי סיפור עם 70 מטרות ורמזים, ואחריהם עונות בלי סוף.</li>
  <li><b>הזמנות חכמות.</b> מבקשות רק מה שאפשר לייצר, מראות מה חסר ואיפה מייצרים אותו, והחלפת הזמנה לוקחת דקה.</li>
  <li><b>אוספים בלי תסכול.</b> המכרה מעדיף אוצרות שעוד חסרים לכם, וכפולים נמכרים.</li>
+ <li><b>אירועים בלי לחץ.</b> מטבע האירוע מגיע ממה שעושים ממילא (הזמנות, משאית, שכנים), אין אנרגיה מיוחדת, ופרס שהגעתם אליו לא הולך לאיבוד.</li><li><b>שכנים שתמיד יש.</b> גם בלי חברים שמשחקים — יש שישה שכנים שגדלים יחד איתכם.</li>
  <li><b>העולם ממשיך בלעדיכם.</b> שדות, חיות, מפעלים ומשאית עובדים גם כשהמשחק סגור.</li></ul></details>
  <details><summary>טיפים</summary><ul class="help"><li>בתים משלמים שכירות — אספו אותה עם 🧺.</li><li>קישוטים מעלים יופי ← עד +30% מטבעות מהזמנות.</li><li>שלב 7: משאית. שלב 8: מכרה. שלב 5: הרחבה ראשונה.</li><li>+ ו־− בצד מגדילים ומקטינים את המפה. גוררים כדי לזוז.</li></ul></details>`;
  if(t==='set'){let code='';try{code=btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){}
@@ -754,7 +960,7 @@ function doPlace(){const p=ui.placing,g=ui.ghost;if(!p||!g||!validPlace(p.t,g.x,
  const ck=buildCheck(p.t);if(!ck.ok){toast(ck.why);return}const d=B[p.t],t=now();
  S.coins-=ck.c;if(ck.mats)for(const[m,q]of Object.entries(ck.mats))S.mat[m]-=q;
  const b={id:S.nid++,t:p.t,x:g.x,y:g.y};
- if(d.k==='field')b.f=null;if(d.k==='pen')b.an=[0,0,0];if(d.k==='fac'){b.q=[];b.sl=2}if(d.k==='house')b.r=t;
+ if(d.k==='field')b.f=null;if(d.k==='pen')b.an=[0,0,0];if(d.k==='fac'){b.q=[];b.sl=2}if(d.k==='house')b.r=t;if(d.cat==='season')S.deco[p.t]--;
  if(d.t){b.bs=t;b.bt=t+d.t*1000}else addXP(1);
  S.bl.push(b);blip(440);floatAt(d.n+'!');
  if(p.t==='field'&&buildCheck('field').ok){ui.ghost=null;$('#placeOk').disabled=true;$('#placeT').textContent='עוד שדה? לחצו על מקום פנוי';refresh();return}
@@ -771,7 +977,15 @@ const ACT={
   if(k==='house'&&rentOf(b)>=B[b.t].pp){floatAt('🪙 +'+collectRent(b));blip(800);refresh();return}
   if(k==='barn'){openSheet(barnSheet);return}if(k==='obst'){openSheet(obstSheet(b.id));return}
   openSheet(infoSheet(b.id))},
- close:closeSheet,shop(){openSheet(shopSheet)},orders(){openSheet(ordersSheet)},truck(){openSheet(truckSheet)},mine(){openSheet(mineSheet)},story(){openSheet(storySheet)},
+ close:closeSheet,event(){$('#modal').hidden=true;openSheet(eventSheet)},neighbors(){ui.friends=cloud.ok?ui.friends:null;openSheet(nbSheet);loadFriends()},
+ visit(d){visitNb(d.id)},visitF(d){visitF(d.id)},help(d){doHelp(+d.i)},goHome(){ui.visit=null;$('#visit').hidden=true;refresh()},
+ nbGive(){const v=ui.visit;if(!v||v.kind!=='nb')return;const nb=NB.find(n=>n.id===v.id),st=nbSt(nb.id),r=nbReq(nb);if(r.wait||inv(r.i)<r.q)return;take({[r.i]:r.q});const c=Math.round(IT[r.i].p*r.q*1.8);addCoins(c);addXP(IT[r.i].x*r.q+3);addTok(5);S.st.nbreq++;let m='🪙 +'+nf(c)+' ❤️+3';if(Math.random()<.25){S.gems++;m+=' 💎+1'}floatAt(m);blip(880);st.req={wait:now()+90*60000};heart(nb.id,3);refresh()},
+ nbGift(d){const st=nbSt(d.id),hl=hlv(st.h);if(hl<1||st.gift===today())return;st.gift=today();if(Math.random()<.5){const c=(20+S.lvl*4)*hl;addCoins(c);floatAt('🪙 +'+nf(c))}else{const m=pick(matPool());giveMat(m,Math.min(3,hl));floatAt(MAT[m][1]+' +'+Math.min(3,hl))}blip(900);refresh()},
+ evShip(){const o=S.ev&&S.ev.ord;if(!o||!o.items||!canFill(o.items))return;for(const[i,q]of o.items)take({[i]:q});addCoins(o.coins);addXP(o.items.reduce((a,[i,q])=>a+IT[i].x*q,0));addTok(o.tok);S.ev.ord={wait:now()+20*60000};blip(990,.15);refresh()},
+ evSkip(){S.ev.ord={wait:now()+10*60000};refresh()},
+ evClaim(d){const i=+d.i,e=ui.ev;if(!evOn()||S.ev.pts<EVT[i]||S.ev.cl.includes(i))return;const r=evReward(i,e);giveReward(r);S.ev.cl.push(i);blip(990,.2);
+  if(r.deco)modal(`<div class="big-n">${B[r.deco].emo}</div><h2>${B[r.deco].n}!</h2><p>קישוט מיוחד של ${e.n} (✨ יופי +${B[r.deco].beauty}). תמצאו אותו בבנייה ← עונתי.</p><button class="btn hon" data-a="modalClose">יופי</button>`);else toast('קיבלתם: '+rewardText(r));refresh()},
+ storeB(d){const b=byId(d.id);if(!b||B[b.t].cat!=='season')return;S.deco[b.t]=(S.deco[b.t]||0)+1;S.bl=S.bl.filter(x=>x!==b);closeSheet();refresh()},shop(){openSheet(shopSheet)},orders(){openSheet(ordersSheet)},truck(){openSheet(truckSheet)},mine(){openSheet(mineSheet)},story(){openSheet(storySheet)},
  menu(d){if(d.tab)ui.menuTab=d.tab;openSheet(menuSheet)},barn(){openSheet(barnSheet)},levels(){openSheet(levelsSheet)},
  pop(){const h=S.bl.find(b=>b.t==='hall');openSheet(infoSheet(h.id))},
  tab(d){ui.tab=d.k;drawSheet(true)},mtab(d){ui.menuTab=d.k;drawSheet(true)},
@@ -806,14 +1020,14 @@ const ACT={
  skip(d){S.orders[+d.i]={wait:now()+60000};refresh()},
  buyMiss(d){const o=S.orders[+d.i];const g=+d.g;if(!o.items||S.gems<g)return;
   const add=o.items.reduce((a,[it,q])=>a+Math.max(0,q-inv(it)),0);if(space()<add){barnFull();return}S.gems-=g;for(const[it,q]of o.items)if(inv(it)<q)give(it,q-inv(it));shipOrder(+d.i)},
- crate(d){const c=S.truck.crates[+d.i];if(c.done||inv(c.i)<c.q)return;take({[c.i]:c.q});c.done=1;const rew=Math.round(IT[c.i].p*c.q*1.3*coinMult());addCoins(rew);giveMat(c.m,2);addXP(IT[c.i].x*c.q);S.st.crates++;floatAt('🪙 +'+nf(rew)+' '+MAT[c.m][1]+'×2');blip(800);
-  if(S.truck.crates.every(x=>x.done)){S.st.trucks++;S.gems++;S.mine.picks+=2;giveMat(pick(matPool()));S.truck.back=now()+12*60000;toast('משאית מלאה! 💎 +1 · ⛏️ +2 · כלי בונוס');blip(990,.2)}refresh()},
+ crate(d){const c=S.truck.crates[+d.i];if(c.done||inv(c.i)<c.q)return;take({[c.i]:c.q});c.done=1;const rew=Math.round(IT[c.i].p*c.q*1.3*coinMult());addCoins(rew);giveMat(c.m,2);addXP(IT[c.i].x*c.q);S.st.crates++;addTok(4);floatAt('🪙 +'+nf(rew)+' '+MAT[c.m][1]+'×2');blip(800);
+  if(S.truck.crates.every(x=>x.done)){S.st.trucks++;addTok(8);S.gems++;S.mine.picks+=2;giveMat(pick(matPool()));S.truck.back=now()+12*60000;toast('משאית מלאה! 💎 +1 · ⛏️ +2 · כלי בונוס');blip(990,.2)}refresh()},
  dig(d){dig(+d.i)},
  zone(d){openSheet(zoneSheet(d.z))},
  buyZone(d){const zc=zoneCost();if(S.lvl<zc.lvl||S.coins<zc.coins||!MP.land.every(m=>mat(m)>=zc.m))return;S.coins-=zc.coins;MP.land.forEach(m=>S.mat[m]-=zc.m);S.zones.push(d.z);const[zx,zy]=d.z.split(',').map(Number);genObst(zx,zy,rnd(5,8));addXP(20);toast('העמק גדל!');blip(900,.2);closeSheet();refresh()},
  claimCh:claimChapter,
  gift(){const d=S.daily;if(d.gift)return;d.gift=1;addCoins(20+S.lvl*5);S.gems+=d.streak%7===0?5:1;blip(900);refresh()},
- dtask(d){const x=S.daily.tasks[+d.i];if(x.c||dProg(x)<x.n)return;x.c=1;addCoins(30+S.lvl*10);if(+d.i===2)S.gems+=2;blip(900);refresh()},
+ dtask(d){const x=S.daily.tasks[+d.i];if(x.c||dProg(x)<x.n)return;x.c=1;addCoins(30+S.lvl*10);addTok(5);if(+d.i===2)S.gems+=2;blip(900);refresh()},
  claimSet(d){const si=+d.i;if(setDone(si)||!SETS[si].it.every((x,ii)=>S.relics[si+'-'+ii]))return;S.sets.push(si);SETS[si].it.forEach((x,ii)=>S.relics[si+'-'+ii]--);toast('בונוס קבוע: '+SETS[si].d);blip(990,.2);refresh()},
  sellDup(d){const si=+d.i;let c=0;SETS[si].it.forEach((x,ii)=>{const k=si+'-'+ii;const n=(S.relics[k]||0)-1;if(n>0){S.relics[k]=1;c+=n*60}});addCoins(c);refresh()},
  toggle(d){S[d.k]=!S[d.k];refresh()},
@@ -835,7 +1049,7 @@ document.addEventListener('click',e=>{ui.lastPt={x:e.clientX,y:e.clientY};if(dra
 wrap.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;drag={x:e.clientX,y:e.clientY,l:wrap.scrollLeft,t:wrap.scrollTop};dragged=false});
 addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)dragged=true;if(dragged){wrap.scrollLeft=drag.l-dx;wrap.scrollTop=drag.t-dy}});
 addEventListener('pointerup',()=>{drag=null;setTimeout(()=>dragged=false,0)});
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)modalClose();else if(ui.placing)endPlace();else closeSheet()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)modalClose();else if(ui.visit)ACT.goHome();else if(ui.placing)endPlace();else closeSheet()}});
 let T=56;function setT(t){T=t;document.documentElement.style.setProperty('--t',t+'px')}
 function centerMap(){const hb=S.bl.find(b=>b.t==='hall')||{x:12,y:9};wrap.scrollLeft=(hb.x+2+3)*T-wrap.clientWidth/2;wrap.scrollTop=(hb.y+2+2)*T-wrap.clientHeight/2}
 
@@ -858,15 +1072,17 @@ async function cloudInit(){
  try{const c=window.claude;if(!c||!c.use){cloud.st='לא זמין כאן';return}
   const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user){cloud.st='לא זמין כאן';return}
   const id=await user.id();if(!id){cloud.st='לא זמין כאן';return}
+  cloud.db=db;cloud.user=user;cloud.id=id;
   cloud.doc=db.doc('data/users/'+id+'/world');
   const snap=await cloud.doc.get();
   if(snap.exists){const d=snap.data();try{const cs=JSON.parse(d.data);if((cs.tx||0)>(S.tx||0)||((cs.tx||0)===(S.tx||0)&&d.savedAt>S.savedAt)){adopt(cs);toast('העולם נטען מהענן ☁️')}}catch(e){}}
   else if(snap.metadata&&snap.metadata.fromCache){cloud.st='ממתין לחיבור';setTimeout(cloudInit,30000);return}
-  cloud.ok=true;cloud.st='פעיל ☁️';cloudSave();setInterval(cloudSave,20000);
+  cloud.ok=true;cloud.st='פעיל ☁️';cloudSave();setInterval(cloudSave,20000);checkHelps();setInterval(checkHelps,5*60000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudSave()})}
  catch(e){cloud.st='לא זמין כרגע'}}
 async function cloudSave(){if(!cloud.ok||!cloud.doc||!S)return;const j=JSON.stringify(S);if(j===cloud.lastJson)return;
- try{await cloud.doc.set({savedAt:now(),tx:S.tx||0,data:j});cloud.lastJson=j;cloud.st='פעיל ☁️'}catch(e){cloud.st='שגיאת שמירה — נשמר בדפדפן'}}
+ try{await cloud.doc.set({savedAt:now(),tx:S.tx||0,data:j});cloud.lastJson=j;cloud.st='פעיל ☁️'}catch(e){cloud.st='שגיאת שמירה — נשמר בדפדפן'}
+ publishTown()}
 addEventListener('pagehide',()=>{try{S.savedAt=now();localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}});
 
 function start(hd){
