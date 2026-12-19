@@ -106,6 +106,9 @@ const Snd = {
     const v = this.vol(x, y); if (v < 0.03) return;
     if (kind === 'shotgun') { this.burst(0.35, 900, 0.7, 0.9 * v, 'lowpass', null, 120); this.tone(90, 0.2, 'sine', 0.7 * v, 40); }
     else if (kind === 'rifle') { this.burst(0.18, 1600, 0.8, 0.7 * v, 'bandpass', null, 400); this.tone(120, 0.12, 'sine', 0.5 * v, 50); }
+    else if (kind === 'sniper') { this.burst(0.5, 1200, 0.6, 1.0 * v, 'lowpass', null, 150); this.tone(80, 0.35, 'sine', 0.8 * v, 30); }
+    else if (kind === 'magnum') { this.burst(0.24, 1100, 0.8, 0.85 * v, 'lowpass', null, 200); this.tone(100, 0.16, 'sine', 0.6 * v, 40); }
+    else if (kind === 'rocket') { this.burst(0.6, 700, 0.6, 0.7 * v, 'bandpass', null, 2400); this.tone(220, 0.4, 'sawtooth', 0.12 * v, 90); }
     else if (kind === 'uzi') { this.burst(0.09, 2200, 1, 0.45 * v, 'bandpass'); this.tone(160, 0.06, 'square', 0.15 * v, 60); }
     else { this.burst(0.14, 1800, 0.9, 0.6 * v, 'bandpass', null, 500); this.tone(140, 0.1, 'sine', 0.45 * v, 60); }
   },
@@ -119,6 +122,9 @@ const Snd = {
   ping(x, y) { if (this.ok()) this.tone(2400, 0.08, 'triangle', 0.12 * this.vol(x, y), 1800); },
   glass() { if (!this.ok()) return; for (let i = 0; i < 4; i++) this.tone(rand(2500, 5000), rand(0.1, 0.3), 'triangle', 0.08, rand(1500, 3000), null, this.ctx.currentTime + i * 0.03); this.burst(0.3, 5000, 1, 0.3, 'highpass'); },
   cash() { if (!this.ok()) return; const t = this.ctx.currentTime; this.tone(1320, 0.12, 'square', 0.08, null, null, t); this.tone(1760, 0.2, 'square', 0.08, null, null, t + 0.08); },
+  horn() { if (!this.ok()) return; const t = this.ctx.currentTime; this.tone(415, 0.32, 'square', 0.07, null, null, t); this.tone(523, 0.32, 'square', 0.06, null, null, t); },
+  nitro() { if (this.ok()) this.burst(0.5, 300, 0.7, 0.4, 'lowpass', null, 1400); },
+  beep() { if (this.ok()) this.tone(1600, 0.06, 'square', 0.06); },
   pick() { if (this.ok()) this.tone(660, 0.15, 'triangle', 0.15, 990); },
   ui() { if (this.ok()) this.tone(520, 0.07, 'triangle', 0.12, 700); },
   click() { if (this.ok()) this.tone(300, 0.04, 'square', 0.08, 200); },

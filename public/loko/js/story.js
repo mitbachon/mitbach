@@ -597,6 +597,48 @@ const MISSIONS = [
   },
 ];
 
+/* ---------- what to do, step by step (shown as a checklist) and hints when stuck ---------- */
+const STEPS = [
+  [['השג רכב', 'עמוד ליד מכונית ולחץ F (במגע: כפתור "רכב"). אפשר גם לחטוף רכב עם נהג.'],
+   ['סע למוסך של S', 'עקוב אחרי הקו הצהוב על הכביש ובמפה הקטנה. המוסך בדרום־מערב העיר.'],
+   ['תרגול ירי — 6 בקבוקים', 'הבקבוקים הירוקים בחצר מימין למוסך. כוון עליהם וירה. R — טעינה.']],
+  [['סע עם מנמן לחנות היהלומים', 'המכונית הסגולה מחכה מול המוסך. היכנס (F) ועקוב אחרי הקו הצהוב.'],
+   ['צא מהרכב — מנמן מסיח את השומר', 'צא מהרכב (F) ופשוט חכה רגע ליד החנות. מנמן עושה את העבודה.'],
+   ['נפץ 4 ויטרינות', 'היכנס לחנות, עמוד צמוד לוויטרינה והחזק E (במגע: כפתור "פעולה"). המאבטחים יגיעו מהחדר האחורי.'],
+   ['ברח מהמשטרה', 'צא משדה הראייה של השוטרים עד שהכוכבים מפסיקים להבהב ונעלמים. X — מנמן מוריד 2 כוכבים.'],
+   ['חזור למוסך', 'עקוב אחרי הקו הצהוב חזרה למוסך של S.']],
+  [['סע לנקודת המארב', 'הטנדר מחכה מול המוסך. עקוב אחרי הקו הצהוב.'],
+   ['עצור את המשאית המשוריינת', 'ירה במשאית או התנגש בה עד שהמד יורד ל־0%. השוטגן חזק מקרוב (מקש 4).'],
+   ['חסל את המאבטחים', 'הסימנים האדומים מעל הראש מראים מי נשאר. רימון (G) עוזר כשהם מתחבאים.'],
+   ['אסוף 3 שקי כסף', 'השקים הזהובים ליד המשאית — פשוט עבור עליהם.'],
+   ['אבד את המשטרה וחזור למוסך', 'C — ג׳וג׳ו מנקה את כל הכוכבים. אחר כך סע למוסך.']],
+  [['סע למחסן בנמל', 'המחסן של ג׳וג׳ו בנמל בדרום. עקוב אחרי הקו הצהוב.'],
+   ['גל 1 — הגן על המחסן', 'עמוד ליד המחסן וחסל את הנחשים. הסימנים האדומים מראים איפה הם.'],
+   ['גל 2 — רכב נחשים מגיע', 'מכונית עם 3 נחשים מגיעה מהכביש. ירה בה לפני שהם יוצאים.'],
+   ['גל 3 — צפע מגיע', 'חסל את כל האויבים. Z — S מסמן את כולם.'],
+   ['תפוס את צפע', 'צפע בורח במכונית ירוקה — רדוף אחריו (חץ אדום) וירה עד שהוא נעצר.']],
+  [['סע לבנק', 'כל הכנופיה במסחרית. עקוב אחרי הקו הצהוב לבנק במרכז העיר.'],
+   ['צא — מנמן מטפל בשומר', 'צא מהרכב וחכה שמנמן יסיח את השומר.'],
+   ['השתלט על הבנק', 'חסל את המאבטחים. אל תפגע בבני הערובה (הידיים למעלה).'],
+   ['הגן על S בזמן הקידוח', 'הישאר ליד הכספת והגן על S עד שהשעון מגיע ל־0. יס״מ מגיע מהכניסה.'],
+   ['קח את הזהב — 4 שקים', 'השקים בתוך הכספת. עבור עליהם.'],
+   ['ברח לסירה בנמל', 'המסחרית בחוץ. עקוב אחרי הקו הצהוב לרציף בנמל. ניטרו — Shift.']],
+  [['פלס דרך בין המכולות', 'חסל את כל האויבים בין המכולות. השתמש במכולות כמחסה.'],
+   ['חסל את הנחש', 'הנחש מסתער מדי פעם — זוז הצידה. השריון שלו (פס כחול) נגמר קודם.'],
+   ['תפוס את גולן', 'גולן בורח ברכב — רדוף אחרי החץ האדום וירה עד שהוא נעצר.']],
+];
+function stepIndex(m) { let k = -1; for (let i = 0; i <= m.i && i < m.def.stages.length; i++) if (m.def.stages[i].obj) k++; return k; }
+function updateSteps() {
+  const el = $('steps'), m = G.mission;
+  if (!m || G.state === 'title') { el.hidden = true; G._stepKey = ''; return; }
+  const list = STEPS[m.idx] || [], cur = stepIndex(m), key = m.idx + ':' + cur;
+  el.hidden = false;
+  if (key === G._stepKey) return;
+  G._stepKey = key;
+  el.innerHTML = `<b>${m.def.title}</b><ol>${list.map((s, i) => `<li class="${i < cur ? 'done' : i === cur ? 'cur' : ''}">${s[0]}</li>`).join('')}</ol><small>שלב ${Math.max(1, cur + 1)} מתוך ${list.length}</small>`;
+}
+function stepHint(m) { const s = (STEPS[m.idx] || [])[stepIndex(m)]; return s ? s[1] : null; }
+
 /* ---------- crew management ---------- */
 function crewById(id) { return G.crew.find(c => c.cid === id); }
 function setCrew(ids, where) {
@@ -655,9 +697,10 @@ const MS = {
   },
   begin(st, restored) {
     const m = G.mission;
-    m.st = st; m.t = 0; m.done = false; m.marker = null;
+    m.st = st; m.t = 0; m.done = false; m.marker = null; m.hints = 0;
     G.objective(typeof st.obj === 'string' ? st.obj : '');
     if (st.start) st.start(m, restored);
+    if (st.obj && !st.cut) { const h = stepHint(m); if (h) setTimeout(() => { if (G.mission === m && m.st === st) G.toast(h); }, 900); }
     if (st.cut) G.dlg.play(st.cut, () => { if (G.mission === m && m.st === st) m.done = true; });
   },
   saveCP() {
@@ -715,6 +758,11 @@ const MS = {
     if (!st.cut && st.update && !m.done) { if (st.update(m, dt)) m.done = true; }
     if (G.mission !== m) return;
     if (typeof st.obj === 'function') G.objective(st.obj(m));
+    // stuck for a while? S gives a concrete hint over the radio
+    if (st.obj && !st.cut && !m.done) {
+      const due = m.hints === 1 ? 75 : m.hints >= 2 ? 1e9 : 35;
+      if (m.t > due) { m.hints = (m.hints || 0) + 1; const h = stepHint(m); if (h) G.radio('S', 'טיפ: ' + h); }
+    }
     if (m.done && !G.dlg.active) this.next();
   },
   abort() { if (!G.mission) return; this.cleanup(true); G.mission = null; setCrew([]); G.objective(''); },

@@ -1,14 +1,17 @@
 'use strict';
 /* world.js — the city of נווה־זהב: map, collisions and drawing */
 
-const CELL = 640, ROAD = 120, NB = 6, SWK = 26;
-const MAPW = NB * CELL + ROAD;          // 3960
-const SEA_Y = 4380, MAPH = 4800;
+const CELL = 640, ROAD = 120, NBX = 10, NBY = 6, SWK = 26;
+const MAPW = NBX * CELL + ROAD;         // 6520: old town in the west, new districts and the beach in the east
+const CITYH = NBY * CELL + ROAD;        // 3960: the port starts below this line
+const SEA_Y = 4380, MAPH = 4800, EAST_SEA = MAPW + 70;
+const DOWNTOWN = { x: 2300, y: 1700 };
 
 const W = {
   solids: [], grid: new Map(), GS: 192, stamp: 1,
   buildings: [], interiors: [], trees: [], lamps: [], blocks: [], props: [],
   containers: [], cranes: [], stores: [], packages: [], parked: [], labels: [],
+  atms: [], gunshops: [], barrels: [], palms: [], pools: [],
   poi: {},
 };
 
@@ -113,22 +116,22 @@ function pointInSolid(x, y, pad = 0) {
 /* ---------- road graph ---------- */
 const nodePos = (i, j) => ({ x: i * CELL + ROAD / 2, y: j * CELL + ROAD / 2 });
 function nearestNode(x, y) {
-  return { i: clamp(Math.round((x - ROAD / 2) / CELL), 0, NB), j: clamp(Math.round((y - ROAD / 2) / CELL), 0, NB) };
+  return { i: clamp(Math.round((x - ROAD / 2) / CELL), 0, NBX), j: clamp(Math.round((y - ROAD / 2) / CELL), 0, NBY) };
 }
 function nodeNeighbors(i, j) {
   const n = [];
-  if (i > 0) n.push({ i: i - 1, j }); if (i < NB) n.push({ i: i + 1, j });
-  if (j > 0) n.push({ i, j: j - 1 }); if (j < NB) n.push({ i, j: j + 1 });
+  if (i > 0) n.push({ i: i - 1, j }); if (i < NBX) n.push({ i: i + 1, j });
+  if (j > 0) n.push({ i, j: j - 1 }); if (j < NBY) n.push({ i, j: j + 1 });
   return n;
 }
 function onRoad(x, y) {
   const mx = ((x % CELL) + CELL) % CELL, my = ((y % CELL) + CELL) % CELL;
-  return x >= 0 && y >= 0 && x <= MAPW && y <= MAPW && (mx < ROAD || my < ROAD);
+  return x >= 0 && y >= 0 && x <= MAPW && y <= CITYH && (mx < ROAD || my < ROAD);
 }
 function blockAt(x, y) {
   const bi = Math.floor((x - ROAD) / CELL), bj = Math.floor((y - ROAD) / CELL);
-  if (bi < 0 || bj < 0 || bi >= NB || bj >= NB) return null;
-  const b = W.blocks[bj * NB + bi];
+  if (bi < 0 || bj < 0 || bi >= NBX || bj >= NBY) return null;
+  const b = W.blocks[bj * NBX + bi];
   if (x < b.x || y < b.y || x > b.x + b.w || y > b.y + b.h) return null;
   return b;
 }
@@ -138,8 +141,33 @@ const SPECIAL = {
   '1,3': 'garage', '3,2': 'bank', '4,1': 'jewel', '2,4': 'gunshop', '2,1': 'police', '0,2': 'hospital',
   '5,0': 'prison', '0,0': 'store', '4,4': 'store', '5,3': 'store', '3,4': 'park', '1,1': 'park',
   '0,4': 'parking', '3,0': 'parking',
+  // more corner shops in the old town
+  '1,5': 'store', '3,3': 'store', '2,0': 'store',
+  // the new east: Marina district, villas on the hill, the beach
+  '6,0': 'gas', '7,0': 'parking', '8,0': 'villa', '9,0': 'beach',
+  '6,1': 'store', '7,1': 'dealer', '8,1': 'villa', '9,1': 'beach',
+  '6,2': 'store', '7,2': 'gunshop2', '8,2': 'park', '9,2': 'beach',
+  '7,3': 'store', '8,3': 'villa', '9,3': 'beach',
+  '7,4': 'gas', '8,4': 'store', '9,4': 'beach',
+  '7,5': 'parking', '8,5': 'villa', '9,5': 'beach',
 };
-const SNAKE_BLOCKS = new Set(['5,2', '5,4', '4,5', '5,5']);
+const SNAKE_BLOCKS = new Set(['5,2', '5,4', '4,5', '5,5', '6,4', '6,5']);
+/* every robbable shop: name, look and how much is in the till */
+const STORE_TYPES = [
+  { name: 'פיצוציית הלילה', roof: '#a5462f', wall: '#b06a4f', floor: '#e6e0d2', pay: [350, 800] },
+  { name: 'מכולת השכונה', roof: '#3f6b3f', wall: '#5d8a5a', floor: '#e8e2c8', pay: [300, 700] },
+  { name: 'קיוסק 24/7', roof: '#2a5c8a', wall: '#4f7aa8', floor: '#dfe6ea', pay: [350, 750] },
+  { name: 'בית מרקחת זהב', roof: '#e8ecef', wall: '#8fb3a0', floor: '#f2f4f2', pay: [500, 1100] },
+  { name: 'יין ועוד', roof: '#6b2240', wall: '#8a3a58', floor: '#e2d6cc', pay: [600, 1300] },
+  { name: 'אלקטרו־זהב', roof: '#26303a', wall: '#3e4c5a', floor: '#d8dde2', pay: [900, 1800] },
+  { name: 'קפה מרינה', roof: '#c9a26b', wall: '#a27c4c', floor: '#efe4d0', pay: [400, 900] },
+  { name: 'מספרת ״הסכין״', roof: '#8a1c2a', wall: '#b23a48', floor: '#eae4e0', pay: [250, 600] },
+  { name: 'תכשיטי החוף', roof: '#5a4a80', wall: '#7c6a8e', floor: '#2c2238', pay: [1200, 2400] },
+  { name: 'מינימרקט הנמל', roof: '#7a5a2a', wall: '#9a7a4a', floor: '#e6dcc8', pay: [350, 800] },
+  { name: 'סופר נווה־זהב', roof: '#c0392b', wall: '#d35a4a', floor: '#ecebe6', pay: [700, 1400] },
+  { name: 'מכולת הפינה', roof: '#4a6a8a', wall: '#6a8aa8', floor: '#e3e7ea', pay: [300, 700] },
+];
+const GAS_TYPES = [{ name: 'דלק־זהב', pay: [600, 1200] }, { name: 'תחנת המזרח', pay: [600, 1200] }];
 const ROOF_STYLES = [
   [30, 6, 62], [36, 28, 66], [14, 42, 48], [186, 22, 46], [40, 10, 80], [210, 10, 55], [24, 18, 54], [160, 15, 50], [0, 0, 70],
 ];
@@ -210,7 +238,7 @@ function parkedCar(x, y, a, model, color) { W.parked.push({ x, y, a, model, colo
 
 function genGeneric(b) {
   const L = b.lot;
-  const c = dist(b.x + b.w / 2, b.y + b.h / 2, MAPW / 2, MAPW / 2);
+  const c = dist(b.x + b.w / 2, b.y + b.h / 2, DOWNTOWN.x, DOWNTOWN.y);
   const tall = 1 - clamp(c / 2200, 0, 1);
   const p = R();
   const rects = [];
@@ -344,21 +372,107 @@ function genSpecial(b, kind) {
     W.props.push({ x: 3340, y: 150, w: 480, h: 380, draw: 'fence' });
     b.ground = '#4c4e4f';
   } else if (kind === 'store') {
+    const T = STORE_TYPES[W.stores.length % STORE_TYPES.length];
     const sx = L.x + (L.w - 180) / 2, sy = L.y + L.h - 150;
-    const names = ['פיצוציית הלילה', 'מכולת השכונה', 'קיוסק 24/7'];
-    const st = interior({ x: sx, y: sy, w: 180, h: 128, H: 40, name: names[W.stores.length], doors: [{ side: 's', c: sx + 90, w: 60 }],
-      floor: '#e6e0d2', roof: '#a5462f', wall: '#b06a4f',
+    const st = interior({ x: sx, y: sy, w: 180, h: 128, H: 40, name: T.name, doors: [{ side: 's', c: sx + 90, w: 60 }],
+      floor: T.floor, roof: T.roof, wall: T.wall,
       props: [
         { x: sx + 24, y: sy + 44, w: 132, h: 14, H: 16, draw: 'counter', blocks: false },
         { x: sx + 18, y: sy + 80, w: 14, h: 34, H: 18, draw: 'shelf' },
         { x: sx + 148, y: sy + 80, w: 14, h: 34, H: 18, draw: 'shelf' },
       ] });
-    W.stores.push({ x: sx, y: sy, w: 180, h: 128, name: st.name, cashier: { x: sx + 90, y: sy + 30 }, door: { x: sx + 90, y: sy + 150 }, cool: 0 });
-    W.labels.push({ x: sx + 90, y: sy + 140, text: st.name, color: '#7dffb2', size: 14 });
+    W.stores.push({ x: sx, y: sy, w: 180, h: 128, name: st.name, pay: T.pay, cashier: { x: sx + 90, y: sy + 30 }, door: { x: sx + 90, y: sy + 150 }, cool: 0 });
+    W.labels.push({ x: sx + 90, y: sy + 140, text: st.name, color: '#7dff7a', size: 14 });
     building(L.x + 10, L.y + 10, L.w - 20, L.h - 200, 60 + R() * 60);
     b.ground = '#4f4b47';
-  } else if (kind === 'park') genPark(b);
+  } else if (kind === 'gas') {
+    const T = GAS_TYPES[W.stores.filter(q => q.gas).length % GAS_TYPES.length];
+    const sx = L.x + L.w - 190, sy = L.y + 24;
+    const st = interior({ x: sx, y: sy, w: 170, h: 120, H: 36, name: T.name, doors: [{ side: 'w', c: sy + 70, w: 56 }],
+      floor: '#e9e6df', roof: '#e0b020', wall: '#c89a18',
+      props: [
+        { x: sx + 40, y: sy + 30, w: 14, h: 76, H: 16, draw: 'counter', blocks: false },
+        { x: sx + 130, y: sy + 20, w: 26, h: 14, H: 18, draw: 'shelf' },
+        { x: sx + 130, y: sy + 86, w: 26, h: 14, H: 18, draw: 'shelf' },
+      ] });
+    W.stores.push({ x: sx, y: sy, w: 170, h: 120, name: st.name, pay: T.pay, gas: true, cashier: { x: sx + 64, y: sy + 68 }, door: { x: sx - 22, y: sy + 70 }, cool: 0, faceA: Math.PI });
+    W.labels.push({ x: sx + 85, y: sy + 140, text: st.name, color: '#ffd24a', size: 16 });
+    // forecourt: a canopy with fuel pumps that blow up when shot
+    W.props.push({ x: L.x + 40, y: L.y + 190, w: 300, h: 150, draw: 'forecourt' });
+    for (let k = 0; k < 3; k++) for (let r2 = 0; r2 < 2; r2++)
+      barrel(L.x + 90 + k * 100, L.y + 240 + r2 * 60, 'pump');
+    W.canopies = W.canopies || [];
+    W.canopies.push({ x: L.x + 50, y: L.y + 200, w: 280, h: 130, H: 46 });
+    for (const [x, y] of [[L.x + 60, L.y + 210], [L.x + 310, L.y + 210], [L.x + 60, L.y + 310], [L.x + 310, L.y + 310]]) addSolid({ x: x - 5, y: y - 5, w: 10, h: 10, kind: 'prop', H: 46, blocks: false });
+    b.ground = '#55575b';
+  } else if (kind === 'dealer') {
+    building(L.x + 20, L.y + 16, L.w - 40, 170, 54, { roof: '#cfd8e0', wallA: '#7f98ad', wallB: '#5f7890', label: 'הסוכנות של ברק', labelColor: '#1d3b5a', noDetails: true });
+    const cols = ['#e0262e', '#f2c318', '#2a8cff', '#1a1a1a', '#ff6a00', '#e8e8e8'];
+    const models = ['super', 'muscle', 'sport', 'suv', 'sedan', 'pickup'];
+    for (let k = 0; k < 6; k++) W.props.push({ x: L.x + 60 + (k % 3) * 140, y: L.y + 250 + Math.floor(k / 3) * 120, w: 60, h: 30, draw: 'showcar', model: models[k], color: cols[k], a: -0.5 + (k % 2) * 1 });
+    W.poi.dealer = { x: L.x + L.w / 2, y: L.y + L.h - 30 };
+    W.labels.push({ x: L.x + L.w / 2, y: L.y + L.h - 6, text: 'רכבים למכירה', color: '#7fd6ff', size: 16 });
+    b.ground = '#5d6066'; b.stalls = false;
+  } else if (kind === 'gunshop2') {
+    building(L.x + 40, L.y + 30, L.w - 80, 220, 70, { style: [12, 20, 40], label: 'ג׳וג׳ו — סניף המזרח', labelColor: '#ffcf4d' });
+    building(L.x + 20, L.y + 300, 150, L.h - 320, 96);
+    building(L.x + L.w - 170, L.y + 300, 150, L.h - 320, 84);
+    W.poi.gunshop2 = { x: L.x + L.w / 2, y: L.y + 290 };
+    b.ground = '#4f4b47';
+  } else if (kind === 'villa') genVillas(b);
+  else if (kind === 'beach') genBeach(b);
+  else if (kind === 'park') genPark(b);
   else if (kind === 'parking') genParking(b);
+}
+
+function barrel(x, y, kind = 'barrel') {
+  const s = addSolid({ x: x - 9, y: y - 9, w: 18, h: kind === 'pump' ? 26 : 18, kind: 'prop', H: 20, draw: kind, explosive: true, hp: kind === 'pump' ? 60 : 30, blocks: true });
+  W.barrels.push(s);
+  return s;
+}
+function palm(x, y) { W.palms.push({ x, y, H: 80 + R() * 40, a: R() * TAU, r: 26 + R() * 8 }); addSolid({ x: x - 4, y: y - 4, w: 8, h: 8, kind: 'tree', H: 30, blocks: true }); }
+function genVillas(b) {
+  const L = b.lot;
+  b.ground = '#4e6b3c';
+  const halves = R() < 0.5 ? [[L.x + 10, L.y + 10, L.w / 2 - 20, L.h - 20], [L.x + L.w / 2 + 10, L.y + 10, L.w / 2 - 20, L.h - 20]]
+    : [[L.x + 10, L.y + 10, L.w - 20, L.h / 2 - 20], [L.x + 10, L.y + L.h / 2 + 10, L.w - 20, L.h / 2 - 20]];
+  for (const [x, y, w, h] of halves) {
+    const roofs = [[16, 55, 48], [30, 20, 88], [200, 12, 80], [10, 45, 40]];
+    const bw = w * (0.5 + R() * 0.15), bh = h * (0.45 + R() * 0.15);
+    building(x + 14, y + 14, bw, bh, 30 + R() * 16, { style: pick2(roofs), noDetails: R() < 0.5 });
+    const pw = Math.min(110, w - bw - 50), ph = Math.min(70, h * 0.3);
+    if (pw > 50) W.pools.push({ x: x + bw + 32, y: y + 24, w: pw, h: ph });
+    else W.pools.push({ x: x + 20, y: y + bh + 40, w: Math.min(120, w - 60), h: 50 });
+    for (let k = 0; k < 3; k++) { const px = x + 20 + R() * (w - 40), py = y + h - 30 - R() * 50; if (!pointInSolid(px, py, 30)) palm(px, py); }
+  }
+  if (R() < 0.6) parkedCar(L.x + L.w - 70, L.y + L.h - 50, Math.PI / 2, pick2(['sport', 'super', 'suv', 'muscle']));
+}
+function genBeach(b) {
+  const L = b.lot;
+  b.ground = '#d8c08a'; b.sand = true;
+  building(L.x + 30, L.y + 40, 110, 80, 34, { roof: '#f2f2f2', wallA: '#c94a3a', wallB: '#a33a2c', noDetails: true, label: b.bj % 2 ? 'מציל' : 'קיוסק חוף', labelColor: '#c0392b' });
+  for (let k = 0; k < 7; k++) { const px = L.x + 40 + R() * (L.w - 80), py = L.y + 160 + R() * (L.h - 200); if (!pointInSolid(px, py, 30)) palm(px, py); }
+  const cols = ['#e74c3c', '#f1c40f', '#3498db', '#2ecc71', '#ff7ab6'];
+  for (let k = 0; k < 6; k++) W.props.push({ x: L.x + 200 + (k % 3) * 80 + R() * 20, y: L.y + 60 + Math.floor(k / 3) * 120 + R() * 20, w: 34, h: 34, draw: 'umbrella', color: cols[k % cols.length] });
+}
+const pick2 = arr => arr[Math.floor(R() * arr.length)];
+
+function genAtms() {
+  const okTypes = new Set(['generic', 'store', 'gas', 'parking', 'dealer', 'gunshop2', 'police', 'hospital']);
+  for (const b of W.blocks) {
+    if (!okTypes.has(b.type) || R() > 0.42) continue;
+    for (let t = 0; t < 6; t++) {
+      const side = Math.floor(R() * 4), u = 0.18 + R() * 0.64;
+      let x, y, a;
+      if (side === 0) { x = b.x + b.w * u; y = b.y + 6; a = -Math.PI / 2; }
+      else if (side === 1) { x = b.x + b.w * u; y = b.y + b.h - 6; a = Math.PI / 2; }
+      else if (side === 2) { x = b.x + 6; y = b.y + b.h * u; a = Math.PI; }
+      else { x = b.x + b.w - 6; y = b.y + b.h * u; a = 0; }
+      if (W.stores.some(q => dist(q.door.x, q.door.y, x, y) < 90) || W.atms.some(q => dist(q.x, q.y, x, y) < 300)) continue;
+      W.atms.push({ x, y, a, cool: 0, id: W.atms.length });
+      break;
+    }
+  }
 }
 
 function genPort() {
@@ -393,7 +507,13 @@ function genPort() {
   }
   // M6 cover around the pier plaza
   place(1180, 4140, true, 1); place(1500, 4150, true, 2); place(1260, 4240, false, 1); place(1420, 4050, false, 1);
-  W.cranes.push({ x: 1800, y: 4290 }, { x: 3400, y: 4300 });
+  for (let gx = 0; gx < 11; gx++) for (let gy = 0; gy < 3; gy++) {
+    const x = 4080 + gx * 200, y = 4040 + gy * 110;
+    if (rr() < 0.3) continue;
+    place(x, y, rr() < 0.3, rr() < 0.35 ? 2 : 1);
+  }
+  W.cranes.push({ x: 1800, y: 4290 }, { x: 3400, y: 4300 }, { x: 5000, y: 4300 }, { x: 6000, y: 4290 });
+  for (const [x, y] of [[2380, 4010], [2820, 4010], [940, 4000], [3960, 4000], [4600, 4010], [5600, 4000], [5640, 4022]]) barrel(x, y);
   // sea and pier
   const P0 = 1300, P1 = 1380, PE = SEA_Y + 250;
   addSolid({ x: -400, y: SEA_Y, w: P0 + 400, h: 1000, kind: 'water', H: 0, blocks: false });
@@ -403,12 +523,12 @@ function genPort() {
   W.poi.boat = { x: 1340, y: SEA_Y + 210 };
   W.poi.portPlaza = { x: 1340, y: 4200 };
   W.poi.boatDraw = { x: 1395, y: SEA_Y + 120 };
-  for (let k = 0; k < 6; k++) W.lamps.push({ x: 200 + k * 700, y: 3990 });
+  for (let k = 0; k < 9; k++) W.lamps.push({ x: 200 + k * 700, y: 3990 });
 }
 
 function genCity() {
   R = rng(20261219);
-  for (let bj = 0; bj < NB; bj++) for (let bi = 0; bi < NB; bi++) {
+  for (let bj = 0; bj < NBY; bj++) for (let bi = 0; bi < NBX; bi++) {
     const x = bi * CELL + ROAD, y = bj * CELL + ROAD, w = CELL - ROAD, h = CELL - ROAD;
     const key = bi + ',' + bj;
     const b = { bi, bj, x, y, w, h, key, type: SPECIAL[key] || 'generic', snake: SNAKE_BLOCKS.has(key), lot: { x: x + SWK, y: y + SWK, w: w - 2 * SWK, h: h - 2 * SWK }, ground: '#4d4a46' };
@@ -417,7 +537,7 @@ function genCity() {
   for (const b of W.blocks) {
     if (b.type === 'generic') genGeneric(b); else genSpecial(b, b.type);
     lampsFor(b);
-    if (b.type !== 'park') for (let k = 0; k < 3; k++) {
+    if (b.type !== 'park' && b.type !== 'beach') for (let k = 0; k < 3; k++) {
       // street trees on sidewalks
       if (R() < 0.5) continue;
       const side = Math.floor(R() * 4), t = 0.2 + R() * 0.6;
@@ -428,8 +548,8 @@ function genCity() {
   }
   genPort();
   // parked cars along curbs
-  for (let k = 0; k < 34; k++) {
-    const vertical = R() < 0.5, idx = Math.floor(R() * (NB + 1)), seg = Math.floor(R() * NB);
+  for (let k = 0; k < 64; k++) {
+    const vertical = R() < 0.5, idx = Math.floor(R() * ((vertical ? NBX : NBY) + 1)), seg = Math.floor(R() * (vertical ? NBY : NBX));
     const along = seg * CELL + ROAD + 60 + R() * (CELL - ROAD - 120);
     const side = R() < 0.5 ? 0 : 1;
     if (vertical) parkedCar(idx * CELL + (side ? ROAD - 12 : 12), along, side ? Math.PI / 2 : -Math.PI / 2);
@@ -437,24 +557,27 @@ function genCity() {
   }
   // map borders
   addSolid({ x: -400, y: -400, w: 400, h: MAPH + 800, kind: 'edge', H: 0, blocks: false });
-  addSolid({ x: MAPW, y: -400, w: 400, h: MAPH + 800, kind: 'edge', H: 0, blocks: false });
+  addSolid({ x: EAST_SEA, y: -400, w: 1400, h: MAPH + 800, kind: 'water', H: 0, blocks: false });
   addSolid({ x: -400, y: -400, w: MAPW + 800, h: 400, kind: 'edge', H: 0, blocks: false });
   // hidden packages
   const rp = rng(555);
   let tries = 0;
-  while (W.packages.length < 10 && tries++ < 2000) {
+  while (W.packages.length < PKG_N && tries++ < 3000) {
     const b = W.blocks[Math.floor(rp() * W.blocks.length)];
     if (['garage', 'bank', 'jewel', 'prison'].includes(b.type)) continue;
     const x = b.lot.x + 20 + rp() * (b.lot.w - 40), y = b.lot.y + 20 + rp() * (b.lot.h - 40);
     if (pointInSolid(x, y, 26)) continue;
-    if (W.packages.some(p => dist(p.x, p.y, x, y) < 600)) continue;
+    if (W.packages.some(p => dist(p.x, p.y, x, y) < 700)) continue;
     W.packages.push({ x, y, id: W.packages.length });
   }
+  genAtms();
+  W.gunshops = [W.poi.gunshop, W.poi.gunshop2].filter(Boolean);
+  W.poi.myCar = { x: 860, y: 2452, a: Math.PI / 2 };
   buildMinimap();
 }
 
 /* ---------- minimap (pre-rendered) ---------- */
-const MM_S = 0.06;
+const MM_S = 0.06, PKG_N = 14;
 function buildMinimap() {
   const c = document.createElement('canvas');
   c.width = Math.ceil(MAPW * MM_S) + 2; c.height = Math.ceil(MAPH * MM_S);
@@ -462,10 +585,14 @@ function buildMinimap() {
   x.scale(MM_S, MM_S);
   x.fillStyle = '#1b2a3a'; x.fillRect(0, 0, MAPW, MAPH);
   x.fillStyle = '#3a3d44'; x.fillRect(0, 0, MAPW, SEA_Y);
+  x.fillStyle = '#c9b27a'; x.fillRect(MAPW, 0, EAST_SEA - MAPW, SEA_Y);
   x.fillStyle = '#6b6f78';
-  for (let i = 0; i <= NB; i++) { x.fillRect(i * CELL, 0, ROAD, MAPW); x.fillRect(0, i * CELL, MAPW, ROAD); }
+  for (let i = 0; i <= NBX; i++) x.fillRect(i * CELL, 0, ROAD, CITYH);
+  for (let j = 0; j <= NBY; j++) x.fillRect(0, j * CELL, MAPW, ROAD);
   for (const b of W.blocks) {
     if (b.type === 'park') { x.fillStyle = '#2f5a2a'; x.fillRect(b.lot.x, b.lot.y, b.lot.w, b.lot.h); }
+    if (b.type === 'villa') { x.fillStyle = '#3f5a30'; x.fillRect(b.lot.x, b.lot.y, b.lot.w, b.lot.h); }
+    if (b.sand) { x.fillStyle = '#b9a26c'; x.fillRect(b.lot.x, b.lot.y, b.lot.w, b.lot.h); }
     if (b.snake) { x.fillStyle = 'rgba(80,200,90,.28)'; x.fillRect(b.x, b.y, b.w, b.h); }
   }
   x.fillStyle = '#23252b';
@@ -474,6 +601,8 @@ function buildMinimap() {
   x.fillStyle = '#566';
   for (const c2 of W.containers) x.fillRect(c2.x, c2.y, c2.w, c2.h);
   x.fillStyle = '#7a5a3a'; x.fillRect(W.pier.x, W.pier.y, W.pier.w, W.pier.h);
+  x.fillStyle = '#3aa0d8'; for (const q of W.pools) x.fillRect(q.x, q.y, q.w, q.h);
+  x.fillStyle = '#1b2a3a'; x.fillRect(EAST_SEA, 0, 2000, MAPH);
   W.minimap = c;
 }
 
@@ -501,10 +630,21 @@ function drawGround(ctx, v) {
   ctx.fillStyle = '#20281f'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   // asphalt
   ctx.fillStyle = '#2b2d32';
-  ctx.fillRect(Math.max(0, x0), Math.max(0, y0), Math.min(MAPW, x1) - Math.max(0, x0), Math.min(MAPW, y1) - Math.max(0, y0));
+  ctx.fillRect(Math.max(0, x0), Math.max(0, y0), Math.min(MAPW, x1) - Math.max(0, x0), Math.min(CITYH, y1) - Math.max(0, y0));
+  // the east: a sand strip and the open sea
+  if (x1 > MAPW) {
+    ctx.fillStyle = '#d8c08a'; ctx.fillRect(MAPW, y0, EAST_SEA - MAPW, Math.min(y1, SEA_Y) - y0);
+    if (x1 > EAST_SEA) {
+      ctx.fillStyle = '#16557a'; ctx.fillRect(EAST_SEA, y0, x1 - EAST_SEA, y1 - y0);
+      ctx.fillStyle = 'rgba(255,255,255,.35)';
+      for (let yy = Math.floor(y0 / 60) * 60; yy < y1; yy += 60) ctx.fillRect(EAST_SEA + 4 + Math.sin(yy * 0.05 + G.time * 2) * 6, yy, 10, 34);
+      ctx.strokeStyle = 'rgba(160,220,255,.18)'; ctx.lineWidth = 2;
+      for (let xx = EAST_SEA + 40; xx < x1; xx += 46) { ctx.beginPath(); for (let yy = Math.floor(y0 / 40) * 40; yy < y1; yy += 40) { const o = Math.sin(yy * 0.02 + xx * 0.05 + G.time * 0.8) * 5; ctx.moveTo(xx + o, yy); ctx.lineTo(xx + o + 2, yy + 18); } ctx.stroke(); }
+    }
+  }
   // port concrete and sea
-  if (y1 > MAPW) {
-    ctx.fillStyle = '#56585c'; ctx.fillRect(x0, MAPW, x1 - x0, SEA_Y - MAPW);
+  if (y1 > CITYH) {
+    ctx.fillStyle = '#56585c'; ctx.fillRect(x0, CITYH, Math.min(x1, EAST_SEA) - x0, SEA_Y - CITYH);
     ctx.strokeStyle = 'rgba(255,210,60,.5)'; ctx.lineWidth = 4; ctx.setLineDash([30, 20]);
     ctx.beginPath(); ctx.moveTo(x0, SEA_Y - 30); ctx.lineTo(x1, SEA_Y - 30); ctx.stroke(); ctx.setLineDash([]);
     if (y1 > SEA_Y) {
@@ -544,14 +684,22 @@ function drawGround(ctx, v) {
       ctx.fillText('הנחשים', 0, 0); ctx.restore();
     }
   }
+  for (const q of W.pools) {
+    if (q.x > x1 || q.y > y1 || q.x + q.w < x0 || q.y + q.h < y0) continue;
+    ctx.fillStyle = '#e9e4da'; ctx.fillRect(q.x - 6, q.y - 6, q.w + 12, q.h + 12);
+    ctx.fillStyle = '#2fa6d8'; ctx.fillRect(q.x, q.y, q.w, q.h);
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let k = 0; k < 3; k++) { const yy = q.y + 10 + k * (q.h - 20) / 2; ctx.moveTo(q.x + 6, yy + Math.sin(G.time * 2 + k) * 2); ctx.lineTo(q.x + q.w - 6, yy + Math.sin(G.time * 2 + k + 1) * 2); }
+    ctx.stroke();
+  }
   // lane markings
-  const ix0 = Math.max(0, Math.floor(x0 / CELL) - 1), ix1 = Math.min(NB, Math.ceil(x1 / CELL));
-  const iy0 = Math.max(0, Math.floor(y0 / CELL) - 1), iy1 = Math.min(NB, Math.ceil(y1 / CELL));
+  const ix0 = Math.max(0, Math.floor(x0 / CELL) - 1), ix1 = Math.min(NBX, Math.ceil(x1 / CELL));
+  const iy0 = Math.max(0, Math.floor(y0 / CELL) - 1), iy1 = Math.min(NBY, Math.ceil(y1 / CELL));
   ctx.lineWidth = 2;
   for (let i = ix0; i <= ix1; i++) for (let j = iy0; j <= iy1; j++) {
     const rx = i * CELL, ry = j * CELL;
     // vertical road segment below node (i,j)
-    if (j < NB) {
+    if (j < NBY) {
       const ya = ry + ROAD, yb = ry + CELL;
       ctx.strokeStyle = '#d9b43a'; ctx.beginPath();
       ctx.moveTo(rx + 58, ya + 10); ctx.lineTo(rx + 58, yb - 10); ctx.moveTo(rx + 62, ya + 10); ctx.lineTo(rx + 62, yb - 10); ctx.stroke();
@@ -560,7 +708,7 @@ function drawGround(ctx, v) {
       ctx.fillStyle = 'rgba(235,235,235,.6)';
       for (let k = 0; k < 7; k++) { ctx.fillRect(rx + 6 + k * 16, ya + 4, 9, 18); ctx.fillRect(rx + 6 + k * 16, yb - 22, 9, 18); }
     }
-    if (i < NB) {
+    if (i < NBX) {
       const xa = rx + ROAD, xb = rx + CELL;
       ctx.strokeStyle = '#d9b43a'; ctx.beginPath();
       ctx.moveTo(xa + 10, ry + 58); ctx.lineTo(xb - 10, ry + 58); ctx.moveTo(xa + 10, ry + 62); ctx.lineTo(xb - 10, ry + 62); ctx.stroke();
@@ -582,6 +730,8 @@ function drawGround(ctx, v) {
   if (W.vaultDoor && !W.vaultDoor.dead) drawProp(ctx, W.vaultDoor);
   for (const p of W.props) if (!(p.x > x1 || p.y > y1 || p.x + p.w < x0 || p.y + p.h < y0)) drawProp(ctx, p);
   for (const s of W.solids) if (s.draw === 'dumpster' && !(s.x > x1 || s.y > y1 || s.x + s.w < x0 || s.y + s.h < y0)) drawProp(ctx, s);
+  for (const s of W.barrels) if (!s.dead && !(s.x > x1 || s.y > y1 || s.x + s.w < x0 || s.y + s.h < y0)) drawProp(ctx, s);
+  for (const a of W.atms) if (a.x > x0 - 30 && a.x < x1 + 30 && a.y > y0 - 30 && a.y < y1 + 30) drawAtm(ctx, a);
   // labels painted on the ground
   ctx.textAlign = 'center';
   for (const l of W.labels) {
@@ -642,10 +792,47 @@ function drawProp(ctx, p) {
       ctx.fillStyle = '#5a4f3f'; ctx.fillRect(x, y, w, h);
       ctx.fillStyle = '#7a6440'; for (let k = 0; k < 3; k++) ctx.fillRect(x + 20 + k * 46, y + 18, 26, 18);
       break;
+    case 'barrel':
+      ctx.fillStyle = '#b8321f'; ctx.beginPath(); ctx.arc(x + 9, y + 9, 9, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#7a1e12'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + 9, y + 9, 5.5, 0, TAU); ctx.stroke();
+      ctx.fillStyle = '#ffd24a'; ctx.fillRect(x + 7, y + 3, 4, 3);
+      break;
+    case 'pump':
+      ctx.fillStyle = '#e8e6e0'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#c0392b'; ctx.fillRect(x + 2, y + 2, w - 4, 8);
+      ctx.fillStyle = '#1c2a36'; ctx.fillRect(x + 4, y + 13, w - 8, 6); ctx.fillStyle = '#222'; ctx.fillRect(x + w, y + 10, 4, 10);
+      break;
+    case 'forecourt':
+      ctx.fillStyle = '#4b4d52'; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2; ctx.strokeRect(x + 6, y + 6, w - 12, h - 12);
+      break;
+    case 'umbrella':
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(x + 22, y + 22, 17, 0, TAU); ctx.fill();
+      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x + 17, y + 17, 17, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x + 17, y + 17); ctx.arc(x + 17, y + 17, 17, k * Math.PI / 2, k * Math.PI / 2 + Math.PI / 4); ctx.fill(); }
+      ctx.fillStyle = '#f4efe6'; ctx.fillRect(x - 4, y + 26, 12, 22); ctx.fillRect(x + 26, y + 26, 12, 22);
+      break;
+    case 'showcar': {
+      if (typeof carSprite !== 'function' || !CARS[p.model]) break;
+      const d = CARS[p.model], spr = carSprite(p.model, p.color, false);
+      ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(p.a);
+      ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(0, 0, d.len * 0.75, 0, TAU); ctx.fill();
+      ctx.drawImage(spr, -d.len / 2 - 4, -d.wid / 2 - 4, d.len + 8, d.wid + 8); ctx.restore();
+      break;
+    }
     case 'fence':
       ctx.strokeStyle = '#a9abad'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
       break;
   }
+}
+
+function drawAtm(ctx, a) {
+  ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.a + Math.PI / 2);
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-9, -5, 22, 14);
+  ctx.fillStyle = a.cool > 0 ? '#4a4d52' : '#1f6fb2'; ctx.fillRect(-11, -7, 22, 13);
+  ctx.fillStyle = a.cool > 0 ? '#222' : '#7dffb2'; ctx.fillRect(-7, -4, 14, 5);
+  ctx.fillStyle = '#e8e8e8'; ctx.fillRect(-11, 4, 22, 3);
+  ctx.restore();
 }
 
 /* perspective helper: lift a ground point to height H around the camera */
@@ -748,6 +935,28 @@ function drawBuildings(ctx, v, night) {
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(t.x + 6, t.y + 8, t.r, 0, TAU); ctx.fill();
     ctx.fillStyle = `hsl(${t.hue},38%,${24 + night * -6}%)`; ctx.beginPath(); ctx.arc(px, py, t.r * f, 0, TAU); ctx.fill();
     ctx.fillStyle = `hsl(${t.hue},42%,${33 - night * 8}%)`; ctx.beginPath(); ctx.arc(px - t.r * 0.25, py - t.r * 0.25, t.r * 0.62 * f, 0, TAU); ctx.fill();
+  }
+  // palms
+  for (const t of W.palms) {
+    if (t.x < x0 - 120 || t.x > x1 + 120 || t.y < y0 - 120 || t.y > y1 + 120) continue;
+    const [px, py] = proj(t.x, t.y, t.H), f = 1 + t.H * PERSP;
+    ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(px, py); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(t.x + 10, t.y + 12, t.r * 0.8, 0, TAU); ctx.fill();
+    ctx.fillStyle = `hsl(110,45%,${30 - night * 8}%)`;
+    for (let k = 0; k < 7; k++) {
+      const a = t.a + k * TAU / 7;
+      ctx.beginPath(); ctx.ellipse(px + Math.cos(a) * t.r * 0.55 * f, py + Math.sin(a) * t.r * 0.55 * f, t.r * 0.62 * f, t.r * 0.2 * f, a, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = '#6b4a2a'; ctx.beginPath(); ctx.arc(px, py, 4 * f, 0, TAU); ctx.fill();
+  }
+  // gas station canopies
+  for (const c of W.canopies || []) {
+    if (c.x > x1 + 200 || c.y > y1 + 200 || c.x + c.w < x0 - 200 || c.y + c.h < y0 - 200) continue;
+    const f = 1 + c.H * PERSP, cx = G.cam.x, cy = G.cam.y;
+    const rx0 = cx + (c.x - cx) * f, ry0 = cy + (c.y - cy) * f, rx1 = cx + (c.x + c.w - cx) * f, ry1 = cy + (c.y + c.h - cy) * f;
+    ctx.globalAlpha = 0.86; ctx.fillStyle = '#eceae4'; ctx.fillRect(rx0, ry0, rx1 - rx0, ry1 - ry0);
+    ctx.fillStyle = '#d4a017'; ctx.fillRect(rx0, ry0, rx1 - rx0, 10 * f); ctx.fillRect(rx0, ry1 - 10 * f, rx1 - rx0, 10 * f);
+    ctx.globalAlpha = 1;
   }
   // lamp heads
   ctx.fillStyle = '#2a2a2a';

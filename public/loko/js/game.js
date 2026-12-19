@@ -8,11 +8,12 @@ const G = {
   state: 'title', time: 0, clock: 0, hour: 18.6,
   humans: [], cars: [], bullets: [], parts: [], pickups: [], grenades: [], decals: [], skids: [], trail: [], flashes: [], targets: [],
   crew: [], player: null, darkness: 0, mission: null, wanted: 0, lostT: 0, copT: 0, heliT: 0, heli: null, noPolice: false, julock: false,
-  money: 0, inv: null, gren: 3, rage: 0, rageT: 0, radarT: 0, cd: { S: 0, menman: 0, juju: 0 },
+  money: 0, inv: null, gren: 3, rage: 0, rageT: 0, radarT: 0, cd: { S: 0, menman: 0, juju: 0, car: 0 },
   trauma: 0, hurt: 0, hitStop: 0, regenT: 0, noise: null, view: [0, 0, 1, 1], cam: { x: 0, y: 0, zoom: 1 },
   civKills: [], copKills: 0, spawnT: 0, searching: false, wantedFlash: 0, boss: null, touch: false,
-  stats: { kills: 0, cops: 0, cars: 0, missions: 0, missionsTried: 0, earned: 0, time: 0 },
-  save: { story: 0, abil: { S: false, menman: false, juju: false }, packages: [] },
+  stats: { kills: 0, cops: 0, cars: 0, missions: 0, missionsTried: 0, earned: 0, time: 0, stores: 0, atms: 0 },
+  save: { story: 0, abil: { S: false, menman: false, juju: false }, packages: [], car: null },
+  myCar: null, waypoint: null, drift: 0, callT: 0,
   searchTime() { return 6 + this.wanted * 3; },
   touchHint(a, b) { return this.touch ? b : a; },
 };
@@ -54,12 +55,14 @@ const CONE = (() => {
 
 /* ---------------- save / load ---------------- */
 function freshInv() {
-  return { pistol: { owned: true, ammo: 48, mag: 12 }, uzi: { owned: false, ammo: 0, mag: 32 }, shotgun: { owned: false, ammo: 0, mag: 6 }, rifle: { owned: false, ammo: 0, mag: 30 } };
+  const inv = {};
+  for (const k of WEAP_ORDER) inv[k] = { owned: k === 'pistol', ammo: k === 'pistol' ? 48 : 0, mag: WEAP[k].mag };
+  return inv;
 }
 G.persist = function () {
   if (!G.player) return;
   G.inv[G.player.weapon].mag = G.player.mag;
-  const data = { v: 1, story: G.save.story, abil: G.save.abil, packages: G.save.packages, money: G.money, inv: G.inv, gren: G.gren, stats: G.stats, hour: G.hour };
+  const data = { v: 1, story: G.save.story, abil: G.save.abil, packages: G.save.packages, car: G.save.car, money: G.money, inv: G.inv, gren: G.gren, stats: G.stats, hour: G.hour };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* storage may be blocked */ }
   window.claude?.hot?.snapshot?.(() => data);
 };
@@ -73,8 +76,7 @@ function buildWorld() {
   genCity();
   for (const p of W.parked) mkCar(p.model || pick(['sedan', 'sedan', 'van', 'sport', 'pickup', 'taxi']), p.x, p.y, p.a, { color: p.color });
   for (const st of W.stores) {
-    st.clerk = mkHuman({ x: st.cashier.x, y: st.cashier.y, team: 'civ', ctrl: 'static', a: Math.PI / 2, skin: civSkin() });
-    st.clerk.onDeath = () => { st.cool = 120; st.dead = true; };
+    spawnClerk(st);
   }
   const mkCrew = (cid, skin, weapon, name) => {
     const h = mkHuman({ team: 'crew', ctrl: 'crew', skin, weapon, name, hp: 160, maxhp: 160, speed: 160, acc: cid === 'juju' ? 0.45 : 0.8, dmgMul: cid === 'juju' ? 1.3 : 1 });
@@ -84,6 +86,67 @@ function buildWorld() {
   };
   mkCrew('S', SKINS.S, 'pistol', 'S'); mkCrew('menman', SKINS.menman, 'uzi', 'מנמן'); mkCrew('juju', SKINS.juju, 'rifle', 'ג׳וג׳ו');
 }
+function spawnClerk(st) {
+  st.clerk = mkHuman({ x: st.cashier.x, y: st.cashier.y, team: 'civ', ctrl: 'static', a: st.faceA ?? Math.PI / 2, skin: civSkin() });
+  st.fight = undefined;
+  st.clerk.onDeath = () => { st.cool = 120; st.dead = true; if (st.fight) addPickup(st.cashier.x, st.cashier.y + 20, 'cash', Math.round(st.pay[0] * 0.8)); };
+}
+/* ---------------- the personal car ---------------- */
+const DEALER = [
+  { model: 'sedan', price: 2000, desc: 'אמינה, ארבעה מקומות' },
+  { model: 'pickup', price: 3500, desc: 'קשוחה, נוחה לבריחות' },
+  { model: 'suv', price: 6500, desc: 'טנק משפחתי — עמיד במיוחד' },
+  { model: 'sport', price: 9000, desc: 'זריזה ומהירה' },
+  { model: 'muscle', price: 14000, desc: 'מנוע ענק, זנב שמחליק' },
+  { model: 'super', price: 30000, desc: 'הכי מהירה בעיר' },
+];
+const UPG = { eng: [3000, 6000, 12000], arm: [2000, 4000, 8000], nitro: 5000, paint: 150, repair: 200 };
+function applyCarUpgrades(c) {
+  const s = G.save.car; if (!s) return;
+  c.engMul = 1 + s.eng * 0.1;
+  c.maxhp = Math.round(CARS[s.model].hp * (1 + s.arm * 0.4)); c.hp = Math.min(c.hp, c.maxhp) || c.maxhp;
+  c.nitroCap = s.nitro ? 5 : 2.2; c.nitroMul = s.nitro ? 1.6 : 1.4; c.nitro = c.nitroCap;
+  c.color = s.color; c.mine = true;
+}
+function spawnMyCar(x, y, a) {
+  const s = G.save.car; if (!s) return null;
+  if (G.myCar && G.cars.includes(G.myCar) && !G.myCar.wreck) { const c = G.myCar; if (c.driver === G.player) return c; for (const o of carOccupants(c)) leaveCarInstant(o); c.gone = true; }
+  const c = mkCar(s.model, x, y, a, { color: s.color });
+  c.hp = c.maxhp = CARS[s.model].hp; applyCarUpgrades(c); c.hp = c.maxhp;
+  G.myCar = c; G.myCarLost = false;
+  return c;
+}
+function updateMyCar(dt) {
+  const c = G.myCar;
+  if (!G.save.car) return;
+  if (!c || !G.cars.includes(c)) { if (!G.myCarLost) { G.myCarLost = true; G.myCarT = 3; } }
+  else if (c.wreck && !G.myCarLost) {
+    G.myCarLost = true; G.myCarT = 25; c.temp = true; c.mine = false;
+    G.radio('S', 'הרכב שלך נהרס. הביטוח יחזיר אותו למוסך בעוד חצי דקה — ‎$250.');
+  }
+  if (G.myCarLost) {
+    G.myCarT -= dt;
+    const q = W.poi.myCar;
+    if (G.myCarT <= 0 && !inView(q.x, q.y, 80)) {
+      if (G.myCar && G.myCar.wreck) G.addMoney(-Math.min(250, G.money));
+      spawnMyCar(q.x, q.y, q.a);
+    }
+  }
+}
+function callMyCar() {
+  const p = G.player;
+  if (!G.save.car) { G.toast('אין לך רכב אישי — קנה אחד בסוכנות של ברק (🚗 במפה)'); return; }
+  if (p.inCar && p.inCar === G.myCar) { G.toast('אתה כבר בתוך הרכב שלך'); return; }
+  if (G.cd.car > 0) { G.toast(`המכונאי בדרך — עוד ${Math.ceil(G.cd.car)} שניות`); return; }
+  if (G.myCar && G.cars.includes(G.myCar) && !G.myCar.wreck && dist(G.myCar.x, G.myCar.y, p.x, p.y) < 260) { G.toast('הרכב שלך ממש כאן'); return; }
+  let sp = null;
+  for (let t = 0; t < 6 && !sp; t++) sp = roadSpawn(120, 380 + t * 60, false);
+  if (!sp) { G.toast('אין כביש פנוי קרוב'); return; }
+  if (G.myCar && G.myCar.wreck) { G.toast('הרכב בתיקון אחרי שנהרס'); return; }
+  spawnMyCar(sp.x, sp.y, sp.a);
+  G.cd.car = 30; Snd.horn();
+  G.radio('menman', 'שלחתי את החבר שלי המכונאי. הרכב שלך מחכה בכביש, עם מפתחות.');
+}
 function newPlayer(x, y) {
   const p = mkHuman({ x, y, team: 'player', ctrl: 'player', skin: SKINS.loko, hp: 150, maxhp: 150, weapon: 'pistol', speed: 155, name: 'לוקו', a: Math.PI / 2 });
   G.player = p;
@@ -92,10 +155,11 @@ function newPlayer(x, y) {
 function startGame(fresh) {
   const s = fresh ? null : loadSave();
   G.money = s ? s.money : 0;
-  G.inv = s ? s.inv : freshInv();
+  G.inv = s && s.inv ? s.inv : freshInv();
   for (const k of WEAP_ORDER) if (!G.inv[k]) G.inv[k] = freshInv()[k];
   G.gren = s ? s.gren : 3;
-  G.save = s ? { story: s.story, abil: s.abil, packages: s.packages || [] } : { story: 0, abil: { S: false, menman: false, juju: false }, packages: [] };
+  G.save = s ? { story: s.story, abil: s.abil, packages: s.packages || [], car: s.car || null } : { story: 0, abil: { S: false, menman: false, juju: false }, packages: [], car: null };
+  if (G.save.car) { const q = W.poi.myCar; spawnMyCar(q.x, q.y, q.a); }
   if (s && s.stats) Object.assign(G.stats, s.stats);
   G.hour = s && s.hour ? s.hour : 18.6;
   const start = G.save.story === 0 ? W.poi.prison : W.poi.garage;
@@ -110,7 +174,7 @@ function startGame(fresh) {
   if (G.touch) $('touch').hidden = false;
   Snd.init();
   if (G.save.story === 0) MS.start(0);
-  else G.banner('נווה־זהב', 'המשימה הבאה מחכה במוסך של S (הסימון הצהוב)', 3.5);
+  else G.banner('נווה־זהב', G.save.story < MISSIONS.length ? 'השליחות הבאה מחכה במוסך של S — עקוב אחרי הקו הצהוב' : 'העיר שלך. שדוד, קנה, תשתולל.', 3.5);
   G.persist();
 }
 G.place = function (x, y) {
@@ -196,7 +260,8 @@ function updatePlayer(dt) {
   if (!p.alive) return;
   if (G.regenT > 0) G.regenT -= dt; else if (p.hp < p.maxhp * 0.5) p.hp = Math.min(p.maxhp * 0.5, p.hp + dt * 5);
   // weapon switching
-  for (let k = 0; k < 4; k++) if (Input.hit('Digit' + (k + 1))) switchWeapon(0, WEAP_ORDER[k]);
+  for (let k = 0; k < WEAP_ORDER.length; k++) if (Input.hit('Digit' + (k + 1))) switchWeapon(0, WEAP_ORDER[k]);
+  if (Input.hit('KeyT')) callMyCar();
   if (Input.hit('KeyQ') || Input.wheel > 0) switchWeapon(1);
   if (Input.wheel < 0) switchWeapon(-1);
   if (Input.hit('KeyR')) startReload(p);
@@ -223,6 +288,14 @@ function updatePlayer(dt) {
     p.x = c.x; p.y = c.y; p.a = aim;
     const sp = speedOf(c);
     Snd.setEngine(true, Math.min(1, sp / c.d.max));
+    if (Input.hit('KeyH')) honk(c);
+    // drift bonus (a nod to the stunt bonuses of the classic top-down games)
+    const vr = -c.vx * Math.sin(c.a) + c.vy * Math.cos(c.a);
+    if (Math.abs(vr) > 80 && sp > 150 && !c.wreck) { G.drift += dt; if (G.drift > 0.8) G.prompt(`החלקה! ${(G.drift).toFixed(1)} שנ׳`); }
+    else if (G.drift > 0) {
+      if (G.drift > 1.2) { const amt = Math.min(600, Math.round(G.drift * 45)); G.addMoney(amt); floatText(c.x, c.y - 36, `החלקה ${G.drift.toFixed(1)} שנ׳ · +$${amt}`, '#7fd6ff'); Snd.cash(); }
+      G.drift = 0;
+    }
     if (firing && G.state === 'play') fire(p, aim, true);
     if (Input.hit('KeyF') || Input.hit('Enter')) {
       leaveCarInstant(p);
@@ -269,6 +342,15 @@ function updatePlayer(dt) {
     }
   }
 }
+function honk(c) {
+  Snd.horn();
+  const fx = Math.cos(c.a), fy = Math.sin(c.a);
+  for (const h of G.humans) {
+    if (!h.alive || h.inCar || h.team !== 'civ' || h.ctrl !== 'civ') continue;
+    const dx = h.x - c.x, dy = h.y - c.y, d = Math.hypot(dx, dy);
+    if (d < 240 && (dx * fx + dy * fy) > 0) { h.ai.panic = Math.max(h.ai.panic || 0, 1.4); h.ai.fx = c.x; h.ai.fy = c.y; h.ai.cross = null; if (!h.say && Math.random() < 0.4) h.say = { text: pick(['אוקיי אוקיי!', 'מה הלחץ?!', 'חמור!']), t: 1.3 }; }
+  }
+}
 const STATIONS = ['רדיו לוקו FM', 'גלי נווה־זהב 99.1', 'רדיו נמל — רק להיטים', 'קול הרחוב 104'];
 function showRadio() {
   const el = $('station');
@@ -299,38 +381,79 @@ function useAbility(k) {
   }
 }
 
-/* ---------------- free-roam activities ---------------- */
-function freeRoam(dt) {
+/* ---------------- robberies (any time) ---------------- */
+function robberies(dt) {
   const p = G.player;
   for (const st of W.stores) {
     if (st.cool > 0) st.cool -= dt;
-    if (st.dead && st.cool <= 0 && !inView(st.cashier.x, st.cashier.y)) {
-      st.dead = false;
-      st.clerk = mkHuman({ x: st.cashier.x, y: st.cashier.y, team: 'civ', ctrl: 'static', a: Math.PI / 2 });
-      st.clerk.onDeath = () => { st.cool = 120; st.dead = true; };
-    }
+    if (st.dead && st.cool <= 0 && !inView(st.cashier.x, st.cashier.y)) { st.dead = false; spawnClerk(st); }
     const inside = p.x > st.x && p.x < st.x + st.w && p.y > st.y && p.y < st.y + st.h && !p.inCar;
     const ck = st.clerk;
-    if (!inside || !ck || !ck.alive) { st.rob = 0; if (ck) { ck.handsUp = false; } continue; }
+    if (!inside || !ck || !ck.alive || st.fight) { st.rob = 0; if (ck) ck.handsUp = false; continue; }
     if (st.cool > 0) { G.prompt('הקופה ריקה — תחזור מאוחר יותר'); continue; }
     const da = Math.abs(angDiff(p.a, Math.atan2(ck.y - p.y, ck.x - p.x)));
-    if (da < 0.5) {
+    if (da < 0.5 && p.weapon) {
+      if (!st.rob && Math.random() < 0.15) {
+        // this clerk keeps a shotgun under the counter
+        st.fight = true; ck.team = 'guard'; ck.ctrl = 'combat'; ck.aggro = true; ck.weapon = 'shotgun'; ck.mag = 6; ck.hp = ck.maxhp = 90; ck.acc = 1.3; ck.handsUp = false; ck.ai = { think: 0 };
+        ck.say = { text: 'לא בחנות שלי, חבוב!', t: 2.4 }; G.toast('הקופאי שולף שוטגן!');
+        continue;
+      }
       st.rob = (st.rob || 0) + dt; ck.handsUp = true;
       G.prompt('תמשיך לכוון… הקופאי מרוקן את הקופה'); G.progress(st.rob / 2.5);
+      if (!ck.say) ck.say = { text: pick(['בסדר, בסדר!', 'רק אל תירה!', 'הנה, קח הכל!']), t: 2 };
       if (st.rob >= 2.5) {
         st.rob = 0; st.cool = 240; ck.handsUp = false;
-        const amt = randi(350, 800);
-        addPickup(ck.x, ck.y + 26, 'cash', amt);
+        const amt = randi(st.pay[0], st.pay[1]);
+        addPickup(lerp(st.cashier.x, st.door.x, 0.4), lerp(st.cashier.y, st.door.y, 0.4), 'cash', amt);
         setWanted(Math.max(G.wanted, 2));
-        G.banner('שדדת את ' + st.name, '', 2);
+        G.stats.stores++;
+        G.banner('שדדת את ' + st.name, `בקופה: ${fmtMoney(amt)} — ברח לפני שהמשטרה מגיעה`, 2.4);
       }
-    } else { G.prompt('כוון על הקופאי כדי לשדוד את הקופה'); ck.handsUp = false; }
+    } else { G.prompt(p.weapon ? 'כוון על הקופאי כדי לשדוד את הקופה' : 'צריך נשק ביד כדי לשדוד'); ck.handsUp = false; }
   }
-  // gun shop
-  const gs = W.poi.gunshop;
-  const inShop = !p.inCar && dist(p.x, p.y, gs.x, gs.y) < 38;
+  // ATMs: hold the action key to break one open
+  let near = null, nd = 40 * 40;
+  for (const a of W.atms) {
+    if (a.cool > 0) a.cool -= dt;
+    const d = dist2(a.x, a.y, p.x, p.y);
+    if (d < nd && !p.inCar) { nd = d; near = a; }
+  }
+  if (!near) { G.atmHold = 0; return; }
+  if (near.cool > 0) { G.prompt('הכספומט ריק'); return; }
+  G.prompt(G.touch ? 'החזק פעולה — פרוץ את הכספומט' : 'החזק E — פרוץ את הכספומט');
+  if (Input.down('KeyE')) {
+    G.atmHold = (G.atmHold || 0) + dt; G.progress(G.atmHold / 3.2);
+    if (Math.floor(G.atmHold * 5) !== Math.floor((G.atmHold - dt) * 5)) Snd.beep();
+    if (G.atmHold > 1 && Math.random() < dt * 3) addP({ x: near.x, y: near.y, vx: rand(-80, 80), vy: rand(-80, 80), life: 0.25, size: 2, color: '#ffe0a0', type: 'spark' });
+    if (G.atmHold >= 3.2) {
+      G.atmHold = 0; near.cool = 300;
+      const total = randi(500, 1400), n = 6;
+      for (let k = 0; k < n; k++) { const a = rand(0, TAU), r = rand(12, 34); addPickup(near.x + Math.cos(a) * r, near.y + Math.sin(a) * r, 'cash', Math.round(total / n)); }
+      Snd.alarm(); Snd.glass(); G.trauma = 0.3;
+      let cop = false; for (const h of G.humans) if (h.alive && h.team === 'cop' && dist2(h.x, h.y, p.x, p.y) < 700 * 700) cop = true;
+      setWanted(Math.max(G.wanted, cop ? 2 : 1));
+      G.stats.atms++;
+      G.banner('הכספומט נפרץ!', `${fmtMoney(total)} על המדרכה — תאסוף ותברח`, 2.2);
+    }
+  } else G.atmHold = 0;
+}
+
+/* ---------------- free-roam activities ---------------- */
+function freeRoam(dt) {
+  const p = G.player;
+  // gun shops
+  let inShop = false;
+  for (const gs of W.gunshops) if (!p.inCar && dist(p.x, p.y, gs.x, gs.y) < 38) inShop = true;
   if (inShop && !G.inShopZone) openShop();
   G.inShopZone = inShop;
+  // car dealer
+  const dl = W.poi.dealer;
+  const atDealer = dl && dist(p.x, p.y, dl.x, dl.y) < 46;
+  if (atDealer && p.inCar) G.prompt('צא מהרכב כדי להיכנס לסוכנות');
+  if (atDealer && !p.inCar && !G.inDealer) openDealer();
+  G.inDealer = atDealer && !p.inCar;
+  if (G.waypoint && dist(p.x, p.y, G.waypoint.x, G.waypoint.y) < 120) { G.waypoint = null; G.toast('הגעת ליעד'); }
   // next mission marker
   if (!G.mission && G.save.story < MISSIONS.length) {
     const g = W.poi.garage;
@@ -353,8 +476,8 @@ function spawnManager(dt) {
   for (const h of G.humans) if (h.temp && h.team === 'civ' && h.alive && !h.inCar) peds++;
   for (const c of G.cars) if (c.temp && !c.cop && c.driver && c.driver.team === 'civ') traffic++;
   const night = G.darkness > 0.4;
-  if (peds < (night ? 14 : 22)) spawnPed();
-  if (traffic < (G.mission ? 8 : 12)) spawnTraffic();
+  if (peds < (night ? 16 : 30)) spawnPed();
+  if (traffic < (G.mission ? 9 : 14)) spawnTraffic();
   for (const b of W.blocks) {
     if (!b.snake) continue;
     const d = dist(b.x + b.w / 2, b.y + b.h / 2, f.x, f.y);
@@ -397,6 +520,68 @@ function sweep() {
   for (let i = G.humans.length - 1; i >= 0; i--) { const h = G.humans[i]; if (!h.alive && h !== G.player && ++deadCount > 40) G.humans.splice(i, 1); }
 }
 
+/* ---------------- GPS: the route to the objective along the roads ---------------- */
+const gps = { t: 0, pts: null, col: '#ffd24a' };
+function gpsTarget() {
+  const m = G.mission;
+  if (m && m.marker) return { x: m.marker.x, y: m.marker.y, col: '#ffd24a' };
+  if (m && m.d) for (const k of ['tzefa', 'golan']) { const e = m.d[k]; if (e && e.alive && e.mission && m.st && !m.st.cut) { const t = targetPos(e); return { x: t.x, y: t.y, col: '#ff3b4f' }; } }
+  if (G.waypoint) return { x: G.waypoint.x, y: G.waypoint.y, col: '#c77dff' };
+  return null;
+}
+function updateGPS(dt) {
+  gps.t -= dt;
+  if (gps.t > 0) return;
+  gps.t = 0.4;
+  const tgt = gpsTarget();
+  const f = G.player.inCar || G.player;
+  if (!tgt || dist(f.x, f.y, tgt.x, tgt.y) < 220) { gps.pts = null; return; }
+  gps.col = tgt.col;
+  const W1 = NBX + 1, H1 = NBY + 1, id = (i, j) => j * W1 + i;
+  const a = nearestNode(f.x, f.y), b = nearestNode(tgt.x, tgt.y);
+  const prev = new Int16Array(W1 * H1).fill(-1), q = [id(a.i, a.j)];
+  prev[q[0]] = q[0];
+  for (let qi = 0; qi < q.length; qi++) {
+    const k = q[qi]; if (k === id(b.i, b.j)) break;
+    const i = k % W1, j = (k - i) / W1;
+    for (const n of nodeNeighbors(i, j)) { const nk = id(n.i, n.j); if (prev[nk] === -1) { prev[nk] = k; q.push(nk); } }
+  }
+  const nodes = [];
+  for (let k = id(b.i, b.j); ; k = prev[k]) { const i = k % W1, j = (k - i) / W1; nodes.push(nodePos(i, j)); if (k === prev[k]) break; }
+  nodes.reverse();
+  // skip the first corner when we're already past it
+  if (nodes.length > 1 && dist(f.x, f.y, nodes[1].x, nodes[1].y) < dist(nodes[0].x, nodes[0].y, nodes[1].x, nodes[1].y)) nodes.shift();
+  // if the target sits on a road segment, end there instead of overshooting to the far corner
+  if (nodes.length > 1) { const L = nodes[nodes.length - 1], P = nodes[nodes.length - 2]; if (dist(P.x, P.y, tgt.x, tgt.y) < dist(P.x, P.y, L.x, L.y) && dist(L.x, L.y, tgt.x, tgt.y) < CELL) nodes.pop(); }
+  // straighten the start: project onto the road we are on
+  const pts = [{ x: f.x, y: f.y }];
+  for (const n of nodes) pts.push(n);
+  const last = pts[pts.length - 1];
+  if (Math.abs(last.x - tgt.x) > 4 && Math.abs(last.y - tgt.y) > 4 && tgt.y < CITYH) pts.push(Math.abs(last.x - tgt.x) < Math.abs(last.y - tgt.y) ? { x: last.x, y: tgt.y } : { x: tgt.x, y: last.y });
+  pts.push({ x: tgt.x, y: tgt.y });
+  gps.pts = pts;
+}
+function drawGPS(ctx) {
+  if (!gps.pts) return;
+  const f = G.player.inCar || G.player;
+  ctx.save();
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 12;
+  ctx.beginPath(); ctx.moveTo(f.x, f.y); for (let i = 1; i < gps.pts.length; i++) ctx.lineTo(gps.pts[i].x, gps.pts[i].y); ctx.stroke();
+  ctx.strokeStyle = gps.col; ctx.globalAlpha = 0.55; ctx.lineWidth = 7; ctx.setLineDash([18, 16]); ctx.lineDashOffset = -G.time * 70;
+  ctx.stroke(); ctx.setLineDash([]);
+  // arrows at the turns (in-world guidance, as in the open-world games that put arrows at intersections)
+  ctx.globalAlpha = 0.85; ctx.fillStyle = gps.col;
+  for (let i = 1; i < gps.pts.length - 1; i++) {
+    const a = gps.pts[i], b = gps.pts[i + 1];
+    if (!inView(a.x, a.y, 40)) continue;
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    ctx.save(); ctx.translate(a.x + Math.cos(ang) * 34, a.y + Math.sin(ang) * 34); ctx.rotate(ang);
+    ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -13); ctx.lineTo(-2, 0); ctx.lineTo(-8, 13); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
+}
+
 /* ---------------- camera ---------------- */
 function baseZoom() { return Math.min(Math.max(CW, CH) / 1020, Math.min(CW, CH) / 520); }
 function updateCamera(dt) {
@@ -404,13 +589,16 @@ function updateCamera(dt) {
   let tx, ty, z = baseZoom();
   if (c) {
     tx = c.x + c.vx * 0.42; ty = c.y + c.vy * 0.42;
-    z *= 0.86 - Math.min(1, speedOf(c) / 450) * 0.16;
+    z *= 0.86 - Math.min(1, speedOf(c) / 600) * 0.2 - (c.nitroBurn ? 0.05 : 0);
   } else {
     tx = p.x; ty = p.y;
+    const scope = WEAP[p.weapon] && WEAP[p.weapon].scope;
+    if (scope) z *= 0.78;
     if (!G.touch) {
       const [wx, wy] = screenToWorld(Input.mx, Input.my);
-      tx += clamp((wx - p.x) * 0.22, -150, 150); ty += clamp((wy - p.y) * 0.22, -110, 110);
-    } else { tx += Math.cos(p.a) * 40; ty += Math.sin(p.a) * 40; }
+      const k = scope ? 0.45 : 0.22, lx = scope ? 420 : 150, ly = scope ? 300 : 110;
+      tx += clamp((wx - p.x) * k, -lx, lx); ty += clamp((wy - p.y) * k, -ly, ly);
+    } else { const k = scope && Input.R.on ? 260 : 40; tx += Math.cos(p.a) * k; ty += Math.sin(p.a) * k; }
   }
   const k = Math.min(1, dt * 5);
   G.cam.x += (tx - G.cam.x) * k; G.cam.y += (ty - G.cam.y) * k;
@@ -446,6 +634,7 @@ function render() {
   }
   ctx.fillStyle = 'rgba(15,15,15,.35)';
   for (const s of G.skids) if (s.x > v[0] && s.x < v[2] && s.y > v[1] && s.y < v[3]) ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
+  drawGPS(ctx);
   drawMarkers(ctx);
   // pickups
   for (const k of G.pickups) {
@@ -472,7 +661,13 @@ function render() {
   // bullet trails
   ctx.lineCap = 'round';
   for (const t of G.trail) { ctx.strokeStyle = t.p ? 'rgba(255,236,150,.9)' : 'rgba(255,150,120,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(t.x0, t.y0); ctx.lineTo(t.x1, t.y1); ctx.stroke(); }
-  for (const b of G.bullets) { ctx.strokeStyle = b.p ? 'rgba(255,240,170,.9)' : 'rgba(255,160,130,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.012, b.y - b.vy * 0.012); ctx.stroke(); }
+  for (const b of G.bullets) if (b.boom) {
+    const a = Math.atan2(b.vy, b.vx);
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a);
+    ctx.fillStyle = '#4a5a3a'; ctx.fillRect(-10, -3, 16, 6); ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.moveTo(6, -3); ctx.lineTo(12, 0); ctx.lineTo(6, 3); ctx.fill();
+    ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(-12, 0, 4 + Math.random() * 3, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  for (const b of G.bullets) if (!b.boom) { ctx.strokeStyle = b.p ? 'rgba(255,240,170,.9)' : 'rgba(255,160,130,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.012, b.y - b.vy * 0.012); ctx.stroke(); }
   drawParts(ctx);
   drawBuildings(ctx, v, night);
   drawHeli(ctx);
@@ -498,8 +693,12 @@ function drawMarkers(ctx) {
   const m = G.mission;
   if (m && m.marker) ring(m.marker.x, m.marker.y, m.marker.r || 50, 'rgba(255,214,64,A)');
   if (!m && G.save.story < MISSIONS.length) ring(W.poi.garage.x, W.poi.garage.y, 40, 'rgba(255,214,64,A)', String(G.save.story + 1));
-  if (!m) ring(W.poi.gunshop.x, W.poi.gunshop.y, 32, 'rgba(90,170,255,A)', '⌖');
-  if (!m) for (const st of W.stores) if (st.cool <= 0 && !st.dead) ring(st.door.x, st.door.y - 30, 22, 'rgba(90,230,140,A)', '$');
+  if (!m) for (const gs of W.gunshops) ring(gs.x, gs.y, 32, 'rgba(90,170,255,A)', '⌖');
+  if (!m && W.poi.dealer) ring(W.poi.dealer.x, W.poi.dealer.y, 40, 'rgba(127,214,255,A)', '🚗');
+  for (const st of W.stores) if (st.cool <= 0 && !st.dead && !st.fight) ring(st.door.x, st.door.y + (st.gas ? 0 : -30), 22, 'rgba(90,230,140,A)', '$');
+  const p = G.player;
+  for (const a of W.atms) if (a.cool <= 0 && dist2(a.x, a.y, p.x, p.y) < 260 * 260) ring(a.x, a.y, 20, 'rgba(90,200,255,A)', '');
+  if (G.waypoint) ring(G.waypoint.x, G.waypoint.y, 46, 'rgba(199,125,255,A)', '✦');
 }
 
 function drawOverhead(ctx) {
@@ -528,8 +727,34 @@ function drawOverhead(ctx) {
     }
     if (h.ai && h.ai.panic === undefined && h.team === 'cop' && G.wanted > 0 && !h.inCar) { /* cops: no tag */ }
   }
+  // speech bubbles
+  ctx.textAlign = 'center';
+  for (const h of G.humans) {
+    if (!h.say || !h.alive || h.inCar || !inView(h.x, h.y, 40)) continue;
+    ctx.font = 'bold 12px Rubik, sans-serif';
+    const w = ctx.measureText(h.say.text).width + 14, x = h.x, y = h.y - 30;
+    ctx.globalAlpha = Math.min(1, h.say.t * 3);
+    ctx.fillStyle = 'rgba(255,255,255,.93)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 15, w, 20, 8); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - 4, y + 5); ctx.lineTo(x, y + 11); ctx.lineTo(x + 4, y + 5); ctx.fill();
+    ctx.fillStyle = '#16131f'; ctx.fillText(h.say.text, x, y);
+    ctx.globalAlpha = 1;
+  }
+  // the personal car
+  const mc = G.myCar;
+  if (mc && !mc.wreck && G.cars.includes(mc) && G.player.inCar !== mc && inView(mc.x, mc.y, 40)) {
+    const b = Math.sin(G.time * 4) * 3;
+    ctx.fillStyle = '#7fd6ff'; ctx.beginPath(); ctx.moveTo(mc.x, mc.y - 24 + b); ctx.lineTo(mc.x - 8, mc.y - 36 + b); ctx.lineTo(mc.x + 8, mc.y - 36 + b); ctx.fill();
+    ctx.font = 'bold 11px Rubik, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText('הרכב שלך', mc.x + 1, mc.y - 41 + b); ctx.fillStyle = '#7fd6ff'; ctx.fillText('הרכב שלך', mc.x, mc.y - 42 + b);
+  }
   // aim line for the mouse
   const p = G.player;
+  if (p.alive && !p.inCar && G.state === 'play' && WEAP[p.weapon] && WEAP[p.weapon].scope) {
+    const L = G.touch ? 900 : Math.min(1700, dist(p.x, p.y, ...screenToWorld(Input.mx, Input.my)));
+    const hit = segHit(p.x, p.y, p.x + Math.cos(p.a) * L, p.y + Math.sin(p.a) * L, true);
+    const t = hit ? hit.t : 1;
+    ctx.strokeStyle = 'rgba(255,40,40,.55)'; ctx.lineWidth = 1.5 / G.cam.zoom * 1.4;
+    ctx.beginPath(); ctx.moveTo(p.x + Math.cos(p.a) * 20, p.y + Math.sin(p.a) * 20); ctx.lineTo(p.x + Math.cos(p.a) * L * t, p.y + Math.sin(p.a) * L * t); ctx.stroke();
+  }
   if (!G.touch && p.alive && !p.inCar && G.state === 'play') {
     const [wx, wy] = screenToWorld(Input.mx, Input.my);
     ctx.strokeStyle = G.rageT > 0 ? 'rgba(255,60,80,.9)' : 'rgba(255,255,255,.85)'; ctx.lineWidth = 2 / G.cam.zoom;
@@ -592,14 +817,19 @@ function drawScreenFx() {
   if (G.rageT > 0) { ctx.fillStyle = 'rgba(120,0,30,.12)'; ctx.fillRect(0, 0, W2, H2); }
   // edge arrow to the objective
   const m = G.mission;
-  const tgt = m && m.marker ? m.marker : m && m.d && m.d.tzefa && m.d.tzefa.alive && m.st && !m.st.cut && m.i >= 5 && m.idx === 3 ? targetPos(m.d.tzefa) : m && m.d && m.d.golan && m.d.golan.alive ? targetPos(m.d.golan) : null;
+  const tgt = gpsTarget();
   if (tgt && !inView(tgt.x, tgt.y, -30)) {
     const a = Math.atan2(tgt.y - G.cam.y, tgt.x - G.cam.x);
     const mg = 56 * DPR, hw = W2 / 2 - mg, hh = H2 / 2 - mg, ca = Math.cos(a), sa = Math.sin(a);
     const r = Math.min(hw / Math.max(Math.abs(ca), 1e-6), hh / Math.max(Math.abs(sa), 1e-6));
     const x = W2 / 2 + ca * r, y = H2 / 2 + sa * r;
     ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(DPR, DPR);
-    ctx.fillStyle = m.marker ? '#ffd24a' : '#ff3b4f'; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-8, -12); ctx.lineTo(-3, 0); ctx.lineTo(-8, 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = tgt.col; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-8, -12); ctx.lineTo(-3, 0); ctx.lineTo(-8, 12); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    const f = G.player.inCar || G.player, dm = Math.round(dist(f.x, f.y, tgt.x, tgt.y) / 20);
+    ctx.save(); ctx.translate(x - ca * 30 * DPR, y - sa * 30 * DPR); ctx.scale(DPR, DPR);
+    ctx.font = 'bold 13px Rubik, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillText(dm + ' מ׳', 1, 1); ctx.fillStyle = '#fff'; ctx.fillText(dm + ' מ׳', 0, 0);
     ctx.restore();
   }
 }
@@ -626,11 +856,19 @@ function drawMinimap() {
     x.fillStyle = col; x.beginPath(); x.arc(ix, iy, 7 / S * DPR, 0, TAU); x.fill();
     if (txt) { x.fillStyle = '#111'; x.font = `bold ${9 / S * DPR}px Rubik`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, ix, iy + 0.5 / S); }
   };
-  if (!G.mission) {
-    icon(W.poi.gunshop.x, W.poi.gunshop.y, '#5aaaff', '⌖');
-    if (G.save.story < MISSIONS.length) icon(W.poi.garage.x, W.poi.garage.y, '#ffd24a', String(G.save.story + 1));
-    for (const st of W.stores) if (st.cool <= 0 && !st.dead) dot(st.door.x, st.door.y, 3.5, '#5be37a');
+  if (gps.pts) {
+    x.strokeStyle = gps.col; x.lineWidth = 3.2 / S * DPR; x.lineJoin = 'round'; x.globalAlpha = 0.9;
+    x.beginPath(); x.moveTo(f.x * k, f.y * k); for (let i = 1; i < gps.pts.length; i++) x.lineTo(gps.pts[i].x * k, gps.pts[i].y * k); x.stroke(); x.globalAlpha = 1;
   }
+  for (const st of W.stores) if (st.cool <= 0 && !st.dead) dot(st.door.x, st.door.y, 3.5, '#5be37a');
+  for (const a of W.atms) if (a.cool <= 0 && dist2(a.x, a.y, f.x, f.y) < 900 * 900) dot(a.x, a.y, 2.4, '#5ac8ff');
+  if (!G.mission) {
+    for (const gs of W.gunshops) icon(gs.x, gs.y, '#5aaaff', '⌖');
+    if (W.poi.dealer) icon(W.poi.dealer.x, W.poi.dealer.y, '#7fd6ff', 'ר');
+    if (G.save.story < MISSIONS.length) icon(W.poi.garage.x, W.poi.garage.y, '#ffd24a', String(G.save.story + 1));
+  }
+  if (G.myCar && !G.myCar.wreck && G.cars.includes(G.myCar) && G.player.inCar !== G.myCar) icon(G.myCar.x, G.myCar.y, '#7fd6ff', '🚗');
+  if (G.waypoint) icon(G.waypoint.x, G.waypoint.y, '#c77dff', '✦');
   for (const c of G.cars) if (c.cop && !c.wreck && G.wanted > 0) dot(c.x, c.y, 3, Math.floor(G.time * 6) % 2 ? '#ff3344' : '#3366ff');
   for (const h of G.humans) {
     if (!h.alive) continue;
@@ -656,7 +894,7 @@ G.objective = t => { if (t !== _obj) { _obj = t; $('obj').textContent = t; $('ob
 G.prompt = t => { _promptSet = true; if (t !== _prompt) { _prompt = t; $('prompt').textContent = t; } };
 G.progress = k => { _progSet = true; _prog = clamp(k, 0, 1); };
 let toastT = 0;
-G.toast = t => { const e = $('toast'); e.textContent = t; e.hidden = false; toastT = 2.6; };
+G.toast = t => { const e = $('toast'); e.textContent = t; e.hidden = false; toastT = Math.max(2.6, t.length * 0.065); };
 let bannerT = 0;
 G.banner = (t, s, d = 2.5) => { $('bT').textContent = t; $('bS').textContent = s || ''; const e = $('banner'); e.hidden = false; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); bannerT = d; };
 const radioQ = []; let radioT = 0;
@@ -733,9 +971,23 @@ function updateHUD(dt) {
     $('bossI').style.width = (G.boss.hp / G.boss.maxhp * 100) + '%';
     $('bossA').style.width = (G.boss.armor / 250 * 100) + '%';
   } else $('boss').hidden = true;
+  const car = p.inCar;
+  $('speedo').hidden = !car;
+  if (car) {
+    $('spd').textContent = Math.round(speedOf(car) * KMH);
+    $('nitroI').style.width = (car.nitro / (car.nitroCap || 2.2) * 100) + '%';
+    $('speedo').classList.toggle('burn', !!car.nitroBurn);
+    $('carHp').style.width = (Math.max(0, car.hp) / car.maxhp * 100) + '%';
+  }
   hudT -= dt;
   if (hudT > 0) return;
   hudT = 0.1;
+  const owned = WEAP_ORDER.filter(k => G.inv[k].owned), wkey = owned.join() + '|' + p.weapon;
+  if (wkey !== G._wkey) {
+    G._wkey = wkey;
+    $('wbar').innerHTML = owned.map(k => `<button data-w="${k}" class="${k === p.weapon ? 'on' : ''}" aria-label="${WEAP[k].name}"><kbd>${WEAP_ORDER.indexOf(k) + 1}</kbd>${WEAP_SHORT[k]}</button>`).join('');
+  }
+  updateSteps();
   $('money').textContent = fmtMoney(G.money);
   $('money').classList.toggle('pulse', (G.moneyPulse || 0) > 0);
   const stars = $('stars').children;
@@ -759,44 +1011,125 @@ function updateHUD(dt) {
   for (const el of document.querySelectorAll('#touch [data-ab]')) { const k = el.dataset.ab; el.hidden = k !== 'rage' && !G.save.abil[k]; el.classList.toggle('cool', k !== 'rage' && G.cd[k] > 0); el.classList.toggle('ready', k === 'rage' && G.rage >= 100); }
 }
 
-/* ---------------- shop ---------------- */
-const SHOP = [
-  { name: 'תחמושת לאקדח', sub: '+36 כדורים', price: 120, buy() { G.inv.pistol.ammo += 36; } },
-  { name: 'עוזי', sub: 'מקלע יד, יורה מהר', price: 1500, story: 2, own: 'uzi', buy() { G.inv.uzi.owned = true; G.inv.uzi.ammo += 64; } },
-  { name: 'תחמושת לעוזי', sub: '+64 כדורים', price: 250, need: 'uzi', buy() { G.inv.uzi.ammo += 64; } },
-  { name: 'שוטגן', sub: 'עוצמה מטווח קצר', price: 3000, story: 3, own: 'shotgun', buy() { G.inv.shotgun.owned = true; G.inv.shotgun.ammo += 18; } },
-  { name: 'כדורי שוטגן', sub: '+18', price: 220, need: 'shotgun', buy() { G.inv.shotgun.ammo += 18; } },
-  { name: 'רובה סער', sub: 'מדויק וקטלני', price: 6000, story: 4, own: 'rifle', buy() { G.inv.rifle.owned = true; G.inv.rifle.ammo += 60; } },
-  { name: 'תחמושת לרובה', sub: '+60 כדורים', price: 400, need: 'rifle', buy() { G.inv.rifle.ammo += 60; } },
-  { name: 'רימונים', sub: '×3 (מקש G)', price: 700, buy() { G.gren += 3; } },
+/* ---------------- gun shop ---------------- */
+const GUN_PRICE = { pistol: [0, 120, 36], magnum: [2500, 300, 21], uzi: [1500, 250, 64], shotgun: [3000, 220, 18], rifle: [6000, 400, 60], sniper: [9000, 500, 15], mg: [14000, 700, 200], rpg: [20000, 900, 4] };
+const GEAR = [
+  { name: 'רימונים', sub: '×3 · מקש G', price: 700, buy() { G.gren += 3; } },
   { name: 'אפוד מגן', sub: 'שריון מלא', price: 500, buy() { G.player.armor = 100; } },
   { name: 'ערכת עזרה ראשונה', sub: 'בריאות מלאה', price: 250, buy() { G.player.hp = G.player.maxhp; } },
 ];
+let shopTab = 'guns';
 function openShop() {
   G.state = 'shop';
   $('shop').hidden = false;
   renderShop();
   Snd.ui();
 }
+function statBar(label, v) { return `<span class="sb"><em>${label}</em><i style="--v:${Math.round(clamp(v, 0.05, 1) * 100)}%"></i></span>`; }
 function renderShop() {
   $('shopMoney').textContent = fmtMoney(G.money);
-  $('shopList').innerHTML = SHOP.map((it, i) => {
-    const locked = it.story && G.save.story < it.story;
-    const owned = it.own && G.inv[it.own].owned;
-    const need = it.need && !G.inv[it.need].owned;
-    const dis = locked || owned || need || G.money < it.price;
-    const note = locked ? `נפתח אחרי פרק ${it.story}` : owned ? 'כבר שלך' : need ? 'צריך את הנשק קודם' : it.sub;
-    return `<button class="item" data-i="${i}" ${dis ? 'disabled' : ''}><b>${it.name}</b><small>${note}</small><span>${fmtMoney(it.price)}</span></button>`;
-  }).join('');
+  let html = '';
+  for (const k of WEAP_ORDER) {
+    const w = WEAP[k], [price, ammoPrice, ammoN] = GUN_PRICE[k], inv = G.inv[k];
+    const dps = (w.rocket ? 190 : w.dmg * w.pellets) / w.rate;
+    const stats = statBar('נזק', (w.rocket ? 190 : w.dmg * w.pellets) / 170) + statBar('קצב', 0.07 / w.rate) + statBar('טווח', w.range / 1800);
+    if (!inv.owned) html += `<button class="item gun" data-buy="${k}" ${G.money < price ? 'disabled' : ''}><b>${w.name}</b><small>${stats}</small><span>${fmtMoney(price)}</span></button>`;
+    else html += `<button class="item gun own" data-ammo="${k}" ${G.money < ammoPrice ? 'disabled' : ''}><b>${w.name} <u>שלך · ${inv.ammo} כדורים</u></b><small>תחמושת +${ammoN} ${stats}</small><span>${fmtMoney(ammoPrice)}</span></button>`;
+    void dps;
+  }
+  html += GEAR.map((it, i) => `<button class="item" data-gear="${i}" ${G.money < it.price ? 'disabled' : ''}><b>${it.name}</b><small>${it.sub}</small><span>${fmtMoney(it.price)}</span></button>`).join('');
+  $('shopList').innerHTML = html;
 }
 $('shopList').addEventListener('click', e => {
   const b = e.target.closest('.item'); if (!b || b.disabled) return;
-  const it = SHOP[+b.dataset.i];
-  if (G.money < it.price) return;
-  G.money -= it.price; it.buy(); Snd.cash(); renderShop(); G.persist();
+  if (b.dataset.buy) {
+    const k = b.dataset.buy, [price, , ammoN] = GUN_PRICE[k];
+    if (G.money < price) return;
+    G.money -= price; G.inv[k].owned = true; G.inv[k].ammo += ammoN; G.inv[k].mag = WEAP[k].mag;
+    switchWeapon(0, k); G.toast(`${WEAP[k].name} — שלך! (מקש ${WEAP_ORDER.indexOf(k) + 1})`);
+  } else if (b.dataset.ammo) {
+    const k = b.dataset.ammo, [, price, n] = GUN_PRICE[k];
+    if (G.money < price) return;
+    G.money -= price; G.inv[k].ammo += n;
+  } else {
+    const it = GEAR[+b.dataset.gear];
+    if (G.money < it.price) return;
+    G.money -= it.price; it.buy();
+  }
+  Snd.cash(); renderShop(); G.persist();
 });
 function closeShop() { $('shop').hidden = true; G.state = 'play'; Snd.ui(); }
 $('shopClose').addEventListener('click', closeShop);
+$('wbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b && G.state === 'play') switchWeapon(0, b.dataset.w); });
+
+/* ---------------- car dealer ---------------- */
+let dealPick = { model: 'sport', color: null };
+function openDealer() {
+  G.state = 'dealer';
+  $('dealer').hidden = false;
+  renderDealer(); Snd.ui();
+}
+function closeDealer() { $('dealer').hidden = true; G.state = 'play'; Snd.ui(); }
+function renderDealer() {
+  $('dealMoney').textContent = fmtMoney(G.money);
+  const s = G.save.car;
+  let html = '';
+  if (s) {
+    const lv = (n, max) => '●'.repeat(n) + '○'.repeat(max - n);
+    html += `<div class="mycar"><h3>הרכב שלך: ${CAR_NAMES[s.model]}</h3><div class="upg">
+      <button data-u="eng" ${s.eng >= 3 || G.money < UPG.eng[s.eng] ? 'disabled' : ''}>מנוע ${lv(s.eng, 3)}<span>${s.eng >= 3 ? 'מקסימום' : fmtMoney(UPG.eng[s.eng])}</span></button>
+      <button data-u="arm" ${s.arm >= 3 || G.money < UPG.arm[s.arm] ? 'disabled' : ''}>שריון ${lv(s.arm, 3)}<span>${s.arm >= 3 ? 'מקסימום' : fmtMoney(UPG.arm[s.arm])}</span></button>
+      <button data-u="nitro" ${s.nitro || G.money < UPG.nitro ? 'disabled' : ''}>ניטרו כפול<span>${s.nitro ? 'מותקן' : fmtMoney(UPG.nitro)}</span></button>
+      <button data-u="repair" ${G.money < UPG.repair ? 'disabled' : ''}>תיקון והחזרה למוסך<span>${fmtMoney(UPG.repair)}</span></button>
+    </div><div class="sw">${CARS[s.model].colors.concat(['#ffffff', '#c77dff']).map(c => `<button data-paint="${c}" style="--c:${c}" aria-label="צבע" class="${c === s.color ? 'on' : ''}"></button>`).join('')}<small>צביעה ${fmtMoney(UPG.paint)}</small></div></div>`;
+  }
+  html += '<div class="models">';
+  for (const it of DEALER) {
+    const d = CARS[it.model];
+    const col = dealPick.model === it.model && dealPick.color ? dealPick.color : d.colors[0];
+    const mine = s && s.model === it.model;
+    html += `<div class="model ${dealPick.model === it.model ? 'sel' : ''}" data-m="${it.model}">
+      <img alt="" src="${carSprite(it.model, col, false).toDataURL()}">
+      <b>${CAR_NAMES[it.model]}</b><small>${it.desc}</small>
+      ${statBar('מהירות', d.max / 800)}${statBar('תאוצה', d.acc / 720)}${statBar('עמידות', d.hp / 260)}
+      <div class="sw">${d.colors.map(c => `<button data-col="${c}" data-m="${it.model}" style="--c:${c}" aria-label="צבע" class="${c === col ? 'on' : ''}"></button>`).join('')}</div>
+      <button class="buy" data-buycar="${it.model}" ${G.money < it.price || mine ? 'disabled' : ''}>${mine ? 'כבר שלך' : 'קנה · ' + fmtMoney(it.price)}</button>
+    </div>`;
+  }
+  html += '</div>';
+  if (s) html += '<p class="note">קנייה של רכב חדש מחליפה את הישן (מקבלים 40% מהמחיר שלו בחזרה).</p>';
+  $('dealList').innerHTML = html;
+}
+$('dealList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const s = G.save.car;
+  if (b.dataset.col) { dealPick = { model: b.dataset.m, color: b.dataset.col }; Snd.click(); renderDealer(); return; }
+  if (b.dataset.buycar) {
+    const it = DEALER.find(q => q.model === b.dataset.buycar);
+    if (G.money < it.price) return;
+    let back = 0;
+    if (s) { const old = DEALER.find(q => q.model === s.model); back = old ? Math.round(old.price * 0.4) : 0; }
+    G.money += back - it.price;
+    const color = dealPick.model === it.model && dealPick.color ? dealPick.color : CARS[it.model].colors[0];
+    G.save.car = { model: it.model, color, eng: 0, arm: 0, nitro: false };
+    const L = W.poi.dealer;
+    const c = spawnMyCar(L.x + 70, L.y + 116, 0);
+    Snd.cash(); G.persist(); closeDealer();
+    G.banner('רכב חדש!', `${CAR_NAMES[it.model]} מחכה לך בכביש מול הסוכנות. T — המכונאי מביא אותו אליך מכל מקום.`, 4);
+    void c; return;
+  }
+  if (!s) return;
+  const u = b.dataset.u;
+  if (u === 'eng' && s.eng < 3 && G.money >= UPG.eng[s.eng]) { G.money -= UPG.eng[s.eng]; s.eng++; }
+  else if (u === 'arm' && s.arm < 3 && G.money >= UPG.arm[s.arm]) { G.money -= UPG.arm[s.arm]; s.arm++; }
+  else if (u === 'nitro' && !s.nitro && G.money >= UPG.nitro) { G.money -= UPG.nitro; s.nitro = true; }
+  else if (u === 'repair' && G.money >= UPG.repair) { G.money -= UPG.repair; const q = W.poi.myCar; spawnMyCar(q.x, q.y, q.a); G.toast('הרכב תוקן ומחכה במוסך של S'); }
+  else if (b.dataset.paint && G.money >= UPG.paint) { G.money -= UPG.paint; s.color = b.dataset.paint; }
+  else return;
+  if (G.myCar && G.cars.includes(G.myCar)) applyCarUpgrades(G.myCar);
+  Snd.cash(); G.persist(); renderDealer();
+});
+$('dealClose').addEventListener('click', closeDealer);
 
 /* ---------------- pause menu ---------------- */
 function openPause() {
@@ -806,8 +1139,9 @@ function openPause() {
   Snd.setSiren(0);
   const s = G.stats;
   $('stats').innerHTML = [
-    ['כסף', fmtMoney(G.money)], ['שליחויות', `${G.save.story}/${MISSIONS.length}`], ['חבילות נסתרות', `${G.save.packages.length}/10`],
-    ['חיסולים', s.kills], ['שוטרים', s.cops], ['רכבים שהתפוצצו', s.cars],
+    ['כסף', fmtMoney(G.money)], ['שליחויות', `${G.save.story}/${MISSIONS.length}`], ['חבילות נסתרות', `${G.save.packages.length}/${W.packages.length}`],
+    ['חנויות ששדדת', s.stores || 0], ['כספומטים', s.atms || 0], ['חיסולים', s.kills], ['שוטרים', s.cops], ['רכבים שהתפוצצו', s.cars],
+    ['הרכב שלך', G.save.car ? CAR_NAMES[G.save.car.model] : 'אין'],
   ].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
   $('replay').innerHTML = MISSIONS.map((m, i) => `<button data-m="${i}" ${i < G.save.story ? '' : 'disabled'}>${i + 1}. ${m.title}</button>`).join('');
   $('pCp').hidden = !(G.mission && G.mission.cp);
@@ -826,13 +1160,23 @@ function drawBigMap() {
   const k = MM_S;
   const icon = (px, py, col, t) => { x.fillStyle = col; x.beginPath(); x.arc(px * k, py * k, 6, 0, TAU); x.fill(); if (t) { x.fillStyle = '#111'; x.font = 'bold 8px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, px * k, py * k + 0.5); } };
   icon(W.poi.garage.x, W.poi.garage.y, '#ffd24a', 'S');
-  icon(W.poi.gunshop.x, W.poi.gunshop.y, '#5aaaff', '⌖');
+  for (const gs of W.gunshops) icon(gs.x, gs.y, '#5aaaff', '⌖');
+  icon(W.poi.dealer.x, W.poi.dealer.y, '#7fd6ff', 'ר');
   icon(W.poi.hospital.x, W.poi.hospital.y, '#ff7070', '+');
   for (const st of W.stores) icon(st.door.x, st.door.y, '#5be37a', '$');
+  for (const a of W.atms) { x.fillStyle = '#5ac8ff'; x.fillRect(a.x * k - 2.5, a.y * k - 2.5, 5, 5); }
+  if (G.myCar && G.cars.includes(G.myCar) && !G.myCar.wreck) icon(G.myCar.x, G.myCar.y, '#7fd6ff', '🚗');
+  if (G.waypoint) icon(G.waypoint.x, G.waypoint.y, '#c77dff', '✦');
   if (G.mission && G.mission.marker) icon(G.mission.marker.x, G.mission.marker.y, '#ffd24a', '!');
   const f = G.player.inCar || G.player;
   x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.beginPath(); x.arc(f.x * k, f.y * k, 5, 0, TAU); x.fill(); x.stroke();
 }
+$('bigmap').addEventListener('click', e => {
+  const c = $('bigmap'), r = c.getBoundingClientRect();
+  const wx = (e.clientX - r.left) / r.width * W.minimap.width / MM_S, wy = (e.clientY - r.top) / r.height * W.minimap.height / MM_S;
+  G.waypoint = { x: wx, y: wy }; gps.t = 0; Snd.ui(); drawBigMap();
+  G.toast('נקבע יעד — עקוב אחרי הקו הסגול');
+});
 $('pResume').addEventListener('click', () => { Snd.ui(); closePause(); });
 $('pCp').addEventListener('click', () => { closePause(); MS.restore(); });
 $('pAbort').addEventListener('click', () => { closePause(); MS.abort(); G.toast('השליחות בוטלה'); });
@@ -937,6 +1281,7 @@ function frame(now) {
     if (G.state === 'play' && !G.dlg.active) openPause();
     else if (G.state === 'pause') closePause();
     else if (G.state === 'shop') closeShop();
+    else if (G.state === 'dealer') closeDealer();
     if (!$('help').hidden) $('help').hidden = true;
   }
   if (Input.hit('KeyM')) { Snd.musicOn = !Snd.musicOn; Snd.setMusicMix(!!G.player.inCar); G.toast(Snd.musicOn ? 'מוזיקה פועלת' : 'מוזיקה כבויה'); }
@@ -980,7 +1325,7 @@ function step(rdt) {
   for (const h of G.humans) if (h !== G.player && !(h.team === 'crew' && !h.active)) updateHuman(h, wdt);
   for (const c of G.cars) updateCar(c, c.driver === G.player ? rdt : wdt);
   carCollisions(); carHumanCollisions(); separateHumans();
-  updateBullets(wdt, rdt); updateGrenades(wdt); updateParts(wdt); updatePickups(wdt); updateHeli(wdt);
+  updateBullets(wdt, rdt); updateGrenades(wdt); updateParts(wdt); updatePickups(wdt); updateHeli(wdt); updateBarrels(wdt);
   for (let i = G.trail.length - 1; i >= 0; i--) { G.trail[i].t -= rdt; if (G.trail[i].t <= 0) G.trail.splice(i, 1); }
   for (let i = G.flashes.length - 1; i >= 0; i--) { G.flashes[i].t -= rdt; if (G.flashes[i].t <= 0) G.flashes.splice(i, 1); }
   for (const o of W.interiors) o.fade += ((inside(o) ? 1 : 0) - o.fade) * Math.min(1, rdt * 6);
@@ -988,8 +1333,10 @@ function step(rdt) {
     policeManager(wdt);
     spawnManager(wdt);
     MS.update(wdt);
+    robberies(wdt);
     if (!G.mission) freeRoam(wdt);
-    else for (const st of W.stores) if (st.cool > 0) st.cool -= wdt;
+    updateMyCar(wdt);
+    updateGPS(rdt);
     G.persistT = (G.persistT || 0) - rdt;
     if (G.persistT <= 0) { G.persistT = 20; if (!G.mission) G.persist(); }
   }
@@ -1006,7 +1353,7 @@ let titleA = 0;
 function titleTick(dt) {
   titleA += dt * 0.05;
   if (!G.player) return;
-  G.cam.x = MAPW / 2 + Math.cos(titleA) * 900; G.cam.y = MAPW / 2 + Math.sin(titleA * 1.3) * 700;
+  G.cam.x = 3000 + Math.cos(titleA) * 1500; G.cam.y = 1980 + Math.sin(titleA * 1.3) * 800;
   G.cam.zoom = baseZoom() * 0.8;
   const hw = CW / 2 / G.cam.zoom, hh = CH / 2 / G.cam.zoom;
   G.view = [G.cam.x - hw, G.cam.y - hh, G.cam.x + hw, G.cam.y + hh];
@@ -1035,4 +1382,5 @@ window.__loko = {
   tp(x, y) { G.place(x, y); },
 };
 
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !G.dlg.active) openPause(); });
 $('pauseBtn').addEventListener('click', () => { Snd.init(); if (G.state === 'play' && !G.dlg.active) openPause(); else if (G.state === 'pause') closePause(); });
