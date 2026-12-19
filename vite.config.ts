@@ -35,8 +35,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff2,webmanifest}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
-        // older versions under /v1/ etc. have their own pages
-        navigateFallbackDenylist: [/\/v\d+\//],
+        // older versions under /v1/ etc. and the farm game under /farm/ have their own pages
+        navigateFallbackDenylist: [/\/v\d+\//, /\/farm\//],
         cleanupOutdatedCaches: true,
       },
     }),

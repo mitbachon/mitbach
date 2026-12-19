@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>חוות הזהב</title>
+<meta name="claude:search" content="חוות הזהב: משחק חווה תלת־ממדי בעברית בסגנון ארקייד־איידל. קוצרים חיטה וגזר, מאכילים תרנגולות ופרות, אופים פאי ומייצרים גבינה ומיץ, ומוכרים לתור של לקוחות בדוכן. עולם אחד מתמשך שנפתח בהדרגה, עם פועלים, שדרוגים ושמירה אוטומטית. Farm arcade idle game with a joystick, carrying a stack of crops to customers.">
+<meta name="theme-color" content="#7cc04a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#3b2412;--gold:#ffc21a;--green:#3fae4f;--red:#e8473b;--sky:#9fd8ff;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#7cc04a;font-family:Rubik,"Arial Rounded MT Bold",Arial,sans-serif;color:var(--ink);
+  user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ui{position:fixed;z-index:5}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.out{text-shadow:0 2px 0 #3b2412,2px 0 0 #3b2412,-2px 0 0 #3b2412,0 -2px 0 #3b2412,2px 2px 0 #3b2412,-2px 2px 0 #3b2412,2px -2px 0 #3b2412,-2px -2px 0 #3b2412;color:#fff}
+#top{pointer-events:none;top:calc(10px + var(--st));right:calc(10px + var(--sr));display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.pill{display:flex;align-items:center;gap:6px;background:rgba(40,24,10,.62);border-radius:999px;padding:3px 14px 3px 4px;font-weight:800;color:#fff;font-size:22px;line-height:1;min-height:40px;direction:ltr}
+.pill img{width:36px;height:36px}
+#money{font-size:26px;min-height:48px;padding-right:18px}
+#money img{width:42px;height:42px}
+#money.bump{animation:bump .25s}
+@keyframes bump{50%{transform:scale(1.12)}}
+#lvl{font-size:15px;min-height:30px;padding:3px 12px 3px 6px;gap:8px}
+#lvl b{background:var(--gold);color:var(--ink);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:14px}
+#xpbar{width:70px;height:8px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}
+#xpbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+#carry{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+#carry .pill{font-size:18px;min-height:34px;padding:2px 12px 2px 3px}
+#carry .pill img{width:30px;height:30px}
+#btns{top:calc(10px + var(--st));left:calc(10px + var(--sl));display:flex;gap:8px}
+.rb{width:46px;height:46px;border-radius:50%;background:rgba(40,24,10,.62);display:grid;place-items:center;color:#fff}
+.rb svg{width:24px;height:24px}
+#goal{pointer-events:none;top:calc(10px + var(--st));left:50%;transform:translateX(-50%);background:#fff8e6;border:3px solid #3b2412;border-radius:16px;padding:6px 12px 8px;
+  display:flex;gap:10px;align-items:center;width:max-content;max-width:min(430px,calc(100vw - 230px));box-shadow:0 4px 0 rgba(59,36,18,.35);transition:transform .2s}
+#goal img{width:38px;height:38px;flex:none}
+#goal .t{font-weight:700;font-size:15px;line-height:1.2}
+#goal .bar{height:8px;background:#ead9b5;border-radius:9px;overflow:hidden;margin-top:5px}
+#goal .bar i{display:block;height:100%;background:var(--green);width:0;transition:width .25s}
+#goal.done{animation:pop .5s}
+@keyframes pop{40%{transform:translateX(-50%) scale(1.12)}}
+@media (max-width:640px){#goal{top:auto;bottom:calc(14px + var(--sb));max-width:calc(100vw - 24px)}#hint{bottom:auto;top:58%}}
+#ov{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;border:3px solid #3b2412;border-radius:14px;padding:2px 8px 2px 4px;display:flex;align-items:center;gap:2px;font-weight:900;font-size:19px;direction:ltr;white-space:nowrap}
+.bub::after{content:"";position:absolute;bottom:-9px;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:#3b2412;border-bottom:0}
+.bub img{width:30px;height:30px}
+.bub.vip{background:#ffe27a}
+.bub.ok{background:#b8f0a0}
+.fl{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:24px;white-space:nowrap;animation:fl 1.1s ease-out forwards;direction:ltr}
+@keyframes fl{0%{opacity:0;margin-top:10px}15%{opacity:1}100%{opacity:0;margin-top:-60px}}
+.max{position:absolute;transform:translate(-50%,-100%);font-weight:900;font-size:22px;color:#fff;background:var(--red);border:3px solid #3b2412;border-radius:10px;padding:0 8px;animation:bump .6s infinite}
+#joy{position:fixed;z-index:4;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:rgba(255,255,255,.22);border:3px solid rgba(255,255,255,.7);display:none;pointer-events:none}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 3px 8px rgba(0,0,0,.25)}
+#hint{left:50%;bottom:calc(90px + var(--sb));transform:translateX(-50%);pointer-events:none;text-align:center;font-weight:800;font-size:22px;transition:opacity .4s}
+#hint .hand{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;background:rgba(255,255,255,.85);border:3px solid #3b2412;animation:swipe 1.6s ease-in-out infinite}
+@keyframes swipe{0%,100%{transform:translateX(-50px)}50%{transform:translateX(50px)}}
+#toast{left:50%;top:32%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;font-weight:900;font-size:clamp(26px,6vw,44px);text-align:center;transition:.3s;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#toast small{display:block;font-size:.5em;font-weight:700}
+.sheet{left:0;right:0;bottom:0;background:#fff8e6;border-top:4px solid #3b2412;border-radius:22px 22px 0 0;padding:12px 14px calc(14px + var(--sb));transform:translateY(105%);transition:transform .28s;max-height:62vh;overflow:auto;touch-action:pan-y}
+.sheet.on{transform:none}
+.sheet h2{margin:0 0 8px;font-size:22px;font-weight:900;display:flex;justify-content:space-between;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.card{display:flex;gap:10px;align-items:center;background:#fff;border:3px solid #e2cfa6;border-radius:16px;padding:8px}
+.card img{width:48px;height:48px;flex:none}
+.card .tx{flex:1;font-size:14px;line-height:1.25}
+.card .tx b{display:block;font-size:16px}
+.card .tx span{color:#7a5a36}
+.buy{background:var(--green);color:#fff;font-weight:900;border-radius:12px;padding:8px 10px;min-width:84px;min-height:44px;box-shadow:0 4px 0 #23743a;display:flex;align-items:center;gap:4px;justify-content:center;direction:ltr;font-size:16px}
+.buy img{width:22px;height:22px}
+.buy:disabled{background:#b9ad96;box-shadow:0 4px 0 #8f846f;cursor:default}
+.buy:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #23743a}
+.modal{inset:0;background:rgba(30,18,6,.55);display:none;place-items:center;padding:20px;z-index:9}
+.modal.on{display:grid}
+.box{background:#fff8e6;border:4px solid #3b2412;border-radius:24px;padding:20px;max-width:420px;width:100%;text-align:center;box-shadow:0 8px 0 rgba(59,36,18,.4);max-height:90vh;overflow:auto;touch-action:pan-y}
+.box h1{margin:0 0 4px;font-size:40px;line-height:1.05;font-weight:900}
+.box p{margin:8px 0;font-size:16px;line-height:1.5}
+.big{background:var(--gold);color:var(--ink);font-weight:900;font-size:22px;border-radius:16px;padding:12px 28px;box-shadow:0 5px 0 #c58b00;margin-top:10px;min-height:52px}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 #c58b00}
+.ghost{background:transparent;color:#a3362c;font-weight:700;text-decoration:underline;padding:10px;font-size:15px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;text-align:center}
+.stats div{background:#fff;border-radius:12px;padding:8px;border:2px solid #e2cfa6;font-size:13px}
+.stats b{display:block;font-size:20px;direction:ltr}
+#splash .logo{width:160px;height:160px;margin:-10px auto 0}
+.how{text-align:right;font-size:15px;line-height:1.55;padding-right:18px;margin:8px 0}
+#fade{position:fixed;inset:0;background:#7cc04a;z-index:20;display:grid;place-items:center;font-weight:900;font-size:28px;color:#fff;transition:opacity .5s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="fade" class="out">חוות הזהב…</div>
+<canvas id="c"></canvas>
+<div id="ov"></div>
+<div id="joy"><i></i></div>
+
+<div id="top" class="ui">
+  <div id="money" class="pill"><img id="coinimg" alt=""><span id="mv">0</span></div>
+  <div id="lvl" class="pill"><b id="lv">1</b><span id="xpbar"><i></i></span></div>
+  <div id="carry"></div>
+</div>
+<div id="btns" class="ui">
+  <button class="rb" id="bmenu" aria-label="תפריט"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <button class="rb" id="bsnd" aria-label="צליל"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path id="sndw" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+</div>
+<div id="goal" class="ui"><img alt=""><div><div class="t"></div><div class="bar"><i></i></div></div></div>
+<div id="hint" class="ui out"><div class="hand"></div>גררו על המסך כדי ללכת</div>
+<div id="toast" class="ui out"></div>
+
+<div id="shop" class="ui sheet" role="dialog" aria-label="מחסן שדרוגים">
+  <h2><span>מחסן שדרוגים</span><button class="rb" id="shopx" aria-label="סגירה" style="background:#3b2412;width:40px;height:40px">✕</button></h2>
+  <div class="cards" id="cards"></div>
+</div>
+
+<div id="splash" class="ui modal on">
+  <div class="box">
+    <img class="logo" id="logo" alt="">
+    <h1>חוות הזהב</h1>
+    <p id="welcome">קוצרים, מגדלים ומוכרים. חווה אחת שגדלה בלי סוף.</p>
+    <div id="away" style="display:none"></div>
+    <button class="big" id="play">שחקו</button>
+  </div>
+</div>
+
+<div id="menu" class="ui modal">
+  <div class="box">
+    <h1 style="font-size:30px">החווה שלי</h1>
+    <div class="stats" id="stats"></div>
+    <ul class="how">
+      <li>הולכים עם גרירה על המסך, או עם החצים / WASD.</li>
+      <li>נכנסים לשדה כדי לקצור. הערימה על הגב גדלה.</li>
+      <li>עומדים על משטח כדי להניח או לאסוף. עומדים בעיגול מחיר כדי לשלם ולפתוח.</li>
+      <li>פועלים קוצרים ומובילים לבד. גם כשאתם לא במשחק, החווה ממשיכה להרוויח.</li>
+    </ul>
+    <button class="big" id="menux">חזרה למשחק</button><br>
+    <button class="ghost" id="reset">התחלה מחדש</button>
+  </div>
+</div>
+<div id="confirm" class="ui modal">
+  <div class="box">
+    <h1 style="font-size:28px">להתחיל מההתחלה?</h1>
+    <p>כל הכסף, השדרוגים והמבנים יימחקו.</p>
+    <button class="big" id="yes" style="background:#e8473b;color:#fff;box-shadow:0 5px 0 #9c2a21">כן, למחוק</button><br>
+    <button class="ghost" id="no" style="color:#3b2412">ביטול</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from './three.min.js';
+
+// ---------------------------------------------------------------- helpers
+const $ = id => document.getElementById(id);
+const V3 = THREE.Vector3;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const damp = (k, dt) => 1 - Math.exp(-k * dt);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const fmt = n => { n = Math.floor(n); return n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e5 ? (n / 1e3).toFixed(0) + 'K' : n.toLocaleString('en-US'); };
+let seed = 11; const srnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------------------------------------------------------------- 2D icons
+function ic(c, type, x, y, s, col) {
+  c.save(); c.translate(x, y); c.scale(s / 100, s / 100);
+  c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 6; c.strokeStyle = '#3b2412';
+  const F = (f) => { c.fillStyle = f; c.fill(); c.stroke(); };
+  const el = (x, y, rx, ry, r = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, r, 0, Math.PI * 2); };
+  const poly = (pts) => { c.beginPath(); pts.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); };
+  const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+  switch (type) {
+    case 'wheat':
+      for (const k of [-1, 1, 0]) {
+        c.save(); c.rotate(k * .32);
+        c.beginPath(); c.moveTo(0, 46); c.lineTo(0, -6); c.strokeStyle = '#3b2412'; c.lineWidth = 9; c.stroke(); c.strokeStyle = '#c98e1c'; c.lineWidth = 4; c.stroke();
+        c.lineWidth = 5; c.strokeStyle = '#3b2412';
+        for (let j = 0; j < 4; j++) { el(-8, -6 - j * 11, 7, 11, -.4); F('#f7c63c'); el(8, -6 - j * 11, 7, 11, .4); F('#f7c63c'); }
+        el(0, -50, 6, 10); F('#f7c63c');
+        c.restore();
+      }
+      break;
+    case 'carrot':
+      for (const [a, b] of [[-14, -6], [0, -2], [14, -6]]) { el(a * .6, -30 + b, 8, 20, a / 40); F('#4fb54a'); }
+      poly([[-20, -22], [20, -22], [3, 48], [-3, 48]]); F('#f2862e');
+      c.beginPath(); c.moveTo(-8, -6); c.lineTo(2, -4); c.moveTo(6, 12); c.lineTo(-4, 14); c.lineWidth = 4; c.stroke();
+      break;
+    case 'egg':
+      el(0, 6, 30, 40); F('#fff4df'); el(-10, -8, 6, 10, .3); c.fillStyle = '#fff'; c.fill();
+      break;
+    case 'milk':
+      c.beginPath(); c.moveTo(-12, -40); c.lineTo(12, -40); c.lineTo(12, -24); c.lineTo(24, -8); c.lineTo(24, 44); c.lineTo(-24, 44); c.lineTo(-24, -8); c.lineTo(-12, -24); c.closePath(); F('#ffffff');
+      rr(-24, 4, 48, 22, 2); F('#4a90e2'); rr(-14, -48, 28, 12, 4); F('#2f6fd0');
+      break;
+    case 'pie':
+      el(0, 10, 44, 26); F('#c98238'); el(0, 2, 40, 22); F('#eaa95a');
+      c.lineWidth = 5; for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(k * 14 - 8, -16); c.lineTo(k * 14 + 8, 20); c.moveTo(k * 14 + 8, -16); c.lineTo(k * 14 - 8, 20); c.strokeStyle = '#a65f22'; c.stroke(); }
+      c.strokeStyle = '#3b2412'; c.lineWidth = 6; el(0, 2, 40, 22); c.stroke();
+      break;
+    case 'cheese':
+      poly([[-44, 26], [44, 26], [44, -6], [-30, -30]]); F('#ffd23f');
+      poly([[-44, 26], [-44, 4], [-30, -30]]); F('#f2b72a');
+      c.fillStyle = '#e8a91f'; for (const [a, b, r] of [[10, 6, 7], [28, 14, 5], [-8, 16, 5], [24, -8, 4]]) { el(a, b, r, r); c.fill(); }
+      break;
+    case 'apple':
+      c.beginPath(); c.moveTo(2, -28); c.lineTo(6, -44); c.lineWidth = 7; c.stroke();
+      el(16, -40, 13, 7, -.5); F('#4fb54a');
+      c.beginPath(); c.moveTo(0, -24); c.bezierCurveTo(30, -44, 52, -6, 34, 24); c.bezierCurveTo(22, 46, 6, 44, 0, 38); c.bezierCurveTo(-6, 44, -22, 46, -34, 24); c.bezierCurveTo(-52, -6, -30, -44, 0, -24); F('#e0392d');
+      el(-18, -6, 6, 11, .4); c.fillStyle = '#ff8a7a'; c.fill();
+      break;
+    case 'juice':
+      c.beginPath(); c.moveTo(14, -36); c.lineTo(26, -54); c.lineWidth = 7; c.stroke();
+      poly([[-28, -36], [28, -36], [22, 46], [-22, 46]]); F('#ffffff');
+      poly([[-25, -14], [25, -14], [22, 42], [-22, 42]]); c.fillStyle = '#ff9c1a'; c.fill();
+      poly([[-28, -36], [28, -36], [22, 46], [-22, 46]]); c.stroke();
+      el(12, -30, 12, 12); F('#ffd23f');
+      break;
+    case 'cash':
+      c.rotate(-.12); rr(-46, -26, 92, 52, 8); F('#47b55a'); rr(-36, -17, 72, 34, 6); c.strokeStyle = '#2b7a3a'; c.lineWidth = 4; c.stroke();
+      el(0, 0, 13, 13); c.fillStyle = '#2b7a3a'; c.fill();
+      break;
+    case 'coin':
+      el(0, 4, 44, 44); F('#e7a512'); el(0, 0, 44, 44); F('#ffc93a'); el(0, 0, 32, 32); c.strokeStyle = '#d18f0e'; c.lineWidth = 5; c.stroke();
+      c.fillStyle = '#b77600'; c.font = '900 50px Rubik,Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', 0, 3);
+      break;
+    case 'bag':
+      rr(-30, -24, 60, 66, 14); F('#c46a2c'); rr(-20, 4, 40, 26, 6); F('#e08a43');
+      c.beginPath(); c.moveTo(-16, -24); c.bezierCurveTo(-16, -48, 16, -48, 16, -24); c.lineWidth = 8; c.stroke();
+      break;
+    case 'boot':
+      poly([[-20, -44], [10, -44], [10, 8], [40, 18], [40, 40], [-20, 40]]); F('#7c4b2a');
+      rr(-24, 30, 68, 14, 5); F('#3b2412'); c.beginPath(); c.moveTo(-34, -30); c.lineTo(-48, -30); c.moveTo(-34, -14); c.lineTo(-54, -14); c.moveTo(-34, 2); c.lineTo(-46, 2); c.lineWidth = 6; c.stroke();
+      break;
+    case 'sickle':
+      c.beginPath(); c.moveTo(-6, 46); c.lineTo(-14, 8); c.lineWidth = 16; c.stroke(); c.strokeStyle = '#a0662f'; c.lineWidth = 9; c.stroke();
+      c.beginPath(); c.moveTo(-14, 10); c.bezierCurveTo(-60, -40, 10, -70, 44, -30); c.bezierCurveTo(10, -46, -26, -30, -10, 6); c.closePath(); c.strokeStyle = '#3b2412'; c.lineWidth = 6; F('#d6e2ea');
+      break;
+    case 'sprout':
+      rr(-30, 14, 60, 32, 8); F('#a8643a');
+      c.beginPath(); c.moveTo(0, 16); c.lineTo(0, -14); c.lineWidth = 7; c.stroke();
+      el(-18, -22, 20, 11, -.5); F('#5cc152'); el(18, -28, 20, 11, .5); F('#5cc152');
+      break;
+    case 'tag':
+      poly([[-40, -10], [-10, -40], [40, -40], [40, 10], [10, 40], [-40, 40]].map(([a, b]) => [a * .9, b * .9])); F('#ff6b5a');
+      el(18, -18, 7, 7); F('#fff');
+      c.fillStyle = '#fff'; c.font = '900 40px Rubik,Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('%', -6, 10);
+      break;
+    case 'crew':
+      el(0, -22, 18, 18); F('#f2c29b'); rr(-30, 0, 60, 44, 14); F('#4caf50'); rr(-22, -48, 44, 12, 5); F('#2f6fd0'); rr(-6, -46, 34, 8, 4); c.fillStyle = '#2f6fd0'; c.fill();
+      break;
+    case 'house':
+      poly([[-44, -6], [0, -44], [44, -6]]); F(col || '#c0582f');
+      rr(-34, -8, 68, 52, 4); F('#f3e3c3'); rr(-10, 14, 20, 30, 3); F('#7c4b2a');
+      break;
+    case 'register':
+      rr(-42, 0, 84, 40, 6); F('#3a6fb0'); poly([[-30, 0], [30, 0], [22, -36], [-22, -36]]); F('#5a8fd0'); rr(-18, -30, 36, 14, 3); F('#b8f0a0');
+      break;
+    case 'star':
+      c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 20 : 46, a = i * Math.PI / 5 - Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); F('#ffd23f');
+      break;
+    case 'logo':
+      el(0, 0, 48, 48); F('#ffc93a');
+      c.save(); c.scale(.8, .8); c.translate(0, 4); ic(c, 'wheat', 0, 0, 100); c.restore();
+      break;
+  }
+  c.restore();
+}
+const iconCache = {};
+function iconURL(type, col) {
+  const k = type + (col || '');
+  if (!iconCache[k]) { const cv = document.createElement('canvas'); cv.width = cv.height = 112; ic(cv.getContext('2d'), type, 56, 56, 100, col); iconCache[k] = cv.toDataURL(); }
+  return iconCache[k];
+}
+
+// ---------------------------------------------------------------- items & data
+const ITEMS = {
+  wheat: { n: 'חיטה', price: 2 }, carrot: { n: 'גזר', price: 4 }, apple: { n: 'תפוחים', price: 7 },
+  egg: { n: 'ביצים', price: 6 }, milk: { n: 'חלב', price: 10 }, pie: { n: 'פאי', price: 18 },
+  cheese: { n: 'גבינה', price: 26 }, juice: { n: 'מיץ', price: 30 }
+};
+const ITEM_ORDER = Object.keys(ITEMS);
+
+// ---------------------------------------------------------------- three setup
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene();
+const SKY = new THREE.Color(0x9fd8ff), DUSK = new THREE.Color(0xf6b38a);
+scene.background = SKY.clone();
+scene.fog = new THREE.Fog(0x9fd8ff, 55, 110);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 220);
+const hemi = new THREE.HemisphereLight(0xfff6dc, 0x7a9a48, 1.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d0, 2.2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 80 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+
+// geometry builders
+const G = {
+  box: (w, h, d) => new THREE.BoxGeometry(w, h, d),
+  cyl: (rt, rb, h, s = 8) => new THREE.CylinderGeometry(rt, rb, h, s),
+  sph: (r, w = 8, h = 6) => new THREE.SphereGeometry(r, w, h),
+  cone: (r, h, s = 8) => new THREE.ConeGeometry(r, h, s),
+};
+const part = (g, c, p = [0, 0, 0], r = [0, 0, 0], s = 1) => ({ g, c, p, r: Array.isArray(r) ? r : [0, 0, 0], s: typeof s === 'number' ? [s, s, s] : s });
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color(), _v = new V3(), _s = new V3();
+function merge(parts) {
+  let n = 0;
+  const geos = parts.map(p => {
+    const g = p.g.index ? p.g.toNonIndexed() : p.g.clone();
+    _m.compose(_v.set(...p.p), _q.setFromEuler(_e.set(...p.r)), _s.set(...p.s));
+    g.applyMatrix4(_m); n += g.attributes.position.count; return g;
+  });
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  let o = 0;
+  geos.forEach((g, i) => {
+    _c.set(parts[i].c);
+    const cnt = g.attributes.position.count;
+    pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
+    for (let k = 0; k < cnt; k++) { col[(o + k) * 3] = _c.r; col[(o + k) * 3 + 1] = _c.g; col[(o + k) * 3 + 2] = _c.b; }
+    o += cnt; g.dispose();
+  });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  out.computeBoundingSphere();
+  return out;
+}
+const matFlat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const matSmooth = new THREE.MeshLambertMaterial({ vertexColors: true });
+function mesh(parts, smooth, shadow = true) {
+  const m = new THREE.Mesh(merge(parts), smooth ? matSmooth : matFlat);
+  m.castShadow = shadow; m.receiveShadow = true; return m;
+}
+// gable roof, ridge running front-to-back so the camera sees the gable triangle
+const roof = (w, d, h, y, c, x = 0, z = 0) => part(G.cyl(1, 1, 1, 3), c, [x, y + h / 3, z], [-Math.PI / 2, 0, 0], [w / 1.732, d, h / 1.5]);
+const HP = Math.PI / 2;
+
+// item meshes (one merged geometry per item type)
+const ITEM_GEO = {}, ITEM_H = {};
+function defItem(t, h, parts) { ITEM_GEO[t] = merge(parts); ITEM_H[t] = h; }
+defItem('wheat', .3, [part(G.cyl(.17, .17, .56, 7), 0xffc933, [-.06, .16, 0], [0, 0, HP]), part(G.cyl(.18, .18, .08, 7), 0xa8741a, [-.06, .16, 0], [0, 0, HP]), part(G.cone(.2, .24, 7), 0xf5b82a, [.34, .16, 0], [0, 0, -HP])]);
+defItem('carrot', .22, [part(G.cone(.1, .46, 6), 0xf07a1f, [-.05, .1, .1], [0, 0, HP]), part(G.cone(.1, .46, 6), 0xf07a1f, [-.05, .1, -.1], [0, 0, HP]), part(G.cone(.08, .22, 5), 0x4caf50, [.28, .12, .1], [0, 0, -HP]), part(G.cone(.08, .22, 5), 0x4caf50, [.28, .12, -.1], [0, 0, -HP])]);
+defItem('egg', .24, [part(G.box(.5, .1, .36), 0xb07a45, [0, .05, 0]), ...[-1, 0, 1].flatMap(i => [-1, 1].map(j => part(G.sph(.075, 7, 5), 0xfff3dc, [i * .15, .15, j * .085], [0, 0, 0], [1, 1.25, 1])))]);
+defItem('milk', .25, [-1, 1].flatMap(j => [part(G.cyl(.11, .11, .4, 8), 0xf7faff, [0, .12, j * .12], [0, 0, HP]), part(G.cyl(.115, .115, .13, 8), 0x4a90e2, [0, .12, j * .12], [0, 0, HP]), part(G.cyl(.06, .06, .1, 6), 0x2f6fd0, [.25, .12, j * .12], [0, 0, HP])]));
+defItem('pie', .17, [part(G.cyl(.27, .23, .12, 10), 0xc98a3c, [0, .06, 0]), part(G.cyl(.25, .25, .03, 10), 0xe7a95a, [0, .13, 0]), part(G.box(.42, .02, .05), 0xa7642a, [0, .15, 0]), part(G.box(.05, .02, .42), 0xa7642a, [0, .15, 0])]);
+defItem('cheese', .2, [part(G.cyl(.25, .25, .18, 10), 0xffcf3f, [0, .09, 0]), part(G.cyl(.255, .255, .04, 10), 0xf0b22c, [0, .09, 0]), part(G.sph(.04, 5, 4), 0xd99a1a, [.2, .13, .12])]);
+defItem('apple', .27, [part(G.box(.5, .12, .36), 0x9c6b3e, [0, .06, 0]), ...[[-.12, -.08], [.12, -.08], [-.12, .08], [.12, .08]].map(([a, b]) => part(G.sph(.1, 7, 6), 0xd8342a, [a, .19, b]))]);
+defItem('juice', .23, [-1, 1].flatMap(j => [part(G.cyl(.1, .1, .4, 8), 0xff9a1f, [0, .11, j * .12], [0, 0, HP]), part(G.cyl(.06, .06, .1, 6), 0x3fae4f, [.25, .11, j * .12], [0, 0, HP])]));
+defItem('cash', .055, [part(G.box(.42, .05, .24), 0x45b358, [0, .025, 0]), part(G.box(.12, .055, .245), 0x2f8a40, [0, .026, 0])]);
+
+// ---------------------------------------------------------------- canvas textures
+function texCanvas(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { cv, ctx: cv.getContext('2d'), t }; }
+function strokeText(c, txt, x, y, size, fill = '#fff', w = 8) {
+  c.font = `900 ${size}px Rubik,Arial`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineJoin = 'round'; c.lineWidth = w; c.strokeStyle = '#3b2412'; c.strokeText(txt, x, y); c.fillStyle = fill; c.fillText(txt, x, y);
+}
+
+// ---------------------------------------------------------------- ground
+const GROUND = 180, GPX = 2048, gScale = GPX / GROUND;
+const ground = texCanvas(GPX, GPX);
+ground.t.anisotropy = 8;
+const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND), new THREE.MeshLambertMaterial({ map: ground.t }));
+groundMesh.rotation.x = -HP; groundMesh.receiveShadow = true; scene.add(groundMesh);
+const gx = x => (x + GROUND / 2) * gScale, gz = z => (z + GROUND / 2) * gScale;
+const PATHS = [
+  [[-27, 5], [27, 5]], [[1, 5], [1, -30]], [[-27, -7.5], [26, -7.5]], [[-27, -18.5], [26, -18.5]],
+  [[-22, 5], [-22, -18.5]], [[13, 5], [13, 9.6]], [[0, 5], [0, 8]]
+];
+function paintGround() {
+  const c = ground.ctx;
+  c.fillStyle = '#86c34a'; c.fillRect(0, 0, GPX, GPX);
+  seed = 5;
+  for (let i = 0; i < 2600; i++) { c.fillStyle = srnd() < .5 ? 'rgba(110,170,50,.35)' : 'rgba(160,210,90,.3)'; const r = 4 + srnd() * 26; c.beginPath(); c.ellipse(srnd() * GPX, srnd() * GPX, r, r * .7, srnd() * 3, 0, 7); c.fill(); }
+  for (let i = 0; i < 1400; i++) { c.fillStyle = 'rgba(70,130,40,.5)'; c.fillRect(srnd() * GPX, srnd() * GPX, 2, 6); }
+  // road
+  c.fillStyle = '#c9a879'; c.fillRect(0, gz(13.3), GPX, (17.2 - 13.3) * gScale);
+  c.fillStyle = '#b8945f'; c.fillRect(0, gz(13.3), GPX, 6); c.fillRect(0, gz(17.2) - 6, GPX, 6);
+  c.fillStyle = 'rgba(255,255,255,.5)'; for (let x = 0; x < GPX; x += 60) c.fillRect(x, gz(15.25) - 3, 30, 6);
+  // dirt paths
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const [w, col] of [[3.1, '#c99c62'], [2.5, '#e2c08a']]) {
+    c.strokeStyle = col; c.lineWidth = w * gScale;
+    for (const p of PATHS) { c.beginPath(); p.forEach(([x, z], i) => i ? c.lineTo(gx(x), gz(z)) : c.moveTo(gx(x), gz(z))); c.stroke(); }
+  }
+  // stall plaza
+  c.fillStyle = '#c99c62'; c.beginPath(); c.roundRect(gx(-4.6), gz(5.6), 11.4 * gScale, 7.8 * gScale, 30); c.fill();
+  c.fillStyle = '#d9b07a'; c.beginPath(); c.roundRect(gx(-4.3), gz(5.9), 10.8 * gScale, 7.2 * gScale, 26); c.fill();
+  c.strokeStyle = 'rgba(150,100,50,.35)'; c.lineWidth = 3; for (let x = -4; x < 6.5; x += .9) { c.beginPath(); c.moveTo(gx(x), gz(5.9)); c.lineTo(gx(x), gz(13.1)); c.stroke(); }
+  // soil for fields
+  for (const f of fields) if (f.on) {
+    const pad = .5;
+    c.fillStyle = '#7a4f2c'; c.beginPath(); c.roundRect(gx(f.x0 - pad), gz(f.z0 - pad), (f.x1 - f.x0 + pad * 2) * gScale, (f.z1 - f.z0 + pad * 2) * gScale, 18); c.fill();
+    c.fillStyle = f.crop === 'apple' ? '#78b545' : '#8f5f35'; c.beginPath(); c.roundRect(gx(f.x0 - pad + .25), gz(f.z0 - pad + .25), (f.x1 - f.x0 + pad * 2 - .5) * gScale, (f.z1 - f.z0 + pad * 2 - .5) * gScale, 14); c.fill();
+    if (f.crop !== 'apple') { c.strokeStyle = 'rgba(80,50,25,.55)'; c.lineWidth = 5; for (let z = f.z0; z <= f.z1; z += f.sp) { c.beginPath(); c.moveTo(gx(f.x0 - .2), gz(z + .25)); c.lineTo(gx(f.x1 + .2), gz(z + .25)); c.stroke(); } }
+  }
+  ground.t.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- decor (trees, fences, flowers)
+const BOUNDS = { x0: -36, x1: 34, z0: -34, z1: 16.6 };
+const treeGeo = merge([part(G.cyl(.18, .26, 1.4, 6), 0x7a4a26, [0, .7, 0]), part(G.sph(1.15, 7, 6), 0x4e9a3a, [0, 2.1, 0]), part(G.sph(.85, 7, 6), 0x5fb04a, [.45, 2.6, .25]), part(G.sph(.7, 6, 5), 0x58a744, [-.5, 2.5, -.1])]);
+const pineGeo = merge([part(G.cyl(.15, .22, 1, 6), 0x6d4122, [0, .5, 0]), part(G.cone(1.2, 1.8, 7), 0x3f8a3c, [0, 1.6, 0]), part(G.cone(.95, 1.5, 7), 0x4c9a45, [0, 2.4, 0]), part(G.cone(.65, 1.2, 7), 0x58a94f, [0, 3.1, 0])]);
+const bushGeo = merge([part(G.sph(.6, 7, 5), 0x5aa844, [0, .4, 0], 0, [1, .8, 1]), part(G.sph(.45, 6, 5), 0x68b84f, [.45, .35, .1], 0, [1, .8, 1])]);
+const flowerGeo = merge([part(G.cyl(.02, .02, .3, 4), 0x3f8a3c, [0, .15, 0]), part(G.sph(.09, 6, 4), 0xffffff, [0, .32, 0]), part(G.sph(.05, 5, 4), 0xffd23f, [0, .35, 0])]);
+const rockGeo = merge([part(G.sph(.5, 5, 4), 0x9a9a92, [0, .2, 0], [0, 0, 0], [1.2, .7, 1])]);
+const occupied = [ // rects kept clear of decor
+  [-15, 16, -6, 18], [-34, 34, 12.8, 17.8], [-14, -4, -29, 4.5], [3, 15, -28, -16], [4, 15, -13, 3], [-26, -18, -16, 1], [16, 26, -23, -14], [9, 16, 4, 11]
+];
+function free(x, z) { return !occupied.some(([a, b, c, d]) => x > a - 1 && x < b + 1 && z > c - 1 && z < d + 1) && !PATHS.some(p => { const [[x0, z0], [x1, z1]] = p; return x > Math.min(x0, x1) - 2 && x < Math.max(x0, x1) + 2 && z > Math.min(z0, z1) - 2 && z < Math.max(z0, z1) + 2; }); }
+function decor() {
+  seed = 99;
+  const trees = [], pines = [], bushes = [], flowers = [], rocks = [];
+  for (let i = 0; i < 900 && trees.length + pines.length < 260; i++) {
+    const x = -70 + srnd() * 140, z = -60 + srnd() * 82;
+    const inside = x > BOUNDS.x0 && x < BOUNDS.x1 && z > BOUNDS.z0 && z < BOUNDS.z1;
+    if (inside && !(srnd() < .25 && free(x, z) && (x < -28 || x > 26 || z < -26))) continue;
+    if (z > 12 && z < 19) continue;
+    (srnd() < .45 ? pines : trees).push([x, z, .8 + srnd() * .6]);
+  }
+  for (let i = 0; i < 400; i++) { const x = BOUNDS.x0 + srnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + srnd() * (BOUNDS.z1 - BOUNDS.z0 - 4); if (!free(x, z)) continue; const r = srnd(); (r < .3 ? bushes : r < .85 ? flowers : rocks).push([x, z, .7 + srnd() * .6]); }
+  for (let i = 0; i < 60; i++) { const x = -40 + srnd() * 80, z = 17.6 + srnd() * 4; flowers.push([x, z, 1]); }
+  const inst = (geo, list, shadow) => {
+    const im = new THREE.InstancedMesh(geo, matFlat, list.length); im.castShadow = shadow; im.receiveShadow = true;
+    const d = new THREE.Object3D();
+    list.forEach(([x, z, s], i) => { d.position.set(x, 0, z); d.rotation.y = srnd() * 6; d.scale.setScalar(s); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+    scene.add(im);
+  };
+  inst(treeGeo, trees, true); inst(pineGeo, pines, true); inst(bushGeo, bushes, true); inst(flowerGeo, flowers, false); inst(rockGeo, rocks, true);
+}
+// fences (instanced, rebuilt on unlock)
+const fenceGeo = merge([part(G.box(.12, .8, .12), 0x9c6a3a, [0, .4, 0]), part(G.box(1.5, .1, .06), 0xb98048, [.75, .6, 0]), part(G.box(1.5, .1, .06), 0xb98048, [.75, .32, 0])]);
+const fences = new THREE.InstancedMesh(fenceGeo, matFlat, 600); fences.castShadow = true; fences.count = 0; scene.add(fences);
+function rebuildFences() {
+  const d = new THREE.Object3D(); let n = 0;
+  const seg = (x, z, ry) => { d.position.set(x, 0, z); d.rotation.y = ry; d.updateMatrix(); fences.setMatrixAt(n++, d.matrix); };
+  const run = (x0, z0, x1, z1, gapAt) => { // straight line from (x0,z0) to (x1,z1)
+    const len = Math.hypot(x1 - x0, z1 - z0), k = Math.max(1, Math.round(len / 1.5)), ry = -Math.atan2(z1 - z0, x1 - x0);
+    for (let i = 0; i < k; i++) { const t = i / k; if (gapAt && Math.abs(t + .5 / k - gapAt) < .18) continue; seg(lerp(x0, x1, t), lerp(z0, z1, t), ry); }
+  };
+  for (const f of fields) if (f.on) {
+    const p = .9, x0 = f.x0 - p, x1 = f.x1 + p, z0 = f.z0 - p, z1 = f.z1 + p;
+    run(x0, z0, x1, z0, f.crop === 'apple' ? 0 : 0); run(x1, z1, x0, z1, .5); run(x0, z1, x0, z0, .5); run(x1, z0, x1, z1, .5);
+  }
+  // fence line behind the road
+  for (let x = -34; x < 34; x += 1.5) seg(x, 17.4, 0);
+  fences.count = n; fences.instanceMatrix.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- characters
+function makeChar(o) {
+  const g = new THREE.Group();
+  const legGeo = merge([part(G.box(.17, .5, .19), o.pants, [0, -.25, 0]), part(G.box(.19, .1, .27), 0x3b2a20, [0, -.52, .04])]);
+  const armGeo = merge([part(G.box(.12, .42, .13), o.shirt, [0, -.2, 0]), part(G.sph(.07, 6, 5), o.skin, [0, -.43, 0])]);
+  const hat = [];
+  if (o.hat === 'straw') hat.push(part(G.cyl(.36, .36, .04, 14), 0xf0d27a, [0, 1.53, 0]), part(G.cyl(.18, .21, .18, 12), 0xf3da86, [0, 1.63, 0]), part(G.cyl(.215, .215, .05, 12), 0xd9473b, [0, 1.57, 0]));
+  if (o.hat === 'cap') hat.push(part(G.sph(.19, 10, 6), o.capc || 0x2f6fd0, [0, 1.47, 0], 0, [1, .6, 1]), part(G.box(.3, .03, .2), o.capc || 0x2f6fd0, [0, 1.46, .16]));
+  if (o.hat === 'crown') hat.push(part(G.cyl(.17, .17, .16, 8), 0xffc21a, [0, 1.6, 0]), ...[0, 1, 2, 3, 4].map(i => part(G.cone(.05, .12, 4), 0xffc21a, [Math.sin(i * 1.256) * .15, 1.73, Math.cos(i * 1.256) * .15])));
+  if (o.hat === 'bun') hat.push(part(G.sph(.1, 7, 5), o.hair, [0, 1.6, -.1]));
+  const body = new THREE.Mesh(merge([
+    part(G.cyl(.19, .24, .55, 9), o.shirt, [0, .85, 0]),
+    part(G.box(.36, .1, .3), o.pants, [0, .6, 0]),
+    part(G.sph(.18, 12, 9), o.skin, [0, 1.33, 0]),
+    part(G.sph(.19, 12, 8), o.hair, [0, 1.39, -.03], 0, [1, .78, 1]),
+    part(G.box(.045, .06, .02), 0x2b1a10, [-.065, 1.34, .17]), part(G.box(.045, .06, .02), 0x2b1a10, [.065, 1.34, .17]),
+    part(G.sph(.035, 5, 4), 0xf0a080, [0, 1.3, .18]),
+    ...hat
+  ]), matSmooth);
+  body.castShadow = true;
+  const lL = new THREE.Mesh(legGeo, matFlat), lR = new THREE.Mesh(legGeo, matFlat);
+  lL.position.set(-.1, .58, 0); lR.position.set(.1, .58, 0); lL.castShadow = lR.castShadow = true;
+  const aL = new THREE.Mesh(armGeo, matFlat), aR = new THREE.Mesh(armGeo, matFlat);
+  aL.position.set(-.29, 1.07, 0); aR.position.set(.29, 1.07, 0); aL.castShadow = aR.castShadow = true;
+  aL.rotation.z = -.12; aR.rotation.z = .12;
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(.36, 16), shadowMat); sh.rotation.x = -HP; sh.position.y = .02;
+  g.add(body, lL, lR, aL, aR, sh);
+  scene.add(g);
+  return { g, body, lL, lR, aL, aR, ph: Math.random() * 6, dispose() { scene.remove(g); [body.geometry, legGeo, armGeo].forEach(x => x.dispose()); } };
+}
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .18, depthWrite: false });
+function animChar(c, sp, dt, front) {
+  const k = clamp(sp / 4, 0, 1);
+  c.ph += dt * (4 + sp * 2.2);
+  const s = Math.sin(c.ph) * .75 * k;
+  c.lL.rotation.x = s; c.lR.rotation.x = -s;
+  if (front) { c.aL.rotation.x = c.aR.rotation.x = lerp(c.aL.rotation.x, -1.25, damp(12, dt)); }
+  else { c.aL.rotation.x = -s * .9; c.aR.rotation.x = s * .9; }
+  c.body.position.y = Math.abs(Math.cos(c.ph)) * .05 * k;
+}
+const SKINS = [0xf2c29b, 0xe0a97e, 0xc68863, 0x9b6748, 0xf7d6b8];
+const HAIRS = [0x3b2412, 0x6b3e1e, 0xd9a441, 0x1e1410, 0xb8552c, 0x8a8a8a];
+const SHIRTS = [0x3f8fd8, 0xe85d75, 0x9b59b6, 0x2fb6a0, 0xf39c12, 0x5dade2, 0xe74c3c, 0x7dcea0, 0xf4d03f];
+const PANTS = [0x34495e, 0x5d4037, 0x1f3a60, 0x6c3483, 0x2e4053];
+
+// ---------------------------------------------------------------- item entities & containers
+const items = new Set();
+function newItem(type, x, y, z, v = 0) {
+  const m = new THREE.Mesh(ITEM_GEO[type], matFlat); m.castShadow = true; m.position.set(x, y, z);
+  scene.add(m);
+  const it = { type, m, box: null, fly: 1, from: new V3(), v, snap: false, tgt: new V3(), ry: 0 };
+  items.add(it); return it;
+}
+function killItem(it) { if (it.box) { const a = it.box.items, i = a.indexOf(it); if (i >= 0) a.splice(i, 1); } scene.remove(it.m); items.delete(it); }
+function moveItem(it, box, dur = .3) {
+  if (it.box) { const a = it.box.items, i = a.indexOf(it); if (i >= 0) a.splice(i, 1); it.box.dirty = true; }
+  it.box = box; box.items.push(it); box.dirty = true;
+  it.from.copy(it.m.position); it.fly = 0; it.dur = dur;
+}
+const boxes = [];
+function makeBox(layout, opts = {}) { const b = Object.assign({ items: [], layout, dirty: true }, opts); boxes.push(b); return b; }
+// pile on a pad: grid cols x rows, layered
+function pileLayout(cx, cz, cols, rows, sx, sz, y0 = .08, rot = 0) {
+  return (b) => {
+    const per = cols * rows;
+    b.items.forEach((it, i) => {
+      const L = Math.floor(i / per), k = i % per, c = k % cols, r = Math.floor(k / cols);
+      it.tgt.set(cx + (c - (cols - 1) / 2) * sx, y0 + L * .27, cz + (r - (rows - 1) / 2) * sz); it.ry = rot;
+    });
+  };
+}
+// stack on a character's back
+function backLayout(ch, getHeading) {
+  return (b) => {
+    const h = getHeading(), fx = Math.sin(h), fz = Math.cos(h), px = ch.g.position.x, pz = ch.g.position.z;
+    let y = .92, col = 0, n = 0;
+    for (const it of b.items) {
+      if (n >= 16) { n = 0; col++; y = .92; }
+      const back = .42 + col * .5;
+      it.tgt.set(px - fx * back, y, pz - fz * back); it.ry = h + HP;
+      y += ITEM_H[it.type]; n++;
+    }
+  };
+}
+function frontLayout(ch) {
+  return (b) => {
+    const h = ch.g.rotation.y, fx = Math.sin(h), fz = Math.cos(h); let y = .85;
+    for (const it of b.items) { it.tgt.set(ch.g.position.x + fx * .42, y, ch.g.position.z + fz * .42); it.ry = h + HP; y += ITEM_H[it.type]; }
+  };
+}
+const _p = new V3();
+function updateItems(dt) {
+  for (const b of boxes) b.layout(b);
+  for (const it of [...items]) {
+    const b = it.box; if (!b) continue;
+    if (it.snap) { it.m.position.copy(it.tgt); it.snap = false; it.fly = 1; }
+    if (it.fly < 1) {
+      it.fly = Math.min(1, it.fly + dt / it.dur);
+      const t = it.fly, peak = Math.max(it.from.y, it.tgt.y) + 1.4;
+      const a = (1 - t) * (1 - t), bb = 2 * (1 - t) * t, c = t * t;
+      it.m.position.set(a * it.from.x + bb * ((it.from.x + it.tgt.x) / 2) + c * it.tgt.x, a * it.from.y + bb * peak + c * it.tgt.y, a * it.from.z + bb * ((it.from.z + it.tgt.z) / 2) + c * it.tgt.z);
+      it.m.rotation.y += dt * 8;
+      if (it.fly >= 1 && b.sink) { b.onArrive && b.onArrive(it); killItem(it); continue; }
+    } else {
+      const idx = b.items.indexOf(it), k = b.wobble ? 26 / (1 + idx * .09) : 18;
+      it.m.position.lerp(it.tgt, damp(k, dt));
+      it.m.rotation.y = lerp(it.m.rotation.y, it.ry, damp(14, dt));
+    }
+  }
+}
+function sinkAt(x, y, z, onArrive) { return makeBox((b) => b.items.forEach(it => it.tgt.set(x, y, z)), { sink: true, onArrive }); }
+
+// ---------------------------------------------------------------- particles
+const PN = 260;
+const pGeo = new THREE.BoxGeometry(.12, .12, .12);
+const pMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const parts = new THREE.InstancedMesh(pGeo, pMat, PN); parts.count = PN; parts.frustumCulled = false; scene.add(parts);
+const P = []; for (let i = 0; i < PN; i++) P.push({ life: 0, x: 0, y: -10, z: 0, vx: 0, vy: 0, vz: 0, s: 1, g: 9 });
+let pi = 0; const _d = new THREE.Object3D();
+function burst(x, y, z, color, n = 8, spd = 3, s = 1, g = 9, up = 3) {
+  for (let i = 0; i < n; i++) {
+    const p = P[pi = (pi + 1) % PN];
+    Object.assign(p, { life: rnd(.5, .9), max: 1, x, y, z, vx: rnd(-spd, spd), vy: rnd(up * .5, up * 1.4), vz: rnd(-spd, spd), s: s * rnd(.6, 1.3), g });
+    _c.set(Array.isArray(color) ? pick(color) : color); parts.setColorAt(pi, _c);
+  }
+  parts.instanceColor.needsUpdate = true;
+}
+function updateParticles(dt) {
+  for (let i = 0; i < PN; i++) {
+    const p = P[i];
+    if (p.life > 0) { p.life -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < .05) { p.y = .05; p.vy *= -.3; p.vx *= .6; p.vz *= .6; } }
+    const s = p.life > 0 ? p.s * Math.min(1, p.life * 3) : 0;
+    _d.position.set(p.x, p.y, p.z); _d.rotation.set(p.x * 3, p.z * 3, 0); _d.scale.setScalar(s); _d.updateMatrix(); parts.setMatrixAt(i, _d.matrix);
+  }
+  parts.instanceMatrix.needsUpdate = true;
+}
+burst(0, -20, 0, 0xffffff, 1); // init instanceColor
+
+// ---------------------------------------------------------------- audio
+let AC = null, muted = false;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === 'suspended') AC.resume().catch(() => { }); return AC; }
+const lastT = {};
+function tone(f, dur, type = 'sine', vol = .15, f2 = 0, delay = 0, key = '') {
+  if (muted || !AC) return;
+  const now = AC.currentTime + delay;
+  if (key) { if (lastT[key] && now - lastT[key] < .045) return; lastT[key] = now; }
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, now); if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + dur);
+  g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(vol, now + .01); g.gain.exponentialRampToValueAtTime(.001, now + dur);
+  o.connect(g).connect(AC.destination); o.start(now); o.stop(now + dur + .02);
+}
+let popN = 0;
+const SFX = {
+  pick: () => { popN = (popN + 1) % 8; tone(520 + popN * 40, .07, 'triangle', .12, 0, 0, 'p'); },
+  drop: () => tone(330, .08, 'triangle', .1, 220, 0, 'd'),
+  coin: () => { tone(1320, .08, 'square', .05, 0, 0, 'c'); tone(1760, .1, 'square', .04, 0, .05); },
+  pay: () => tone(880, .05, 'square', .04, 660, 0, 'y'),
+  unlock: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .25, 'triangle', .16, 0, i * .09)),
+  level: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .3, 'square', .07, 0, i * .1)),
+  buy: () => { tone(660, .1, 'triangle', .14); tone(990, .16, 'triangle', .14, 0, .08); },
+  sold: () => { tone(988, .09, 'sine', .14); tone(1318, .14, 'sine', .12, 0, .07); },
+  gold: () => [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, .18, 'sine', .12, 0, i * .06)),
+};
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } };
+
+// ---------------------------------------------------------------- save state
+const KEY = 'golden-farm-save-v1';
+const DEF = () => ({ v: 1, money: 0, xp: 0, lvl: 1, up: { cap: 0, speed: 0, reach: 0, grow: 0, price: 0, crew: 0 }, un: [], paid: {}, tut: 0, hints: [], hintDone: [], stats: { sold: 0, earned: 0, harvested: 0, stocked: 0, collected: 0, customers: 0 }, rate: 0, t: Date.now(), p: [0, 2], carry: [], counter: [], cash: 0, st: {}, mute: false, signs: 0 });
+let S = DEF();
+function loadSave() {
+  let d = window.claude?.hot?.data?.save;
+  if (!d) { try { const raw = localStorage.getItem(KEY); if (raw) d = JSON.parse(raw); } catch (e) { } }
+  if (d && d.v === 1) { const base = DEF(); S = Object.assign(base, d); S.up = Object.assign(DEF().up, d.up); S.stats = Object.assign(DEF().stats, d.stats); }
+}
+function serialize() {
+  S.t = Date.now(); S.p = [+player.g.position.x.toFixed(2), +player.g.position.z.toFixed(2)];
+  S.carry = playerBox.items.map(i => i.type);
+  S.counter = counterBox.items.map(i => i.type);
+  S.cash = cashBox.items.reduce((a, i) => a + i.v, 0) + pendingCash;
+  S.st = {}; for (const st of stations) if (st.on) { S.st[st.id] = { in: {}, out: st.out.box.items.length }; for (const [t, pd] of Object.entries(st.ins)) S.st[st.id].in[t] = pd.box.items.length; }
+  return S;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(serialize())); } catch (e) { } }
+window.claude?.hot?.snapshot?.(() => ({ save: serialize() }));
+
+// derived stats from upgrades
+const UP = {
+  cap: () => 10 + S.up.cap * 5,
+  speed: () => 5.2 + S.up.speed * .45,
+  reach: () => 1.15 + S.up.reach * .22,
+  grow: () => Math.pow(.86, S.up.grow),
+  price: () => (1 + S.up.price * .1 + S.signs * .15) * (1 + (S.lvl - 1) * .02),
+  wcap: () => 6 + S.up.crew * 2,
+  wspeed: () => 3.4 + S.up.crew * .35,
+};
+
+// ---------------------------------------------------------------- pads
+const pads = [];
+const padBase = (w, d, col) => mesh([part(G.box(w, .06, d), 0xffffff, [0, .03, 0]), part(G.box(w - .18, .08, d - .18), col, [0, .04, 0])], false, false);
+function makePad(o) {
+  const pd = Object.assign({ w: 1.7, d: 1.7, cap: 20, on: false, cnt: -1 }, o);
+  pd.g = new THREE.Group(); pd.g.position.set(pd.x, 0, pd.z);
+  pd.g.add(padBase(pd.w, pd.d, pd.col || 0x2f7a52));
+  const tc = texCanvas(128, 128); pd.tc = tc;
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(pd.w - .2, pd.d - .2), new THREE.MeshBasicMaterial({ map: tc.t, transparent: true, depthWrite: false }));
+  lab.rotation.x = -HP; lab.position.y = .09; pd.g.add(lab); pd.lab = lab;
+  pd.redraw = () => {
+    const c = tc.ctx; c.clearRect(0, 0, 128, 128);
+    const n = pd.box ? (pd.kind === 'cash' ? 0 : pd.box.items.length) : 0;
+    if (pd.kind === 'cash') { ic(c, 'cash', 64, 64, 70); }
+    else if (pd.kind === 'counter') { c.globalAlpha = .9; ic(c, 'register', 64, 52, 62); c.globalAlpha = 1; strokeText(c, 'מוכרים כאן', 64, 106, 20, '#fff', 6); }
+    else if (pd.kind === 'shed') { ic(c, 'sickle', 64, 54, 70); strokeText(c, 'שדרוגים', 64, 108, 22, '#fff', 6); }
+    else {
+      c.globalAlpha = n ? .45 : 1; ic(c, pd.type, 64, 50, 64); c.globalAlpha = 1;
+      // arrow: in = down into pad, out = up
+      c.fillStyle = '#fff'; c.strokeStyle = '#3b2412'; c.lineWidth = 5; c.beginPath();
+      if (pd.kind === 'in') { c.moveTo(100, 10); c.lineTo(122, 10); c.lineTo(111, 26); } else { c.moveTo(100, 26); c.lineTo(122, 26); c.lineTo(111, 10); }
+      c.closePath(); c.stroke(); c.fill();
+      strokeText(c, `${n}/${pd.cap}`, 64, 108, 26, n >= pd.cap ? '#ffd23f' : '#fff', 7);
+    }
+    tc.t.needsUpdate = true;
+  };
+  pads.push(pd); return pd;
+}
+function showPad(pd, anim) { pd.on = true; scene.add(pd.g); pd.redraw(); if (anim) pd.g.scale.setScalar(.01), pd.pop = 0; }
+const onPad = (pd, x, z) => pd.on && Math.abs(x - pd.x) < pd.w / 2 && Math.abs(z - pd.z) < pd.d / 2;
+function padAccepts(pd, type) {
+  if (pd.kind === 'in') return pd.type === type && pd.box.items.length < pd.cap;
+  if (pd.kind === 'counter') return pd.box.items.length < pd.cap;
+  return false;
+}
+
+// ---------------------------------------------------------------- buildings
+const colliders = []; // [x0,x1,z0,z1]
+function addCollider(x, z, w, d) { const c = [x - w / 2, x + w / 2, z - d / 2, z + d / 2]; colliders.push(c); return c; }
+const B = {}; // builders
+B.stall = () => {
+  const g = new THREE.Group();
+  // striped valance at the back: nothing above the counter, so the camera always sees the goods and the pad
+  const stripes = []; for (let i = 0; i < 8; i++) stripes.push(part(G.box(.6, .42, .06), i % 2 ? 0xffffff : 0xe8473b, [-2.1 + i * .6, 2.95, -1.3]), part(G.cone(.3, .22, 3), i % 2 ? 0xffffff : 0xe8473b, [-2.1 + i * .6, 2.65, -1.3], [Math.PI, 0, 0], [1, 1, .2]));
+  g.add(mesh([
+    part(G.box(4.8, 1, 1.3), 0xb5793f, [0, .5, 0]), part(G.box(5, .12, 1.45), 0xe0a866, [0, 1.06, 0]),
+    part(G.box(4.6, .7, .06), 0x9c6232, [0, .45, .68]),
+    ...[[-2.3, -1.3], [2.3, -1.3]].map(([x, z]) => part(G.cyl(.08, .08, 3.6, 6), 0x8a5a2b, [x, 1.8, z])),
+    ...stripes,
+    part(G.box(2.6, .7, .1), 0x7c4b2a, [0, 3.55, -1.3]),
+    part(G.box(.6, .5, .45), 0x3a6fb0, [1.9, 1.37, -.2]), part(G.box(.5, .2, .4), 0x5a8fd0, [1.9, 1.7, -.25], [-.4, 0, 0]),
+    part(G.box(.7, .35, .5), 0xa8743f, [-2.6, .18, -1]), part(G.box(.6, .3, .45), 0xc28a52, [-2.55, .5, -1])
+  ]));
+  const sign = texCanvas(256, 64); sign.ctx.fillStyle = '#7c4b2a'; sign.ctx.fillRect(0, 0, 256, 64); strokeText(sign.ctx, 'השוק של החווה', 128, 34, 34, '#ffd23f', 6);
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(2.5, .62), new THREE.MeshBasicMaterial({ map: sign.t })); sp.position.set(0, 3.55, -1.24); g.add(sp);
+  return g;
+};
+function house(o) {
+  const { w, d, h, wall, roofc, trim = 0xffffff } = o;
+  return [
+    part(G.box(w, h, d), wall, [0, h / 2, 0]), part(G.box(w + .1, .25, d + .1), trim, [0, .12, 0]),
+    roof(w + .5, d + .7, o.rh || 1.4, h, roofc),
+    part(G.box(1, 1.5, .08), 0x6b4022, [0, .75, d / 2 + .02]), part(G.box(1.15, .12, .1), trim, [0, 1.55, d / 2 + .03]),
+    ...[-1, 1].map(s => part(G.box(.12, h, .12), trim, [s * w / 2, h / 2, d / 2]))
+  ];
+}
+B.coop = () => {
+  const g = new THREE.Group();
+  g.add(mesh([...house({ w: 4, d: 3, h: 2, wall: 0xd9534f, roofc: 0x8b5a2b, rh: 1.3 }),
+    part(G.cyl(.3, .3, .06, 12), 0xffffff, [-1.2, 1.4, 1.53], [HP, 0, 0]), part(G.cyl(.22, .22, .07, 12), 0x3b2412, [-1.2, 1.4, 1.54], [HP, 0, 0]),
+    part(G.box(.6, .08, 1.1), 0xb98048, [1.3, .25, 1.9], [.35, 0, 0]),
+    part(G.box(.9, .9, .9), 0xe8c26a, [2.6, .45, -.6]), part(G.box(.92, .1, .92), 0xc9a24a, [2.6, .7, -.6])]));
+  return g;
+};
+B.bakery = () => {
+  const g = new THREE.Group();
+  const aw = []; for (let i = 0; i < 6; i++) aw.push(part(G.box(.55, .06, .9), i % 2 ? 0xffffff : 0x3a8fd8, [-1.4 + i * .56, 2.05, 2.1], [.45, 0, 0]));
+  g.add(mesh([...house({ w: 5, d: 3.5, h: 2.5, wall: 0xf3e3c3, roofc: 0xc0582f, rh: 1.5 }),
+    part(G.box(.7, 1.8, .7), 0x9a8a7a, [1.5, 3.6, -.6]), part(G.box(.8, .15, .8), 0x5e5248, [1.5, 4.5, -.6]),
+    part(G.box(1.1, .8, .1), 0xffa53a, [-1.6, 1.3, 1.77]), part(G.box(1.3, .12, .12), 0xffffff, [-1.6, .85, 1.8]),
+    part(G.box(1.1, .8, .1), 0xffa53a, [1.6, 1.3, 1.77]), part(G.box(1.3, .12, .12), 0xffffff, [1.6, .85, 1.8]),
+    ...aw]));
+  return g;
+};
+B.barn = () => {
+  const g = new THREE.Group();
+  g.add(mesh([...house({ w: 6, d: 4, h: 3, wall: 0xb83b32, roofc: 0x5b4a42, rh: 2 }),
+    part(G.box(2, 2.2, .1), 0x8f2a23, [0, 1.1, 2.03]), part(G.box(2.6, .14, .12), 0xffffff, [0, 1.1, 2.1], [0, 0, .83]), part(G.box(2.6, .14, .12), 0xffffff, [0, 1.1, 2.1], [0, 0, -.83]),
+    part(G.box(2.1, .14, .12), 0xffffff, [0, 2.2, 2.1]), part(G.box(.8, .8, .1), 0xffffff, [0, 3.6, 2.2]), part(G.box(.6, .6, .1), 0x3b2412, [0, 3.6, 2.25]),
+    part(G.cyl(.9, .9, 4.5, 12), 0xcfd8e0, [3.9, 2.25, -.6]), part(G.cone(1, .8, 12), 0x9aa6b2, [3.9, 4.9, -.6])]));
+  return g;
+};
+B.dairy = () => {
+  const g = new THREE.Group();
+  g.add(mesh([...house({ w: 5, d: 3.6, h: 2.6, wall: 0xeef4fb, roofc: 0x2f62a8, rh: 1.4, trim: 0x3f7fd0 }),
+    part(G.box(5.05, .5, 3.65), 0x3f7fd0, [0, .5, 0]),
+    part(G.cyl(.8, .8, 2.4, 12), 0xd9e2ea, [-3.2, 1.6, -.4], [0, 0, 0]), part(G.sph(.8, 12, 6), 0xd9e2ea, [-3.2, 2.8, -.4]),
+    part(G.box(.8, .8, .1), 0xffffff, [1.5, 1.6, 1.82]), part(G.cyl(.25, .25, .06, 8), 0xffd23f, [1.5, 1.6, 1.88], [HP, 0, 0])]));
+  return g;
+};
+B.press = () => {
+  const g = new THREE.Group();
+  g.add(mesh([...house({ w: 4.6, d: 3.4, h: 2.4, wall: 0xa8743f, roofc: 0x4f8a3a, rh: 1.4, trim: 0xf3d28a }),
+    part(G.cyl(.9, .8, 1.6, 12), 0x8a5a2b, [3.2, .8, 0]), part(G.cyl(.93, .93, .1, 12), 0x3b2412, [3.2, .4, 0]), part(G.cyl(.93, .93, .1, 12), 0x3b2412, [3.2, 1.2, 0]),
+    part(G.sph(.35, 8, 6), 0xff9a1f, [3.2, 1.7, 0]), part(G.box(1.2, .6, .1), 0xff9a1f, [-1.4, 1.7, 1.73])]));
+  return g;
+};
+B.shed = () => {
+  const g = new THREE.Group();
+  g.add(mesh([...house({ w: 3, d: 2.4, h: 2, wall: 0x8d6e4f, roofc: 0x2f8f83, rh: 1.1, trim: 0xe8d2a6 }),
+    part(G.box(.08, 1.4, .08), 0x9c6a3a, [-1.1, .9, 1.3], [0, 0, .2]), part(G.box(.4, .08, .08), 0xb0b8c0, [-1.25, 1.6, 1.3]),
+    part(G.box(.08, 1.4, .08), 0x9c6a3a, [1.15, .9, 1.3], [0, 0, -.2]), part(G.box(.25, .3, .06), 0xb0b8c0, [1.3, 1.6, 1.3])]));
+  return g;
+};
+B.register = () => { const g = new THREE.Group(); g.add(mesh([part(G.box(.6, .5, .45), 0x3a6fb0, [0, .25, 0]), part(G.box(.5, .2, .4), 0x5a8fd0, [0, .55, -.05], [-.4, 0, 0])])); return g; };
+B.sign = () => { const g = new THREE.Group(); g.add(mesh([part(G.cyl(.08, .08, 2.2, 6), 0x8a5a2b, [0, 1.1, 0]), part(G.box(1.6, 1, .12), 0xffc21a, [0, 2.1, 0]), part(G.box(1.4, .8, .13), 0xff6b5a, [0, 2.1, 0])])); return g; };
+
+// animals
+function chicken() { const m = mesh([part(G.sph(.2, 8, 6), 0xffffff, [0, .25, 0], 0, [1, .9, 1.2]), part(G.sph(.12, 7, 5), 0xffffff, [0, .45, .16]), part(G.box(.05, .08, .1), 0xe8473b, [0, .58, .16]), part(G.cone(.04, .1, 4), 0xffa53a, [0, .44, .3], [HP, 0, 0]), part(G.box(.03, .14, .03), 0xffa53a, [-.07, .07, 0]), part(G.box(.03, .14, .03), 0xffa53a, [.07, .07, 0])], true); scene.add(m); return m; }
+function cow() {
+  const m = mesh([part(G.box(.8, .7, 1.4), 0xffffff, [0, .9, 0]), part(G.box(.5, .35, .4), 0x2b2b2b, [.2, 1.1, .2]), part(G.box(.4, .3, .5), 0x2b2b2b, [-.25, .85, -.4]),
+  part(G.box(.5, .5, .55), 0xffffff, [0, 1.15, .9]), part(G.box(.52, .22, .2), 0xf2a6a6, [0, 1, 1.18]), part(G.box(.12, .1, .2), 0xe8d2a6, [-.2, 1.45, .85]), part(G.box(.12, .1, .2), 0xe8d2a6, [.2, 1.45, .85]),
+  ...[[-.28, -.5], [.28, -.5], [-.28, .5], [.28, .5]].map(([x, z]) => part(G.box(.16, .55, .16), 0xeeeeee, [x, .28, z]))]);
+  scene.add(m); return m;
+}
+
+// ---------------------------------------------------------------- fields
+const fields = [];
+function makeField(id, crop, x0, x1, z0, z1) {
+  const f = { id, crop, x0, x1, z0, z1, on: false, plants: [], sp: crop === 'apple' ? 4 : .72, golden: -1, dirty: true };
+  fields.push(f); return f;
+}
+const wheatPlant = merge([...[[0, 0], [.14, .08], [-.12, .1], [.07, -.13], [-.1, -.11], [.16, -.05], [-.04, .16]].flatMap(([x, z], i) => [
+  part(G.cyl(.03, .04, .85, 4), i % 2 ? 0xd9a82e : 0xc99a2a, [x, .42, z], [x * .9, 0, -z * .9]),
+  part(G.sph(.085, 6, 4), i % 3 ? 0xffcc33 : 0xf5b82a, [x * 1.6, .92, z * 1.6], [x, 0, -z], [1, 2.3, 1]),
+])]);
+const carrotPlant = merge([part(G.cone(.09, .2, 6), 0xf07a1f, [0, .05, 0], [Math.PI, 0, 0]), ...[0, 1, 2, 3].map(i => part(G.cone(.06, .45, 4), i % 2 ? 0x4caf50 : 0x5cc152, [Math.sin(i * 1.57) * .06, .35, Math.cos(i * 1.57) * .06], [Math.cos(i * 1.57) * .35, 0, -Math.sin(i * 1.57) * .35]))]);
+const orchardTree = merge([part(G.cyl(.2, .3, 1.6, 7), 0x7a4a26, [0, .8, 0]), part(G.sph(1.35, 8, 7), 0x4e9a3a, [0, 2.4, 0]), part(G.sph(.9, 7, 6), 0x5fb04a, [.6, 2.9, .3]), part(G.sph(.8, 7, 6), 0x58a744, [-.6, 2.7, -.3])]);
+const appleGeo = merge([part(G.sph(.16, 7, 6), 0xe0392d), part(G.cyl(.015, .015, .08, 3), 0x5a3a20, [0, .17, 0])]);
+const _o = new THREE.Object3D();
+function enableField(f, anim) {
+  f.on = true;
+  if (f.crop === 'apple') {
+    f.inst = new THREE.InstancedMesh(appleGeo, matFlat, 64); f.inst.castShadow = true; scene.add(f.inst);
+    const trees = new THREE.InstancedMesh(orchardTree, matFlat, 9); trees.castShadow = true; trees.receiveShadow = true; scene.add(trees);
+    let n = 0, ti = 0;
+    for (let x = f.x0 + 1.5; x <= f.x1 - 1; x += 4.2) for (let z = f.z0 + 1.5; z <= f.z1 - 1; z += 4.2) {
+      _o.position.set(x, 0, z); _o.rotation.y = ti; _o.scale.setScalar(1); _o.updateMatrix(); trees.setMatrixAt(ti++, _o.matrix);
+      addCollider(x, z, .7, .7);
+      for (let k = 0; k < 7; k++) { const a = k * .9 + ti, r = 1.25 + (k % 2) * .2, y = 1.9 + (k % 3) * .45; f.plants.push({ x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, y, tx: x, tz: z, g: anim ? 0 : 1, s: 1, ry: 0 }); n++; }
+    }
+    trees.count = ti; f.inst.count = n;
+  } else {
+    for (let z = f.z0; z <= f.z1 + .01; z += f.sp) for (let x = f.x0; x <= f.x1 + .01; x += f.sp)
+      f.plants.push({ x: x + rnd(-.12, .12), z: z + rnd(-.1, .1), g: anim ? 0 : 1, ry: rnd(0, 6), s: rnd(.85, 1.15) });
+    f.inst = new THREE.InstancedMesh(f.crop === 'wheat' ? wheatPlant : carrotPlant, matFlat, f.plants.length);
+    f.inst.castShadow = true; f.inst.receiveShadow = true; scene.add(f.inst);
+  }
+  f.plants.forEach(p => { if (anim) p.g = -rnd(0, .8); });
+  f.dirty = true;
+}
+function fieldMatrices(f) {
+  f.plants.forEach((p, i) => {
+    const g = clamp(p.g, 0, 1), e = g >= 1 ? 1 : 1 - (1 - g) ** 2;
+    if (f.crop === 'apple') { const s = g >= 1 ? 1 : e * .8; _o.position.set(p.x, p.y, p.z); _o.rotation.set(0, 0, 0); _o.scale.setScalar(Math.max(s, .001)); }
+    else { const s = (.14 + .86 * e) * p.s; _o.position.set(p.x, 0, p.z); _o.rotation.set(0, p.ry, 0); _o.scale.set(p.s, s, p.s); if (p.g <= 0 && p.cut === undefined) _o.scale.set(.01, .01, .01); }
+    _o.updateMatrix(); f.inst.setMatrixAt(i, _o.matrix);
+  });
+  f.inst.instanceMatrix.needsUpdate = true; f.dirty = false;
+}
+function growTime(f) { return (f.crop === 'apple' ? 9 : f.crop === 'carrot' ? 7 : 5.5) * UP.grow(); }
+function updateFields(dt) {
+  for (const f of fields) if (f.on) {
+    const gt = growTime(f);
+    for (const p of f.plants) if (p.g < 1) { p.g = Math.min(1, p.g + dt / gt); if (p.g > 0) p.cut = p.cut ?? 1; f.dirty = true; }
+    if (f.dirty) fieldMatrices(f);
+  }
+}
+// harvest grown plants near (x,z) into a box; returns count
+function harvest(f, x, z, r, box, cap, max) {
+  if (x < f.x0 - r - 2 || x > f.x1 + r + 2 || z < f.z0 - r - 2 || z > f.z1 + r + 2) return 0;
+  let n = 0;
+  const r2 = (f.crop === 'apple' ? r + 1.6 : r) ** 2;
+  for (let i = 0; i < f.plants.length && n < max && box.items.length < cap; i++) {
+    const p = f.plants[i]; if (p.g < 1) continue;
+    const dx = p.x - x, dz = p.z - z; if (dx * dx + dz * dz > r2) continue;
+    p.g = 0; p.cut = 1; f.dirty = true; n++;
+    const it = newItem(f.crop, p.x, f.crop === 'apple' ? p.y : .6, p.z);
+    moveItem(it, box, .32);
+    burst(p.x, .6, p.z, f.crop === 'wheat' ? [0xf5c542, 0xe0a82e] : f.crop === 'carrot' ? [0x5cc152, 0xf07a1f] : [0x5fb04a, 0xe0392d], 3, 1.6, .8, 9, 2);
+    if (i === f.golden) { f.golden = -1; goldBonus(p.x, p.z); }
+  }
+  return n;
+}
+function grownCount(f) { let n = 0; for (const p of f.plants) if (p.g >= 1) n++; return n; }
+
+// ---------------------------------------------------------------- stations
+const stations = [];
+function makeStation(o) {
+  const st = Object.assign({ on: false, timer: 0, recv: 0, squash: 0 }, o);
+  st.ins = {};
+  o.inPads.forEach(([type, x, z]) => { const pd = makePad({ kind: 'in', type, x, z, station: st, cap: 20 }); pd.box = makeBox(pileLayout(x, z, 3, 3, .5, .42)); st.ins[type] = pd; });
+  const [ot, ox, oz] = o.outPad; st.out = makePad({ kind: 'out', type: ot, x: ox, z: oz, station: st, cap: 20, col: 0x8a6a2a });
+  st.out.box = makeBox(pileLayout(ox, oz, 3, 3, .5, .42));
+  st.sink = sinkAt(o.x, 1, o.z + o.d / 2 - .2);
+  stations.push(st); return st;
+}
+function enableStation(st, anim) {
+  st.on = true; st.g = B[st.build](); st.g.position.set(st.x, 0, st.z); scene.add(st.g);
+  addCollider(st.x, st.z, st.w, st.d);
+  if (st.extraCol) addCollider(...st.extraCol);
+  Object.values(st.ins).forEach(pd => showPad(pd, anim)); showPad(st.out, anim);
+  if (anim) { st.g.scale.setScalar(.01); st.pop = 0; }
+  if (st.animals === 'chicken') { st.pets = [0, 1, 2, 3].map(() => ({ m: chicken(), x: st.x + 3.2 + rnd(-.6, .6), z: st.z + 1 + rnd(-.6, .6), tx: 0, tz: 0, t: 0 })); }
+  if (st.animals === 'cow') { st.pets = [0, 1].map(i => ({ m: cow(), x: st.x - 1.2 + i * 2.4, z: st.z - 3.3, tx: 0, tz: 0, t: 0, cow: true })); }
+}
+function updateStations(dt) {
+  for (const st of stations) if (st.on) {
+    const r = st.recipe; let ok = st.out.box.items.length < st.out.cap;
+    for (const [t, n] of Object.entries(r.in)) if (st.ins[t].box.items.length < n) ok = false;
+    st.working = ok;
+    if (ok) {
+      st.timer += dt / UP.grow();
+      if (st.timer >= r.t) {
+        st.timer = 0;
+        for (const [t, n] of Object.entries(r.in)) for (let k = 0; k < n; k++) { const b = st.ins[t].box, it = b.items[b.items.length - 1]; moveItem(it, st.sink, .35); }
+        const it = newItem(r.out, st.x, 1.2, st.z + st.d / 2 + .2); moveItem(it, st.out.box, .4);
+        st.squash = 1; burst(st.x, st.h || 3, st.z, 0xffffff, 4, .6, 1.6, -1.2, .6);
+        Object.values(st.ins).forEach(pd => pd.redraw()); st.out.redraw();
+      }
+    }
+    // squash/stretch
+    if (st.g && st.pop === undefined) { st.squash = Math.max(0, st.squash - dt * 3); const s = ok ? 1 + Math.sin(performance.now() / 140) * .015 : 1; st.g.scale.set(s + st.squash * .06, s - st.squash * .08, s + st.squash * .06); }
+    if (st.pets) for (const a of st.pets) {
+      a.t -= dt;
+      if (a.t <= 0) { a.t = rnd(1, 3.5); if (!a.cow) { a.tx = st.x + 3.2 + rnd(-.7, .7); a.tz = st.z + 1 + rnd(-.7, .7); } else { a.tx = a.x + rnd(-.3, .3); a.tz = a.z; } }
+      const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz);
+      if (d > .05 && !a.cow) { a.x += dx / d * dt * 1.2; a.z += dz / d * dt * 1.2; a.m.rotation.y = Math.atan2(dx, dz); }
+      a.m.position.set(a.x, (!a.cow && d > .05) ? Math.abs(Math.sin(performance.now() / 90)) * .06 : 0, a.z);
+      if (a.cow) { a.m.rotation.y = HP; a.m.position.y = Math.sin(performance.now() / 600 + a.z) * .02; }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- world layout
+const counterBox = makeBox(pileLayout(-.2, 9.1, 7, 2, .5, .5, 1.13, 0));
+const counterPad = makePad({ kind: 'counter', x: 0, z: 7.25, w: 3.2, d: 1.5, cap: 48, col: 0x2f6fb5 }); counterPad.box = counterBox;
+const cashBox = makeBox((b) => { b.items.forEach((it, i) => { const L = Math.floor(i / 6), k = i % 6; it.tgt.set(3.9 + (k % 2 - .5) * .48, .1 + L * .06, 7.4 + (Math.floor(k / 2) - 1) * .3); it.ry = 0; }); });
+const cashPad = makePad({ kind: 'cash', x: 3.9, z: 7.4, w: 1.6, d: 1.6, col: 0x2e7d32 }); cashPad.box = cashBox;
+const shedPad = makePad({ kind: 'shed', x: 13, z: 9.9, w: 2, d: 1.5, col: 0x8a5a2b });
+let pendingCash = 0; // money waiting in cash pile beyond the visible bills
+
+makeField('wheat1', 'wheat', -13, -5, -5, 3);
+makeField('carrot1', 'carrot', -13, -5, -16, -9.5);
+makeField('wheat2', 'wheat', -13, -5, -27.5, -20.5);
+makeField('orchard', 'apple', 3, 15, -28, -19);
+const EXTRA = [
+  ['xa', 'carrot', 17, 24, -6, -.5], ['xb', 'wheat', 26, 32.5, -6, -.5], ['xc', 'wheat', -34, -27, -5, 2.5],
+  ['xd', 'carrot', -34, -27, -17, -10], ['xe', 'wheat', 26, 32.5, -17, -10], ['xf', 'carrot', -34, -27, -30, -22]
+];
+EXTRA.forEach(a => makeField(...a));
+
+const coop = makeStation({ id: 'coop', build: 'coop', x: 8, z: -2.6, w: 4, d: 3, h: 3, recipe: { in: { wheat: 1 }, out: 'egg', t: 1.8 }, inPads: [['wheat', 6.6, .55]], outPad: ['egg', 9.4, .55], animals: 'chicken', extraCol: [10.6, -3.2, .9, .9] });
+const bakery = makeStation({ id: 'bakery', build: 'bakery', x: 8, z: -11.2, w: 5, d: 3.5, h: 4, recipe: { in: { wheat: 1, egg: 1 }, out: 'pie', t: 2.6 }, inPads: [['wheat', 5.4, -8.3], ['egg', 7.6, -8.3]], outPad: ['pie', 10.2, -8.3] });
+const barn = makeStation({ id: 'barn', build: 'barn', x: -21.5, z: -3.4, w: 6, d: 4, h: 4.5, recipe: { in: { carrot: 1 }, out: 'milk', t: 2.2 }, inPads: [['carrot', -23.2, .2]], outPad: ['milk', -19.8, .2], animals: 'cow', extraCol: [-17.6, -3.4, 1.8, 1.8] });
+const dairy = makeStation({ id: 'dairy', build: 'dairy', x: -21.5, z: -13.4, w: 5, d: 3.6, h: 3.8, recipe: { in: { milk: 2 }, out: 'cheese', t: 3 }, inPads: [['milk', -23.2, -10.1]], outPad: ['cheese', -19.8, -10.1], extraCol: [-24.7, -13.8, 1.6, 1.6] });
+const press = makeStation({ id: 'press', build: 'press', x: 20, z: -21, w: 4.6, d: 3.4, h: 3.6, recipe: { in: { apple: 2 }, out: 'juice', t: 2.8 }, inPads: [['apple', 18.4, -17.9]], outPad: ['juice', 21.6, -17.9], extraCol: [23.2, -21, 1.8, 1.8] });
+
+// ---------------------------------------------------------------- unlocks (one continuous progression)
+const F = id => fields.find(f => f.id === id);
+const UNL = [
+  { id: 'coop', n: 'לול תרנגולות', cost: 35, x: 8, z: .55, icon: 'house', col: '#d9534f', hint: { t: 'האכילו את התרנגולות בחיטה', pad: () => coop.ins.wheat, st: coop } },
+  { id: 'shed', n: 'מחסן שדרוגים', cost: 60, x: 13, z: 9.9, icon: 'sickle', hint: { t: 'היכנסו למחסן ושדרגו', pad: () => shedPad, up: true } },
+  { id: 'bakery', n: 'מאפייה', cost: 150, x: 8, z: -8.3, icon: 'house', col: '#c0582f', hint: { t: 'הביאו חיטה וביצים למאפייה', pad: () => bakery.ins.egg, st: bakery } },
+  { id: 'hand1', n: 'פועל לשדה החיטה', cost: 120, x: -2.6, z: -1, icon: 'crew', worker: ['harvest', 'wheat1'] },
+  { id: 'carrot1', n: 'שדה גזר', cost: 260, x: -9, z: -7.5, icon: 'carrot', field: 'carrot1' },
+  { id: 'cashier', n: 'קופאית', cost: 300, x: 6.1, z: 7.4, icon: 'register', cashier: true },
+  { id: 'barn', n: 'רפת', cost: 480, x: -21.5, z: .2, icon: 'house', col: '#b83b32', hint: { t: 'האכילו את הפרות בגזר', pad: () => barn.ins.carrot, st: barn } },
+  { id: 'hand2', n: 'פועל לשדה הגזר', cost: 520, x: -2.6, z: -12.6, icon: 'crew', worker: ['harvest', 'carrot1'] },
+  { id: 'courier1', n: 'שליח', cost: 650, x: 4.6, z: 3.2, icon: 'crew', worker: ['carry'] },
+  { id: 'dairy', n: 'מחלבה', cost: 900, x: -21.5, z: -10.1, icon: 'house', col: '#2f62a8', hint: { t: 'הביאו חלב למחלבה', pad: () => dairy.ins.milk, st: dairy } },
+  { id: 'register2', n: 'קופה שנייה', cost: 1100, x: -3.6, z: 7.4, icon: 'register', register: true },
+  { id: 'wheat2', n: 'שדה חיטה נוסף', cost: 1300, x: -9, z: -18.5, icon: 'wheat', field: 'wheat2' },
+  { id: 'orchard', n: 'מטע תפוחים', cost: 1700, x: 9, z: -16.8, icon: 'apple', field: 'orchard' },
+  { id: 'press', n: 'מסחטת מיץ', cost: 2300, x: 20, z: -17.9, icon: 'house', col: '#4f8a3a', hint: { t: 'הביאו תפוחים למסחטה', pad: () => press.ins.apple, st: press } },
+  { id: 'hand3', n: 'פועל למטע', cost: 2500, x: 9, z: -30.8, icon: 'crew', worker: ['harvest', 'orchard'] },
+  { id: 'courier2', n: 'שליח נוסף', cost: 3000, x: -2.2, z: 2.4, icon: 'crew', worker: ['carry'] },
+  { id: 'hand4', n: 'פועל לשדה החיטה השני', cost: 3400, x: -2.6, z: -24, icon: 'crew', worker: ['harvest', 'wheat2'] },
+];
+// endless continuation after the main story
+const ENDLESS_PAD = [17.5, 10.4];
+function endless(k) {
+  const cost = Math.round(4200 * Math.pow(1.38, k) / 10) * 10;
+  const id = 'e' + k;
+  const slot = Math.floor(k / 3);
+  if (slot < EXTRA.length) {
+    const f = F(EXTRA[slot][0]), cx = (f.x0 + f.x1) / 2, cz = (f.z0 + f.z1) / 2;
+    if (k % 3 === 0) return { id, n: f.crop === 'wheat' ? 'שדה חיטה חדש' : 'שדה גזר חדש', cost, x: cx, z: cz, icon: f.crop, field: f.id };
+    if (k % 3 === 1) return { id, n: 'פועל לשדה החדש', cost, x: cx, z: f.z0 - 1.8, icon: 'crew', worker: ['harvest', f.id] };
+  }
+  if (k % 2 === 0 && workers.filter(w => w.kind === 'carry').length < 6) return { id, n: 'שליח נוסף', cost, x: ENDLESS_PAD[0], z: ENDLESS_PAD[1], icon: 'crew', worker: ['carry'] };
+  return { id, n: 'שלט פרסום: מחירים +15%', cost, x: -7.6, z: 7.6, icon: 'tag', sign: true };
+}
+const unlockList = k => k < UNL.length ? UNL[k] : endless(k - UNL.length);
+const unlockPads = new Map(); // id -> pad
+function makeUnlockPad(u) {
+  const pd = makePad({ kind: 'unlock', x: u.x, z: u.z, w: 2.6, d: 2.6, u });
+  pd.g.clear();
+  const tc = texCanvas(256, 256); pd.tc = tc;
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), new THREE.MeshBasicMaterial({ map: tc.t, transparent: true, depthWrite: false }));
+  lab.rotation.x = -HP; lab.position.y = .06; pd.g.add(lab);
+  pd.redraw = () => {
+    const c = tc.ctx, paid = S.paid[u.id] || 0, f = clamp(paid / u.cost, 0, 1);
+    c.clearRect(0, 0, 256, 256);
+    c.fillStyle = 'rgba(30,60,20,.45)'; c.beginPath(); c.arc(128, 128, 116, 0, 7); c.fill();
+    c.lineWidth = 12; c.strokeStyle = 'rgba(255,255,255,.95)'; c.setLineDash([22, 12]); c.beginPath(); c.arc(128, 128, 112, 0, 7); c.stroke(); c.setLineDash([]);
+    if (f > 0) { c.strokeStyle = '#ffd23f'; c.lineWidth = 16; c.beginPath(); c.arc(128, 128, 112, -HP, -HP + f * Math.PI * 2); c.stroke(); }
+    ic(c, u.icon, 128, 84, 78, u.col);
+    const price = fmt(u.cost - paid), fs = price.length > 5 ? 40 : 48;
+    c.font = `900 ${fs}px Rubik,Arial`; const tw = c.measureText(price).width, x0 = 128 - (tw + 46) / 2;
+    ic(c, 'coin', x0 + 18, 158, 38);
+    strokeText(c, price, x0 + 46 + tw / 2, 160, fs, '#fff', 9);
+    strokeText(c, u.n, 128, 214, u.n.length > 14 ? 22 : 28, '#fff', 7);
+    tc.t.needsUpdate = true;
+  };
+  return pd;
+}
+function refreshUnlockPads() {
+  // show the next two locked entries in order
+  const want = [];
+  for (let k = 0; want.length < 2 && k < 400; k++) { const u = unlockList(k); if (!S.un.includes(u.id)) want.push(u); }
+  for (const [id, pd] of unlockPads) if (!want.find(u => u.id === id)) { scene.remove(pd.g); pd.on = false; pads.splice(pads.indexOf(pd), 1); unlockPads.delete(id); }
+  for (const u of want) if (!unlockPads.has(u.id)) { const pd = makeUnlockPad(u); unlockPads.set(u.id, pd); showPad(pd, true); }
+}
+function applyUnlock(u, anim) {
+  if (u.field) { enableField(F(u.field), anim); paintGround(); rebuildFences(); }
+  const st = stations.find(s => s.id === u.id); if (st) enableStation(st, anim);
+  if (u.id === 'shed') { const g = B.shed(); g.position.set(13, 0, 7.1); scene.add(g); addCollider(13, 7.1, 3, 2.4); showPad(shedPad, anim); if (anim) { g.scale.setScalar(.01); popList.push(g); } }
+  if (u.worker) addWorker(u.worker[0], u.worker[1], anim);
+  if (u.cashier) { cashier = makeChar({ shirt: 0xe85d75, pants: 0x34495e, skin: 0xe0a97e, hair: 0x3b2412, hat: 'bun' }); cashier.g.position.set(3.9, 0, 6.1); cashier.g.rotation.y = 0; }
+  if (u.register) { registers = 2; const g = B.register(); g.position.set(-2.05, 1.12, 8.9); scene.add(g); }
+  if (u.sign) { const k = signsPlaced++; const g = B.sign(); g.position.set(-7.6 - (k % 4) * 1.9, 0, 9.3 - Math.floor(k / 4) * 1.3); g.rotation.y = .2; scene.add(g); if (anim) { S.signs++; g.scale.setScalar(.01); popList.push(g); } }
+}
+const popList = [];
+let signsPlaced = 0;
+
+// ---------------------------------------------------------------- player
+const player = makeChar({ shirt: 0xe04b3a, pants: 0x2f5aa0, skin: 0xf2c29b, hair: 0x5a3a22, hat: 'straw' });
+let heading = Math.PI, vel = new V3();
+const playerBox = makeBox(backLayout(player, () => heading), { wobble: true });
+
+// ---------------------------------------------------------------- workers
+const workers = [];
+let cashier = null, registers = 1;
+function addWorker(kind, fieldId, anim) {
+  const c = makeChar(kind === 'harvest' ? { shirt: 0x4caf50, pants: 0x2f6fd0, skin: pick(SKINS), hair: pick(HAIRS), hat: 'cap', capc: 0xf39c12 } : { shirt: 0xf39c12, pants: 0x5d4037, skin: pick(SKINS), hair: pick(HAIRS), hat: 'cap', capc: 0x2f6fd0 });
+  const f = fieldId ? F(fieldId) : null;
+  const sx = f ? f.x1 + 1 : 2, sz = f ? (f.z0 + f.z1) / 2 : 4;
+  c.g.position.set(sx, 0, sz);
+  const w = { kind, f, c, h: 0, st: 'load', t: 0, tgt: null, cd: 0, retarget: 0 };
+  w.box = makeBox(kind === 'harvest' ? backLayout(c, () => w.h) : frontLayout(c));
+  workers.push(w);
+  if (anim) burst(sx, 1, sz, [0xffd23f, 0xffffff], 14, 3);
+}
+function destFor(type, exclude) {
+  let best = null, bs = 1e9;
+  for (const pd of pads) if (pd.on && pd !== exclude && (pd.kind === 'in' || pd.kind === 'counter') && padAccepts(pd, type)) {
+    let score = pd.box.items.length / pd.cap;
+    if (pd.kind === 'counter') score += .15; // stations first when equally empty, keeps chains flowing
+    if (score < bs) { bs = score; best = pd; }
+  }
+  return best;
+}
+function walkTo(w, x, z, dt) {
+  const p = w.c.g.position, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
+  const sp = UP.wspeed();
+  if (d > .12) { const m = Math.min(d, sp * dt); p.x += dx / d * m; p.z += dz / d * m; w.h = Math.atan2(dx, dz); }
+  w.c.g.rotation.y = lerpAngle(w.c.g.rotation.y, w.h, damp(12, dt));
+  animChar(w.c, d > .12 ? sp : 0, dt, w.kind === 'carry' && w.box.items.length > 0);
+  return d;
+}
+function updateWorkers(dt) {
+  for (const w of workers) {
+    w.cd -= dt; w.retarget -= dt;
+    const cap = UP.wcap(), b = w.box, p = w.c.g.position;
+    if (w.st === 'load') {
+      if (w.kind === 'harvest') {
+        const f = w.f;
+        if (b.items.length >= cap) { w.st = 'drop'; w.tgt = null; continue; }
+        if (!w.tgt || w.tgt.g < 1 || w.retarget <= 0) {
+          w.retarget = 1.2; let best = null, bd = 1e9;
+          for (const pl of f.plants) if (pl.g >= 1) { const d = (pl.x - p.x) ** 2 + (pl.z - p.z) ** 2; if (d < bd) { bd = d; best = pl; } }
+          w.tgt = best;
+          if (!best) { if (b.items.length) { w.st = 'drop'; continue; } }
+        }
+        if (w.tgt) { const tz = f.crop === 'apple' ? w.tgt.tz + 1.2 : w.tgt.z; walkTo(w, w.tgt.x, tz, dt); }
+        else animChar(w.c, 0, dt);
+        if (w.cd <= 0 && harvest(f, p.x, p.z, f.crop === 'apple' ? .9 : .8, b, cap, 1)) w.cd = .12;
+      } else { // courier: find an output pad with goods that someone needs
+        if (b.items.length >= cap || (b.items.length && !w.src?.box.items.length)) { w.st = 'drop'; w.src = null; continue; }
+        if (!w.src || w.retarget <= 0) {
+          w.retarget = 2; let best = null, bn = 0;
+          for (const st of stations) if (st.on) { const n = st.out.box.items.length; if (n > bn && destFor(st.out.type, null)) { bn = n; best = st.out; } }
+          if (best !== w.src && b.items.length) { w.st = 'drop'; continue; }
+          w.src = best;
+        }
+        if (w.src) {
+          const d = walkTo(w, w.src.x, w.src.z, dt);
+          if (d < .6 && w.cd <= 0 && w.src.box.items.length) { moveItem(w.src.box.items[w.src.box.items.length - 1], b, .25); w.src.redraw(); w.cd = .12; }
+        } else { walkTo(w, 3, 3.5, dt); }
+      }
+    } else { // drop
+      if (!b.items.length) { w.st = 'load'; w.dst = null; continue; }
+      const type = b.items[b.items.length - 1].type;
+      if (!w.dst || !padAccepts(w.dst, type) || w.retarget <= 0) { w.dst = destFor(type, w.src); w.retarget = 3; }
+      if (!w.dst) { animChar(w.c, 0, dt); continue; }
+      const d = walkTo(w, w.dst.x, w.dst.z, dt);
+      if (d < .55 && w.cd <= 0) {
+        const it = [...b.items].reverse().find(i => padAccepts(w.dst, i.type));
+        if (it) { moveItem(it, w.dst.box, .25); afterDrop(w.dst, false); w.cd = .1; } else w.dst = null;
+      }
+    }
+  }
+}
+function lerpAngle(a, b, t) { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; }
+function afterDrop(pd, byPlayer) {
+  pd.redraw();
+  if (pd.station) pd.station.recv++;
+  if (pd.kind === 'counter' && byPlayer) S.stats.stocked++;
+}
+
+// ---------------------------------------------------------------- customers
+const customers = []; let queue = [], spawnT = .5, firstCust = true;
+const ov = $('ov');
+const SERVE = [[-.9, 10.5], [1.6, 10.5]];
+const qSlot = i => i < registers ? SERVE[i] : [-2.6 - (i - registers) * 1.1, 11.4];
+function sellable() {
+  const s = ['wheat'];
+  if (S.un.includes('carrot1')) s.push('carrot');
+  if (S.un.includes('coop')) s.push('egg');
+  if (S.un.includes('bakery')) s.push('pie');
+  if (S.un.includes('barn')) s.push('milk');
+  if (S.un.includes('dairy')) s.push('cheese');
+  if (S.un.includes('orchard')) s.push('apple');
+  if (S.un.includes('press')) s.push('juice');
+  return s;
+}
+function chooseWant() {
+  const sel = sellable(), stock = [...new Set(counterBox.items.map(i => i.type))].filter(t => sel.includes(t));
+  if (stock.length && Math.random() < .7) return pick(stock);
+  // newer products a bit more likely
+  return Math.random() < .45 ? sel[sel.length - 1 - Math.floor(Math.random() * Math.min(2, sel.length))] : pick(sel);
+}
+function spawnCustomer() {
+  const vip = S.lvl >= 3 && S.stats.customers > 6 && Math.random() < .12;
+  const c = makeChar({ shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: vip ? 'crown' : Math.random() < .35 ? 'bun' : '' });
+  c.g.position.set(firstCust ? -12 : -30, 0, 15.3); firstCust = false;
+  const want = chooseWant(), maxN = Math.min(6, 2 + Math.floor(S.lvl / 2));
+  const cu = { c, vip, want, n: vip ? 6 + Math.floor(Math.random() * 7) : 1 + Math.floor(Math.random() * maxN), got: 0, st: 'come', h: HP, cd: 0, wait: 0 };
+  cu.box = makeBox(frontLayout(c));
+  cu.el = document.createElement('div'); cu.el.className = 'bub' + (vip ? ' vip' : ''); cu.el.style.display = 'none'; ov.appendChild(cu.el);
+  customers.push(cu); queue.push(cu); setBubble(cu);
+}
+function setBubble(cu) { cu.el.innerHTML = cu.st === 'leave' ? '<span style="padding:0 6px;color:#2b7a3a">✓</span>' : `<img src="${iconURL(cu.want)}" alt="">${cu.n - cu.got}`; cu.el.classList.toggle('ok', cu.st === 'leave'); }
+function updateCustomers(dt) {
+  const products = sellable().length;
+  spawnT -= dt;
+  const interval = clamp(5.6 - products * .45 - (registers - 1) * .9 - workers.length * .12, 1.3, 6);
+  if (spawnT <= 0) { spawnT = interval * rnd(.8, 1.2); if (queue.length < 9 && S.tut >= 1) spawnCustomer(); }
+  queue.forEach((cu, i) => { cu.slot = i; });
+  for (const cu of [...customers]) {
+    const p = cu.c.g.position; let tx, tz;
+    if (cu.st === 'leave') { if (p.z < 15) { tx = p.x + .6; tz = 15.3; } else { tx = 42; tz = 15.3; } }
+    else {
+      const [sx, sz] = qSlot(cu.slot);
+      if (cu.st === 'come' && Math.abs(p.x - sx) > 1.5 && p.z > 13) { tx = sx; tz = 15.3; } else { tx = sx; tz = sz; cu.st = cu.st === 'come' ? 'queue' : cu.st; }
+    }
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), sp = cu.st === 'leave' ? 3.4 : 3.8;
+    if (d > .08) { const m = Math.min(d, sp * dt); p.x += dx / d * m; p.z += dz / d * m; cu.h = Math.atan2(dx, dz); }
+    else if (cu.st !== 'leave') cu.h = Math.PI; // face the counter
+    cu.c.g.rotation.y = lerpAngle(cu.c.g.rotation.y, cu.h, damp(10, dt));
+    animChar(cu.c, d > .08 ? sp : 0, dt, cu.box.items.length > 0);
+    // serving
+    if (cu.st === 'queue' && cu.slot < registers && d < .15) {
+      cu.cd -= dt; cu.wait += dt;
+      if (cu.cd <= 0) {
+        const it = [...counterBox.items].reverse().find(i => i.type === cu.want);
+        if (it) { moveItem(it, cu.box, .3); cu.got++; cu.cd = .2; cu.wait = 0; counterPad.redraw(); SFX.drop(); setBubble(cu); }
+        else if (cu.wait > 14) { // changes mind instead of blocking the line
+          const stock = [...new Set(counterBox.items.map(i => i.type))];
+          if (stock.length) { cu.want = pick(stock); cu.n = cu.got + Math.min(cu.n - cu.got, 3); cu.wait = 0; setBubble(cu); }
+        }
+        if (cu.got >= cu.n) pay(cu);
+      }
+    }
+    if (cu.st === 'leave' && p.x > 41) { cu.c.dispose(); cu.box.items.slice().forEach(killItem); boxes.splice(boxes.indexOf(cu.box), 1); cu.el.remove(); customers.splice(customers.indexOf(cu), 1); }
+  }
+}
+function pay(cu) {
+  cu.st = 'leave'; cu.lt = 1; queue.splice(queue.indexOf(cu), 1); setBubble(cu);
+  const total = Math.max(1, Math.round(ITEMS[cu.want].price * cu.n * UP.price() * (cu.vip ? 2.5 : 1)));
+  S.stats.sold += cu.n; S.stats.customers++; addXP(cu.n * (cu.vip ? 3 : 1));
+  incomeWin += total; SFX.sold();
+  const p = cu.c.g.position;
+  floatText(`+${fmt(total)}`, new V3(p.x, 2.4, p.z), '#ffd23f');
+  const bills = Math.min(8, Math.max(1, cu.n));
+  for (let i = 0; i < bills; i++) {
+    const v = total / bills;
+    if (cashier) { const it = newItem('cash', p.x, 1.2, p.z, v); moveItem(it, cashierSink, .35 + i * .05); }
+    else if (cashBox.items.length < 72) { const it = newItem('cash', p.x, 1.2, p.z, v); moveItem(it, cashBox, .35 + i * .05); }
+    else pendingCash += v;
+  }
+}
+const cashierSink = sinkAt(3.9, 1.2, 6.1, it => { addMoney(it.v); });
+
+// ---------------------------------------------------------------- money / xp
+function addMoney(v, quiet) {
+  S.money += v; S.stats.earned += v; moneyDirty = true;
+  if (!quiet) { SFX.coin(); const el = $('money'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+}
+let moneyDirty = true, incomeWin = 0, rateT = 0;
+const xpNeed = l => Math.round(15 * Math.pow(1.32, l - 1));
+function addXP(n) {
+  S.xp += n;
+  while (S.xp >= xpNeed(S.lvl)) {
+    S.xp -= xpNeed(S.lvl); S.lvl++;
+    const bonus = Math.round(20 * Math.pow(1.3, S.lvl));
+    addMoney(bonus, true);
+    toast(`רמה ${S.lvl}!`, `בונוס ${fmt(bonus)} ומחירים גבוהים יותר`); SFX.level(); buzz(30);
+    const p = player.g.position; burst(p.x, 2, p.z, [0xffd23f, 0xff6b5a, 0x5cc152, 0x3a8fd8, 0xffffff], 40, 4, 1.2, 8, 6);
+  }
+  moneyDirty = true;
+}
+function goldBonus(x, z) {
+  const next = unlockList(S.un.length);
+  const v = Math.max(25, Math.round((next?.cost || 100) * .06));
+  addMoney(v, true); SFX.gold(); floatText(`בונוס זהב +${fmt(v)}`, new V3(x, 2, z), '#ffd23f');
+  burst(x, 1, z, [0xffd23f, 0xffffff, 0xffc21a], 26, 3, 1, 6, 5);
+}
+const star = mesh([part(G.cone(.25, .5, 5), 0xffd23f, [0, 0, 0], [Math.PI, 0, 0]), part(G.sph(.22, 8, 6), 0xfff3a0, [0, .35, 0])], false, false);
+star.visible = false; scene.add(star);
+let goldT = 25;
+function updateGold(dt) {
+  goldT -= dt;
+  const act = fields.filter(f => f.on && f.crop !== 'apple');
+  if (goldT <= 0) {
+    goldT = rnd(35, 55);
+    if (act.length) { const f = pick(act); const cand = f.plants.map((p, i) => p.g >= 1 ? i : -1).filter(i => i >= 0); if (cand.length) { fields.forEach(x => x.golden = -1); f.golden = pick(cand); } }
+  }
+  const f = fields.find(x => x.golden >= 0);
+  star.visible = !!f;
+  if (f) { const p = f.plants[f.golden]; if (p.g < 1) { f.golden = -1; return; } star.position.set(p.x, 1.6 + Math.sin(performance.now() / 250) * .15, p.z); star.rotation.y += dt * 3; if (Math.random() < .1) burst(p.x, 1.2, p.z, 0xffd23f, 1, .5, .5, -1, .5); }
+}
+
+// ---------------------------------------------------------------- UI helpers
+const floats = [];
+function floatText(t, pos, color = '#fff') {
+  const el = document.createElement('div'); el.className = 'fl out'; el.textContent = t; el.style.color = color; ov.appendChild(el);
+  floats.push({ el, pos: pos.clone(), t: 1.1 });
+}
+let toastT = 0;
+function toast(t, sub = '') { const el = $('toast'); el.innerHTML = ''; el.append(t); if (sub) { const s = document.createElement('small'); s.textContent = sub; el.appendChild(s); } el.classList.add('on'); toastT = 2.4; }
+const maxEl = document.createElement('div'); maxEl.className = 'max'; maxEl.textContent = 'MAX'; maxEl.style.display = 'none'; ov.appendChild(maxEl);
+$('coinimg').src = iconURL('coin');
+$('logo').src = iconURL('logo');
+let carryKey = '';
+function updateHUD() {
+  if (moneyDirty) {
+    $('mv').textContent = fmt(S.money); $('lv').textContent = S.lvl;
+    $('xpbar').firstElementChild.style.width = (100 * S.xp / xpNeed(S.lvl)) + '%';
+    moneyDirty = false; if (shopOpen) shopButtons();
+  }
+  const counts = {}; for (const it of playerBox.items) counts[it.type] = (counts[it.type] || 0) + 1;
+  const key = JSON.stringify(counts);
+  if (key !== carryKey) {
+    carryKey = key;
+    $('carry').innerHTML = ITEM_ORDER.filter(t => counts[t]).map(t => `<div class="pill"><img src="${iconURL(t)}" alt="${ITEMS[t].n}">${counts[t]}</div>`).join('');
+  }
+}
+const _pr = new V3();
+function toScreen(v) { _pr.copy(v).project(camera); return [(_pr.x + 1) / 2 * innerWidth, (1 - _pr.y) / 2 * innerHeight, _pr.z < 1]; }
+function updateOverlays(dt) {
+  for (const cu of customers) {
+    const show = (cu.st === 'queue' && cu.slot < registers + 2) || (cu.st === 'leave' && (cu.lt -= dt) > 0);
+    if (!show) { cu.el.style.display = 'none'; continue; }
+    const [x, y, vis] = toScreen(_v.set(cu.c.g.position.x, 2.05 + cu.box.items.length * .2, cu.c.g.position.z));
+    cu.el.style.display = vis ? '' : 'none'; cu.el.style.left = x + 'px'; cu.el.style.top = y + 'px';
+  }
+  for (const f of [...floats]) {
+    f.t -= dt; if (f.t <= 0) { f.el.remove(); floats.splice(floats.indexOf(f), 1); continue; }
+    const [x, y] = toScreen(f.pos); f.el.style.left = x + 'px'; f.el.style.top = y + 'px';
+  }
+  const full = playerBox.items.length >= UP.cap();
+  maxEl.style.display = full ? '' : 'none';
+  if (full) { let hgt = 2.2; for (const it of playerBox.items.slice(0, 16)) hgt += ITEM_H[it.type]; const [x, y] = toScreen(_v.set(player.g.position.x, Math.min(hgt, 6.5), player.g.position.z)); maxEl.style.left = x + 'px'; maxEl.style.top = y + 'px'; }
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
+}
+
+// ---------------------------------------------------------------- objectives & guide arrow
+const arrow = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[-.28, 0], [.28, 0], [.28, .7], [.6, .7], [0, 1.4], [-.6, .7], [-.28, .7]].map(([x, y]) => new THREE.Vector2(x, y)))), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .95, depthWrite: false }));
+arrow.rotation.order = 'YXZ'; scene.add(arrow);
+const marker = mesh([part(G.cone(.5, .75, 12), 0xffc21a, [0, 0, 0], [Math.PI, 0, 0]), part(G.cyl(.2, .2, .75, 10), 0xffc21a, [0, .7, 0])], true, false);
+scene.add(marker);
+let goalKey = '';
+function objective() {
+  const fc = (f) => new V3((f.x0 + f.x1) / 2, 0, (f.z0 + f.z1) / 2);
+  if (S.tut === 0) return { k: 't0', icon: 'wheat', t: 'היכנסו לשדה וקצרו חיטה', p: Math.min(1, S.stats.harvested / 6), at: fc(F('wheat1')), done: S.stats.harvested >= 6 };
+  if (S.tut === 1) return { k: 't1', icon: 'register', t: 'עמדו על משטח הדוכן כדי להניח את החיטה', p: Math.min(1, S.stats.stocked / 5), at: new V3(counterPad.x, 0, counterPad.z), done: S.stats.stocked >= 5 || (playerBox.items.length === 0 && S.stats.stocked > 0) };
+  if (S.tut === 2) return { k: 't2', icon: 'cash', t: cashBox.items.length ? 'אספו את הכסף מהקופה' : 'הלקוחות קונים… עוד רגע יש כסף', p: S.stats.collected > 0 ? 1 : 0, at: new V3(cashPad.x, 0, cashPad.z), done: S.stats.collected > 0 || !!cashier };
+  for (const h of S.hints) {
+    const u = UNL.find(x => x.id === h); if (!u || S.hintDone.includes(h)) continue;
+    const pd = u.hint.pad();
+    const done = u.hint.up ? Object.values(S.up).some(v => v > 0) : u.hint.st.recv >= 3;
+    if (done) { S.hintDone.push(h); continue; }
+    return { k: 'h' + h, icon: u.hint.up ? 'sickle' : pd.type, t: u.hint.t, p: u.hint.up ? 0 : u.hint.st.recv / 3, at: new V3(pd.x, 0, pd.z) };
+  }
+  // next unlock
+  let u = null; for (let k = 0; k < 400; k++) { const x = unlockList(k); if (!S.un.includes(x.id)) { u = x; break; } }
+  const paid = S.paid[u.id] || 0, have = S.money + paid;
+  return { k: 'u' + u.id, icon: u.icon, col: u.col, t: have >= u.cost ? `פתחו: ${u.n}` : `אספו ${fmt(u.cost - have)} כדי לפתוח: ${u.n}`, p: Math.min(1, have / u.cost), at: new V3(u.x, 0, u.z), soft: have < u.cost };
+}
+function updateGoal(dt) {
+  const o = objective();
+  if (o.done) { S.tut++; $('goal').classList.remove('done'); void $('goal').offsetWidth; $('goal').classList.add('done'); SFX.buy(); return; }
+  if (o.k + o.t !== goalKey) {
+    goalKey = o.k + o.t;
+    $('goal').querySelector('img').src = iconURL(o.icon, o.col);
+    $('goal').querySelector('.t').textContent = o.t;
+  }
+  $('goal').querySelector('.bar i').style.width = (o.p * 100) + '%';
+  // arrow + marker
+  const p = player.g.position;
+  let at = o.at;
+  if (o.soft && at) { // not enough money yet: point at whatever earns money
+    if (playerBox.items.length && counterBox.items.length < counterPad.cap) at = new V3(counterPad.x, 0, counterPad.z);
+    else if (cashBox.items.length) at = new V3(cashPad.x, 0, cashPad.z);
+    else if (!workers.length) at = new V3((F('wheat1').x0 + F('wheat1').x1) / 2, 0, (F('wheat1').z0 + F('wheat1').z1) / 2);
+    else at = null;
+  }
+  const show = !!at;
+  marker.visible = arrow.visible = show;
+  if (!show) return;
+  const dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz);
+  marker.position.set(at.x, 2.6 + Math.sin(performance.now() / 220) * .25, at.z); marker.rotation.y += dt * 2;
+  arrow.visible = d > 3.2;
+  const a = Math.atan2(dx, dz);
+  arrow.position.set(p.x + Math.sin(a) * 1.5, .08, p.z + Math.cos(a) * 1.5);
+  arrow.rotation.set(-HP, a + Math.PI, 0, 'YXZ');
+  arrow.material.opacity = .65 + Math.sin(performance.now() / 160) * .3;
+}
+
+// ---------------------------------------------------------------- shop (upgrades)
+const UPG = [
+  { id: 'cap', icon: 'bag', n: 'תיק גדול יותר', d: () => `נושאים ${UP.cap()} → ${UP.cap() + 5}`, base: 25, m: 1.62, max: 14 },
+  { id: 'speed', icon: 'boot', n: 'מגפי ריצה', d: () => `מהירות +9%`, base: 40, m: 1.7, max: 10 },
+  { id: 'reach', icon: 'sickle', n: 'מגל רחב', d: () => `קוצרים בטווח רחב יותר`, base: 55, m: 1.75, max: 8 },
+  { id: 'grow', icon: 'sprout', n: 'דשן ותנורים', d: () => `צמיחה וייצור מהירים ב־14%`, base: 90, m: 1.8, max: 12 },
+  { id: 'price', icon: 'tag', n: 'דוכן מעוצב', d: () => `מחירי מכירה +10%`, base: 140, m: 1.85, max: 99 },
+  { id: 'crew', icon: 'crew', n: 'אימון פועלים', d: () => `פועלים: נשיאה ${UP.wcap()} → ${UP.wcap() + 2}, מהירים יותר`, base: 220, m: 1.8, max: 12, need: () => workers.length > 0 },
+];
+const upCost = u => Math.round(u.base * Math.pow(u.m, S.up[u.id]));
+function shopButtons() { document.querySelectorAll('#cards .buy').forEach(b => { const u = UPG.find(x => x.id === b.dataset.u); if (S.up[u.id] < u.max && !(u.need && !u.need())) b.disabled = S.money < upCost(u); }); }
+let shopOpen = false;
+function renderShop() {
+  $('cards').innerHTML = UPG.map(u => {
+    const lvl = S.up[u.id], maxed = lvl >= u.max, locked = u.need && !u.need(), c = upCost(u);
+    return `<div class="card"><img src="${iconURL(u.icon)}" alt=""><div class="tx"><b>${u.n} · ${lvl}</b><span>${locked ? 'נפתח אחרי שמגייסים פועל' : maxed ? 'ברמה המקסימלית' : u.d()}</span></div>
+    <button class="buy" data-u="${u.id}" ${maxed || locked || S.money < c ? 'disabled' : ''}>${maxed ? 'MAX' : `<img src="${iconURL('coin')}" alt="">${fmt(c)}`}</button></div>`;
+  }).join('');
+}
+$('cards').addEventListener('click', e => {
+  const b = e.target.closest('.buy'); if (!b || b.disabled) return;
+  const u = UPG.find(x => x.id === b.dataset.u), c = upCost(u);
+  if (S.money < c) return;
+  S.money -= c; S.up[u.id]++; moneyDirty = true; SFX.buy(); buzz(15);
+  const p = player.g.position; burst(p.x, 1.5, p.z, [0xffd23f, 0x5cc152, 0xffffff], 18, 3);
+  renderShop(); save();
+});
+function setShop(on) { if (on === shopOpen) return; shopOpen = on; $('shop').classList.toggle('on', on); if (on) renderShop(); }
+$('shopx').onclick = () => { setShop(false); shopDismissed = true; };
+let shopDismissed = false;
+
+// ---------------------------------------------------------------- input
+const keys = {};
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code.startsWith('Arrow')) e.preventDefault(); hideHint(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy.active = false; $('joy').style.display = 'none'; });
+const joy = { active: false, id: -1, ox: 0, oy: 0, x: 0, y: 0 };
+const R = 55;
+canvas.addEventListener('pointerdown', e => {
+  ac(); if (joy.active) return;
+  Object.assign(joy, { active: true, id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
+  const j = $('joy'); j.style.display = 'block'; j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.firstElementChild.style.transform = '';
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) { }
+  hideHint();
+});
+canvas.addEventListener('pointermove', e => {
+  if (!joy.active || e.pointerId !== joy.id) return;
+  let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const d = Math.hypot(dx, dy);
+  if (d > R) { // drag the base along so the stick never "sticks"
+    joy.ox += dx / d * (d - R); joy.oy += dy / d * (d - R); dx = dx / d * R; dy = dy / d * R;
+    $('joy').style.left = joy.ox + 'px'; $('joy').style.top = joy.oy + 'px';
+  }
+  joy.x = dx / R; joy.y = dy / R; $('joy').firstElementChild.style.transform = `translate(${dx}px,${dy}px)`;
+});
+const endJoy = e => { if (e.pointerId !== joy.id) return; joy.active = false; joy.x = joy.y = 0; $('joy').style.display = 'none'; };
+canvas.addEventListener('pointerup', endJoy); canvas.addEventListener('pointercancel', endJoy);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+let hinted = false;
+function hideHint() { if (!hinted) { hinted = true; $('hint').style.opacity = 0; } }
+
+// ---------------------------------------------------------------- player update
+let padT = 0, harvestT = 0, lastPad = null;
+function collide(p, r = .38) {
+  for (const [x0, x1, z0, z1] of colliders) {
+    const cx = clamp(p.x, x0, x1), cz = clamp(p.z, z0, z1), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
+    if (d2 < r * r) {
+      if (d2 > 1e-6) { const d = Math.sqrt(d2); p.x = cx + dx / d * r; p.z = cz + dz / d * r; }
+      else { // inside: push out the nearest side
+        const o = [p.x - x0, x1 - p.x, p.z - z0, z1 - p.z], m = Math.min(...o), i = o.indexOf(m);
+        if (i === 0) p.x = x0 - r; else if (i === 1) p.x = x1 + r; else if (i === 2) p.z = z0 - r; else p.z = z1 + r;
+      }
+    }
+  }
+  p.x = clamp(p.x, BOUNDS.x0, BOUNDS.x1); p.z = clamp(p.z, BOUNDS.z0, BOUNDS.z1);
+}
+function updatePlayer(dt) {
+  let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  if (joy.active) { ix = joy.x; iz = joy.y; }
+  let m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; m = 1; }
+  const sp = UP.speed(), p = player.g.position;
+  const tv = _v.set(ix * sp, 0, iz * sp);
+  vel.lerp(tv, damp(m > .05 ? 14 : 18, dt));
+  p.x += vel.x * dt; p.z += vel.z * dt;
+  collide(p);
+  const spd = Math.hypot(vel.x, vel.z);
+  if (m > .1) heading = lerpAngle(heading, Math.atan2(ix, iz), damp(14, dt));
+  player.g.rotation.y = heading;
+  animChar(player, spd, dt, false);
+  // harvest
+  harvestT -= dt;
+  if (harvestT <= 0) {
+    const cap = UP.cap(); let n = 0;
+    for (const f of fields) if (f.on && playerBox.items.length < cap) n += harvest(f, p.x, p.z, UP.reach(), playerBox, cap, 2);
+    if (n) { harvestT = .045; S.stats.harvested += n; SFX.pick(); }
+  }
+  // pads
+  padT -= dt;
+  let cur = null; for (const pd of pads) if (onPad(pd, p.x, p.z)) { cur = pd; break; }
+  if (cur !== lastPad) { padT = .12; lastPad = cur; if (cur !== shedPad) shopDismissed = false; }
+  setShop(cur === shedPad && cur.on && !shopDismissed);
+  if (cur && padT <= 0) usePad(cur);
+}
+function usePad(pd) {
+  const b = playerBox;
+  if (pd.kind === 'in' || pd.kind === 'counter') {
+    const it = [...b.items].reverse().find(i => padAccepts(pd, i.type));
+    if (it) { moveItem(it, pd.box, .28); afterDrop(pd, true); SFX.drop(); padT = .06; }
+  } else if (pd.kind === 'out') {
+    if (b.items.length < UP.cap() && pd.box.items.length) { moveItem(pd.box.items[pd.box.items.length - 1], b, .28); pd.redraw(); SFX.pick(); padT = .06; }
+  } else if (pd.kind === 'cash') {
+    let k = 0;
+    while (cashBox.items.length && k < 3) { const it = cashBox.items[cashBox.items.length - 1]; moveItem(it, walletSink, .25); k++; }
+    if (!cashBox.items.length && pendingCash > 0) { addMoney(pendingCash); pendingCash = 0; }
+    if (k) { S.stats.collected++; padT = .03; }
+  } else if (pd.kind === 'unlock') {
+    const u = pd.u, paid = S.paid[u.id] || 0, rem = u.cost - paid;
+    if (S.money >= 1 && rem > 0) {
+      const step = Math.min(S.money, rem, Math.max(1, Math.ceil(u.cost / 36)));
+      S.money -= step; S.paid[u.id] = paid + step; moneyDirty = true; pd.redraw(); SFX.pay(); padT = .04;
+      const p = player.g.position, it = newItem('cash', p.x, 1.4, p.z); moveItem(it, payInSink(pd), .3);
+      if (S.paid[u.id] >= u.cost) completeUnlock(u);
+    }
+  }
+}
+const walletSink = makeBox((b) => b.items.forEach(it => it.tgt.set(player.g.position.x, 1.6, player.g.position.z)), { sink: true, onArrive: it => addMoney(it.v) });
+const sinkCache = new Map();
+function payInSink(pd) { if (!sinkCache.has(pd)) sinkCache.set(pd, sinkAt(pd.x, .1, pd.z)); return sinkCache.get(pd); }
+function completeUnlock(u) {
+  S.un.push(u.id); delete S.paid[u.id];
+  if (u.hint) S.hints.push(u.id);
+  applyUnlock(u, true);
+  refreshUnlockPads();
+  toast('נפתח!', u.n); SFX.unlock(); buzz([20, 40, 20]);
+  burst(u.x, 1, u.z, [0xffd23f, 0xff6b5a, 0x5cc152, 0x3a8fd8, 0xffffff, 0xe85d75], 60, 5, 1.3, 8, 7);
+  shake = .35; save();
+}
+let shake = 0;
+
+// ---------------------------------------------------------------- camera, light, day cycle
+let camK = 1;
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.fov = w < h ? 54 : 40; camera.updateProjectionMatrix();
+  camK = w < h ? 1.12 : 1;
+}
+addEventListener('resize', resize);
+const camPos = new V3(), look = new V3();
+let dayT = 0;
+function updateCamera(dt, snap) {
+  const p = player.g.position;
+  const tl = _v.set(p.x + vel.x * .18, 0, p.z - 1 + vel.z * .18);
+  if (snap) look.copy(tl); else look.lerp(tl, damp(6, dt));
+  camPos.set(look.x, 17 * camK, look.z + 12.5 * camK);
+  camera.position.copy(camPos);
+  if (shake > 0) { shake -= dt; camera.position.x += rnd(-1, 1) * shake * .3; camera.position.y += rnd(-1, 1) * shake * .3; }
+  camera.lookAt(look);
+  sun.position.set(look.x - 10, 22, look.z + 8); sun.target.position.copy(look);
+  // gentle golden-hour cycle: never too dark to play
+  dayT += dt;
+  const k = (Math.sin(dayT / 70) + 1) / 2, e = Math.pow(k, 3);
+  scene.background.copy(SKY).lerp(DUSK, e * .7); scene.fog.color.copy(scene.background);
+  sun.color.setHex(0xfff1d0).lerp(_c.setHex(0xffb070), e * .8); sun.intensity = 2.2 - e * .5;
+}
+
+// ---------------------------------------------------------------- pop-in animation for new things
+function updatePops(dt) {
+  const ease = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+  for (const pd of pads) if (pd.pop !== undefined) { pd.pop = Math.min(1, pd.pop + dt * 2.5); pd.g.scale.setScalar(Math.max(.01, ease(pd.pop))); if (pd.pop >= 1) { pd.g.scale.setScalar(1); delete pd.pop; } }
+  for (const st of stations) if (st.pop !== undefined) { st.pop = Math.min(1, st.pop + dt * 1.6); st.g.scale.setScalar(Math.max(.01, ease(st.pop))); if (st.pop >= 1) { st.g.scale.setScalar(1); delete st.pop; } }
+  for (const g of [...popList]) { g.userData.p = Math.min(1, (g.userData.p || 0) + dt * 1.6); g.scale.setScalar(Math.max(.01, ease(g.userData.p))); if (g.userData.p >= 1) { g.scale.setScalar(1); popList.splice(popList.indexOf(g), 1); } }
+  // unlock pads breathe
+  const s = 1 + Math.sin(performance.now() / 300) * .03;
+  for (const pd of unlockPads.values()) if (pd.pop === undefined) pd.g.scale.setScalar(s);
+}
+
+// ---------------------------------------------------------------- boot
+function restore() {
+  loadSave();
+  muted = !!S.mute; setMuteIcon();
+  // world state
+  for (let k = 0; k < S.un.length + 3 && k < 500; k++) { const u = unlockList(k); if (S.un.includes(u.id)) applyUnlock(u, false); }
+  paintGround(); rebuildFences(); refreshUnlockPads();
+  enableField(F('wheat1'), false); // starting field is always there
+  paintGround(); rebuildFences();
+  player.g.position.set(S.p[0], 0, S.p[1]); collide(player.g.position);
+  const spawnIn = (type, box) => { const it = newItem(type, 0, 0, 0); it.box = box; box.items.push(it); it.snap = true; };
+  S.carry.forEach(t => ITEMS[t] && spawnIn(t, playerBox));
+  S.counter.forEach(t => ITEMS[t] && spawnIn(t, counterBox));
+  for (const st of stations) if (st.on && S.st[st.id]) {
+    for (const [t, n] of Object.entries(S.st[st.id].in || {})) if (st.ins[t]) for (let i = 0; i < Math.min(n, 20); i++) spawnIn(t, st.ins[t].box);
+    for (let i = 0; i < Math.min(S.st[st.id].out || 0, 20); i++) spawnIn(st.recipe.out, st.out.box);
+  }
+  if (S.cash > 0) { const n = Math.min(24, Math.ceil(S.cash / 5)); for (let i = 0; i < n; i++) { const it = newItem('cash', 0, 0, 0, S.cash / n); it.box = cashBox; cashBox.items.push(it); it.snap = true; } }
+  for (const st of stations) if (st.on) st.recv = 3; // hints for loaded stations are done
+  showPad(counterPad, false); showPad(cashPad, false);
+  pads.forEach(pd => pd.on && pd.redraw());
+  // offline earnings
+  const away = (Date.now() - (S.t || Date.now())) / 1000;
+  const earn = workers.length && away > 60 ? Math.round(Math.min(away, 3 * 3600) * Math.max(S.rate, .2 * workers.length) * .5) : 0;
+  if (earn > 0) {
+    const mins = Math.round(away / 60);
+    $('welcome').textContent = 'ברוכים השבים!';
+    const a = $('away'); a.style.display = ''; a.innerHTML = `<p>בזמן שלא הייתם (${mins >= 120 ? Math.round(mins / 60) + ' שעות' : mins + ' דקות'}) הפועלים המשיכו לעבוד והרוויחו:</p><div class="pill" style="display:inline-flex;font-size:30px;min-height:54px"><img src="${iconURL('coin')}" alt="">${fmt(earn)}</div>`;
+    $('play').textContent = 'אספו והמשיכו';
+    offline = earn;
+  } else if (S.stats.harvested > 0) { $('welcome').textContent = 'החווה מחכה לכם.'; $('play').textContent = 'המשיכו לשחק'; }
+}
+let offline = 0;
+function setMuteIcon() { $('sndw').style.display = muted ? 'none' : ''; $('bsnd').setAttribute('aria-pressed', String(!muted)); }
+$('bsnd').onclick = () => { muted = !muted; S.mute = muted; setMuteIcon(); ac(); save(); };
+$('bmenu').onclick = () => {
+  $('stats').innerHTML = [['רמה', S.lvl], ['לקוחות', fmt(S.stats.customers)], ['מוצרים שנמכרו', fmt(S.stats.sold)], ['הרווחתם', fmt(S.stats.earned)], ['פועלים', workers.length], ['מבנים ושטחים', S.un.length]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+  $('menu').classList.add('on');
+};
+$('menux').onclick = () => $('menu').classList.remove('on');
+$('reset').onclick = () => { $('menu').classList.remove('on'); $('confirm').classList.add('on'); };
+$('no').onclick = () => $('confirm').classList.remove('on');
+$('yes').onclick = () => { resetting = true; try { localStorage.removeItem(KEY); } catch (e) { } window.claude?.hot?.snapshot?.(() => ({})); location.reload(); };
+let resetting = false;
+$('play').onclick = () => {
+  ac(); $('splash').classList.remove('on');
+  if (offline) { addMoney(offline); floatText(`+${fmt(offline)}`, new V3(player.g.position.x, 2.5, player.g.position.z), '#ffd23f'); offline = 0; }
+  if (S.stats.harvested > 0) hideHint();
+  started = true;
+};
+let started = false;
+
+const stall = B.stall(); stall.position.set(0, 0, 9.1); scene.add(stall); addCollider(0, 9.1, 5, 1.4);
+for (const f of fields) occupied.push([f.x0 - 1, f.x1 + 1, f.z0 - 1, f.z1 + 1]);
+for (const st of stations) occupied.push([st.x - st.w / 2 - 2.5, st.x + st.w / 2 + 2.5, st.z - st.d / 2 - 4, st.z + st.d / 2 + 3]);
+resize();
+decor();
+const boot = () => { restore(); updateCamera(0, true); requestAnimationFrame(t => { last = t; $('fade').style.opacity = 0; setTimeout(() => $('fade').remove(), 600); frame(t); }); };
+addEventListener('visibilitychange', () => { if (document.hidden && !resetting) save(); });
+addEventListener('pagehide', () => { if (!resetting) save(); });
+document.fonts?.ready?.then(() => { pads.forEach(pd => pd.on && pd.redraw()); });
+
+let last = performance.now(), saveT = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (started) updatePlayer(dt); else animChar(player, 0, dt);
+  updateFields(dt); updateStations(dt); updateWorkers(dt); updateCustomers(dt); updateGold(dt);
+  updateItems(dt); updateParticles(dt); updatePops(dt); updateCamera(dt);
+  updateGoal(dt); updateHUD(); updateOverlays(dt);
+  rateT += dt; if (rateT > 10) { S.rate = lerp(S.rate, incomeWin / rateT, .3); incomeWin = 0; rateT = 0; }
+  saveT += dt; if (saveT > 4 && !resetting) { saveT = 0; save(); }
+  // keep counter / cash labels fresh
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
+
+// test/debug hooks
+window.__farm = { pads, unlockPads, counterBox, fields, S, give: v => addMoney(v, true), tp: (x, z) => player.g.position.set(x, 0, z), get state() { return S; }, unl: () => S.un.slice(), workers, customers, stations };
+</script>
+</body>
+</html>
