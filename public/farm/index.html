@@ -469,6 +469,12 @@ function ic(c, type, x, y, s, col) {
       el(0, 0, 44, 44); F('#5cc152');
       poly([[0, -32], [28, 2], [12, 2], [12, 30], [-12, 30], [-12, 2], [-28, 2]]); F('#fff');
       break;
+    case 'pet_travis':
+      el(-32, -4, 13, 24, .3); F('#d9b07a'); el(32, -4, 13, 24, -.3); F('#d9b07a');
+      el(0, 4, 34, 32); F('#f6e7c6'); el(0, 22, 18, 13); F('#fff4dc'); el(0, 14, 7, 5); F('#2b1a10');
+      eye(-13, -4, 5); eye(13, -4, 5); rr(-22, 32, 44, 9, 4); F('#ffc21a');
+      c.beginPath(); c.moveTo(30, 6); c.lineTo(48, 6); c.lineTo(39, 20); c.closePath(); F('#7a0f2a'); c.beginPath(); c.moveTo(39, 20); c.lineTo(39, 34); c.stroke();
+      break;
     case 'pet_dog':
       el(-32, -6, 13, 24, .3); F('#7a4a26'); el(32, -6, 13, 24, -.3); F('#7a4a26');
       el(0, 4, 34, 32); F('#c98a4a'); el(0, 22, 18, 13); F('#e8c39a'); el(0, 14, 7, 5); F('#2b1a10');
@@ -770,7 +776,8 @@ function rebuildFences() {
 // ---------------------------------------------------------------- characters
 function makeChar(o) {
   const g = new THREE.Group();
-  const legGeo = merge([part(G.box(.17, .5, .19), o.pants, [0, -.25, 0]), part(G.box(.19, .1, .27), 0x3b2a20, [0, -.52, .04])]);
+  const k = o.fat ? 1.4 : 1; // a round body for Avi
+  const legGeo = merge([part(G.box(.17 * (o.fat ? 1.3 : 1), .5, .19 * (o.fat ? 1.3 : 1)), o.pants, [0, -.25, 0]), part(G.box(.19 * (o.fat ? 1.3 : 1), .1, .27), 0x3b2a20, [0, -.52, .04])]);
   const armGeo = merge([part(G.box(.12, .42, .13), o.shirt, [0, -.2, 0]), part(G.sph(.07, 6, 5), o.skin, [0, -.43, 0])]);
   const hat = [];
   if (o.hat === 'straw') hat.push(part(G.cyl(.36, .36, .04, 14), 0xf0d27a, [0, 1.53, 0]), part(G.cyl(.18, .21, .18, 12), 0xf3da86, [0, 1.63, 0]), part(G.cyl(.215, .215, .05, 12), 0xd9473b, [0, 1.57, 0]));
@@ -787,12 +794,18 @@ function makeChar(o) {
   if (o.cape) hat.push(part(G.box(.42, .6, .04), o.cape, [0, .86, -.23], [.12, 0, 0]));
   if (o.tail === 'pony') hat.push(part(G.sph(.1, 7, 5), o.hair, [0, 1.44, -.2]), part(G.cyl(.075, .03, .45, 7), o.hair, [0, 1.2, -.27], [.3, 0, 0]));
   if (o.tail === 'braids') for (const x of [-.17, .17]) hat.push(part(G.cyl(.055, .035, .42, 6), o.hair, [x, 1.13, -.06]), part(G.sph(.045, 5, 4), 0xf4d03f, [x, .91, -.06]));
-  if (o.tie) hat.push(part(G.box(.08, .34, .03), o.tie, [0, .92, .21]), part(G.box(.11, .07, .04), o.tie, [0, 1.09, .2]));
-  if (o.shades) hat.push(part(G.box(.32, .07, .03), 0x111111, [0, 1.36, .17]));
+  if (o.tie) hat.push(part(G.box(.08, .34, .03), o.tie, [0, .92, o.fat ? .42 : .21], [o.fat ? -.35 : 0, 0, 0]), part(G.box(.11, .07, .04), o.tie, [0, 1.09, o.fat ? .3 : .2]));
+  if (o.shades) hat.push(part(G.box(.34, .07, .03), 0x111111, [0, 1.36, o.fat ? .19 : .17]));
+  const extra = [];
+  if (o.fat) extra.push(part(G.sph(.34, 12, 9), o.shirt, [0, .84, .06], 0, [1.08, 1, 1.05]), part(G.sph(.13, 8, 6), o.skin, [0, 1.2, .07], 0, [1.25, .7, 1]), part(G.sph(.07, 6, 5), o.skin, [-.19, 1.3, .04]), part(G.sph(.07, 6, 5), o.skin, [.19, 1.3, .04]));
+  if (o.tail === 'long') extra.push(part(G.box(.34, .46, .1), o.hair, [0, 1.22, -.15]), part(G.box(.08, .42, .12), o.hair, [-.19, 1.2, -.01]), part(G.box(.08, .42, .12), o.hair, [.19, 1.2, -.01]), part(G.sph(.12, 7, 5), o.hair, [0, 1.0, -.16], 0, [1.4, .6, .5]));
+  if (o.glam) extra.push(part(G.sph(.035, 5, 4), 0xff9db0, [-.11, 1.29, .15]), part(G.sph(.035, 5, 4), 0xff9db0, [.11, 1.29, .15]), part(G.box(.07, .025, .02), 0xd81b60, [0, 1.255, .17]),
+    part(G.box(.06, .015, .02), 0x2b1a10, [-.065, 1.38, .17], [0, 0, .25]), part(G.box(.06, .015, .02), 0x2b1a10, [.065, 1.38, .17], [0, 0, -.25]), part(G.cyl(.196, .196, .045, 14), 0xff6fa5, [0, 1.44, -.02], [-.35, 0, 0]));
   const body = new THREE.Mesh(merge([
-    part(G.cyl(.19, .24, .55, 9), o.shirt, [0, .85, 0]),
-    part(G.box(.36, .1, .3), o.pants, [0, .6, 0]),
-    part(G.sph(.18, 12, 9), o.skin, [0, 1.33, 0]),
+    part(G.cyl(.19 * k, .24 * k, .55, 9), o.shirt, [0, .85, 0]),
+    part(G.box(.36 * k, .1, .3 * k), o.pants, [0, .6, 0]),
+    part(G.sph(o.fat ? .2 : .18, 12, 9), o.skin, [0, 1.33, 0]),
+    ...extra,
     part(G.sph(.19, 12, 8), o.hair, [0, 1.39, -.03], 0, [1, .78, 1]),
     part(G.box(.045, .06, .02), 0x2b1a10, [-.065, 1.34, .17]), part(G.box(.045, .06, .02), 0x2b1a10, [.065, 1.34, .17]),
     part(G.sph(.035, 5, 4), 0xf0a080, [0, 1.3, .18]),
@@ -800,9 +813,9 @@ function makeChar(o) {
   ]), matSmooth);
   body.castShadow = true;
   const lL = new THREE.Mesh(legGeo, matFlat), lR = new THREE.Mesh(legGeo, matFlat);
-  lL.position.set(-.1, .58, 0); lR.position.set(.1, .58, 0); lL.castShadow = lR.castShadow = true;
+  lL.position.set(-.1 * k, .58, 0); lR.position.set(.1 * k, .58, 0); lL.castShadow = lR.castShadow = true;
   const aL = new THREE.Mesh(armGeo, matFlat), aR = new THREE.Mesh(armGeo, matFlat);
-  aL.position.set(-.29, 1.07, 0); aR.position.set(.29, 1.07, 0); aL.castShadow = aR.castShadow = true;
+  aL.position.set(-.29 * (o.fat ? 1.45 : 1), 1.07, 0); aR.position.set(.29 * (o.fat ? 1.45 : 1), 1.07, 0); aL.castShadow = aR.castShadow = true;
   aL.rotation.z = -.12; aR.rotation.z = .12;
   const sh = new THREE.Mesh(new THREE.CircleGeometry(.36, 16), shadowMat); sh.rotation.x = -HP; sh.position.y = .02;
   g.add(body, lL, lR, aL, aR, sh);
@@ -1653,8 +1666,8 @@ function leave(cu, happy) {
 function updateCustomers(dt) {
   const act = activeStands();
   spawnT -= dt;
-  const interval = clamp(5 - act.length * .4 - hired().length * .1, 1.1, 5.5) / (ev === 'rush' ? 2.6 : 1) / (hasPet('parrot') ? 1.3 : 1);
-  const open = S.stats.stocked > 0 || S.lvl > 1;
+  const interval = clamp(5 - act.length * .4 - hired().length * .1, 1.1, 5.5) / (ev === 'rush' ? 2.6 : 1) / (hasPet('parrot') ? 1.3 : 1) / 1.2; // people come to see Travis
+  const open = S.stats.stocked > 0 || S.lvl > 1 || act.some(s => s.box.items.length); // a sister may fill the stall before you do
   if (spawnT <= 0) { spawnT = interval * rnd(.8, 1.2); if (open && customers.filter(c => c.st !== 'leave').length < act.length * QMAX) spawnCustomer(); }
   const fast = S.un.includes('register2');
   for (const cu of [...customers]) {
@@ -2561,14 +2574,21 @@ function drawSkin(c, o) {
   const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
   if (o.cape) { rr(26, 70, 60, 40, 10); F(hex(o.cape)); }
   if (o.tail === 'pony') { el(84, 66, 10, 20); F(hex(o.hair)); }
+  if (o.tail === 'long') { rr(26, 40, 60, 62, 24); F(hex(o.hair)); }
   if (o.tail === 'braids') { el(31, 74, 7, 16); F(hex(o.hair)); el(81, 74, 7, 16); F(hex(o.hair)); }
-  rr(30, 78, 52, 40, 18); F(hex(o.shirt));
+  if (o.fat) { rr(16, 76, 80, 44, 26); F(hex(o.shirt)); el(56, 100, 30, 18); F(hex(o.shirt)); } else { rr(30, 78, 52, 40, 18); F(hex(o.shirt)); }
   if (o.tie) { c.beginPath(); c.moveTo(56, 80); c.lineTo(50, 102); c.lineTo(56, 110); c.lineTo(62, 102); c.closePath(); F(hex(o.tie)); }
   if (o.hat === 'flower') { el(36, 58, 9, 11); F(hex(o.hair)); el(76, 58, 9, 11); F(hex(o.hair)); }
-  el(56, 54, 24, 24); F(hex(o.skin));
+  if (o.fat) { el(56, 56, 29, 26); F(hex(o.skin)); c.beginPath(); c.arc(56, 66, 14, .3, Math.PI - .3); c.lineWidth = 3; c.stroke(); c.lineWidth = 5; } else { el(56, 54, 24, 24); F(hex(o.skin)); }
   c.beginPath(); c.ellipse(56, 44, 25, 17, 0, Math.PI, 0); c.closePath(); F(hex(o.hair));
   c.fillStyle = '#2b1a10'; el(47, 56, 3, 4); c.fill(); el(65, 56, 3, 4); c.fill();
   if (o.shades) { rr(36, 50, 40, 11, 5); F('#111'); }
+  if (o.glam) {
+    c.fillStyle = 'rgba(255,120,150,.55)'; el(41, 64, 6, 4); c.fill(); el(71, 64, 6, 4); c.fill();
+    c.lineWidth = 2.5; for (const x of [47, 65]) { c.beginPath(); c.moveTo(x - 5, 51); c.lineTo(x - 7, 48); c.moveTo(x, 50); c.lineTo(x, 47); c.moveTo(x + 5, 51); c.lineTo(x + 7, 48); c.stroke(); }
+    c.lineWidth = 5; c.fillStyle = '#d81b60'; el(56, 66, 5, 3); c.fill();
+    if (o.hat === 'none' || !o.hat) { c.strokeStyle = '#ff6fa5'; c.lineWidth = 6; c.beginPath(); c.ellipse(56, 42, 25, 14, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); c.strokeStyle = '#3b2412'; c.lineWidth = 5; }
+  }
   c.beginPath(); c.arc(56, 63, 6, .2, Math.PI - .2); c.lineWidth = 3; c.stroke(); c.lineWidth = 5;
   switch (o.hat) {
     case 'straw': case 'flower':
@@ -2763,14 +2783,14 @@ function buildHome(pop) {
 
 // ---------------------------------------------------------------- the family: sisters Agam and Daniel work, cousin Avi rests in his office
 const CHARS = [
-  { id: 'avi', n: 'אבי', skin: 0xf2c29b, hair: 0x5a3a22, def: { shirt: 0xf4f4f0, pants: 0x3a3a48, hat: 'none', tie: 0xc0392b, shades: 1 }, perk: 'בן הדוד. יושב במשרד.' },
+  { id: 'avi', n: 'אבי', fat: 1, skin: 0xf2c29b, hair: 0x5a3a22, def: { shirt: 0xf4f4f0, pants: 0x3a3a48, hat: 'none', tie: 0xc0392b, shades: 1 }, perk: 'בן הדוד. יושב במשרד.' },
   { id: 'daniel', play: 1, n: 'דניאל', skin: 0xc68863, hair: 0x1e1410, tail: 'pony', def: { shirt: 0x3f8fd8, pants: 0x34495e, hat: 'cap', capc: 0xf39c12 }, perk: 'אחראית על השדות: קוצרת בטווח רחב ב־20% וסוחבת 5 יותר', job: 'שדות וחיות' },
-  { id: 'agam', play: 1, n: 'אגם', skin: 0xf7d6b8, hair: 0xb8552c, tail: 'braids', def: { shirt: 0x2fb6a0, pants: 0x6c3483, hat: 'beanie', capc: 0xf4d03f }, perk: 'אחראית על השוק: מוכרת ביוקר ב־10%', job: 'השוק והמשאית' },
+  { id: 'agam', play: 1, n: 'אגם', skin: 0xfadfc8, hair: 0xf7d774, tail: 'long', glam: 1, def: { shirt: 0xf06292, pants: 0x3f7fd0, hat: 'none' }, perk: 'אחראית על השוק: מוכרת ביוקר ב־10%', job: 'השוק והמשאית' },
 ];
 const AVI = CHARS[0];
 const curChar = () => CHARS.find(c => c.play && c.id === S.char) || CHARS[1];
 const otherSis = () => CHARS.find(c => c.play && c.id !== curChar().id);
-const charLook = (c, sk) => { const k = SKN.find(x => x.id === sk) || SKN[0]; return Object.assign({}, k.id === 'classic' ? c.def : k.o, { skin: c.skin, hair: c.hair, tail: c.tail }); };
+const charLook = (c, sk) => { const k = SKN.find(x => x.id === sk) || SKN[0]; return Object.assign({}, k.id === 'classic' ? c.def : k.o, { skin: c.skin, hair: c.hair, tail: c.tail, glam: c.glam, fat: c.fat }); };
 const lookCache = {};
 function lookURL(c, sk) { const key = c.id + '/' + sk; if (!lookCache[key]) { const cv = document.createElement('canvas'); cv.width = cv.height = 112; drawSkin(cv.getContext('2d'), charLook(c, sk)); lookCache[key] = cv.toDataURL(); } return lookCache[key]; }
 const charURL = c => lookURL(c, c.id === S.char ? S.skin : 'classic');
@@ -2784,8 +2804,8 @@ const TIPS = CH === 2
   ? ['האדמה האדומה פה מעולה לתותים.', 'הדבורים אוהבות חמניות.', 'כל שדה ומבנה צריך להגיע לרמה 20.', 'העיזים מתות על תותים!', 'כל רמה של הבית מעלה את המחירים.', 'המשאית משלמת פי 2.5, שווה למהר.']
   : ['כל רמה של הבית מעלה את המחירים!', 'כל שדה ומבנה צריך להגיע לרמה 20.', 'המשאית משלמת פי 2.5, שווה למהר.', `הכלב מוצא ${GOLDN}, תעקבו אחריו.`, 'אני כאן, את שם. ככה עובדות אחיות.', 'סבא תמיד אמר: קודם משקים, אחר כך קוצרים.'];
 const LINES = {
-  mad: ['אבי! שוב סיגריה?!', 'אנחנו בשמש, ואתה על הכיסא?!', 'קום מהכיסא הזה!', 'התרנגולות עובדות יותר ממך!', 'עוד הפסקה? כבר שלוש שעות!', 'אני סופרת עד שלוש, אבי!', 'סבא היה מתבייש בך!', 'תכבה את זה ובוא לעבוד!'],
-  excuse: ['אני בהפסקה.', 'אני חושב על אסטרטגיה.', 'עוד חמש דקות.', 'מנהלים לא קוצרים.', 'הגב שלי…', 'אני עובד, רק מבפנים.', 'הסיגריה האחרונה. באמת.', 'מישהו צריך לשמור על הכיסא.'],
+  mad: ['אבי! שוב סיגריה?!', 'אנחנו בשמש, ואתה על הכיסא?!', 'קום מהכיסא הזה!', 'התרנגולות עובדות יותר ממך!', 'עוד הפסקה? כבר שלוש שעות!', 'אני סופרת עד שלוש, אבי!', 'סבא היה מתבייש בך!', 'אפילו טרוויס עושה יותר ממך! והוא שותה יין!', 'תכבה את זה ובוא לעבוד!'],
+  excuse: ['אני בהפסקה.', 'אני חושב על אסטרטגיה.', 'עוד חמש דקות.', 'מנהלים לא קוצרים.', 'הגב שלי…', 'אני עובד, רק מבפנים.', 'הסיגריה האחרונה. באמת.', 'מישהו צריך לשמור על הכיסא.', 'טרוויס ואני באותה משמרת.'],
   shout: ['אבי! לעבודה, עכשיו!', 'קום, אבי! השדה מחכה!', 'אבי!!! זה לא בית מלון!', 'אבי, אני לא אומרת שוב!'],
   up: ['טוב, טוב, קמתי!', 'בסדר! לא צריך לצעוק.', 'אני בא… איזה עונש.', 'רק כי ביקשת יפה. בערך.', 'אוף. איפה המגל?'],
   work: ['תצלמו, אני עובד!', 'זה כבד…', 'מתי ההפסקה?', 'אני מזיע. זה בסדר?', 'סבא היה גאה בי עכשיו.'],
@@ -3018,6 +3038,54 @@ function updatePT(dt) {
   if (key !== ptKey) { ptKey = key; const el = $('goal').querySelector('.pt'); el.querySelector('img').src = charURL(ch); el.querySelector('span').textContent = `${ch.n}: ${def[2](t.n)}${t.n > 1 ? ` · ${got}/${t.n}` : ''}`; }
 }
 
+
+// ---------------------------------------------------------------- Travis: a spoiled dog on a velvet cushion, with steak, wine and grapes
+// He does no work at all, but people come to the market to see him: more customers.
+const travis = { x: 14.7, z: 9.3, t: 2, eatT: 0, talkT: 6, heartT: 3 };
+addCollider(travis.x, travis.z, 1.7, 1.5);
+occupied.push([travis.x - 1.4, travis.x + 1.4, travis.z - 1.3, travis.z + 1.4]);
+(() => {
+  const fur = 0xf6e7c6, ear = 0xd9b07a, g = new THREE.Group();
+  g.add(mesh([
+    // the cushion, a little rug and the treats
+    part(G.box(1.5, .22, 1.2), 0x7b3fa0, [0, .11, 0]), part(G.box(1.56, .06, 1.26), 0xffc21a, [0, .23, 0]),
+    ...[[-.75, -.6], [.75, -.6], [-.75, .6], [.75, .6]].map(([x, z]) => part(G.sph(.07, 6, 5), 0xffc21a, [x, .12, z])),
+    part(G.cyl(.26, .2, .1, 12), 0xd0d4da, [.95, .05, .55]), part(G.box(.3, .06, .2), 0x8a2f1e, [.95, .12, .55], [0, .3, 0]), part(G.box(.3, .015, .03), 0xf3e0d0, [.95, .155, .52], [0, .3, 0]),
+    part(G.cyl(.022, .022, .18, 6), 0xf4f4f4, [-.95, .09, .55]), part(G.cyl(.09, .035, .16, 10), 0xe8eef2, [-.95, .26, .55]), part(G.cyl(.075, .05, .07, 10), 0x7a0f2a, [-.95, .25, .55]), part(G.cyl(.08, .08, .015, 10), 0xe8eef2, [-.95, .005, .55]),
+    ...[[0, .2, 0], [-.06, .14, .03], [.06, .14, .03], [0, .14, -.05], [-.03, .08, 0], [.03, .08, .02], [0, .03, 0]].map(([x, y, z]) => part(G.sph(.045, 6, 5), 0x6a2c8a, [-1.2 + x, .06 + y, .1 + z])),
+    part(G.box(.02, .08, .02), 0x4e9a3a, [-1.2, .32, .1]),
+    // the dog lying down
+    part(G.sph(.36, 10, 8), fur, [0, .42, -.05], 0, [1.05, .62, 1.35]),
+    part(G.sph(.12, 7, 5), fur, [-.2, .3, .42]), part(G.sph(.12, 7, 5), fur, [.2, .3, .42]),
+    part(G.sph(.11, 7, 5), fur, [-.26, .3, -.42]), part(G.sph(.11, 7, 5), fur, [.26, .3, -.42]),
+  ]));
+  const head = new THREE.Group(); head.position.set(0, .62, .38);
+  head.add(mesh([
+    part(G.sph(.22, 10, 8), fur, [0, .05, 0]), part(G.sph(.12, 8, 6), 0xfff4dc, [0, -.01, .17], 0, [1, .8, 1.1]),
+    part(G.sph(.045, 6, 5), 0x2b1a10, [0, .02, .3]), part(G.sph(.03, 5, 4), 0x2b1a10, [-.08, .1, .19]), part(G.sph(.03, 5, 4), 0x2b1a10, [.08, .1, .19]),
+    part(G.box(.1, .26, .07), ear, [-.21, -.02, -.02], [0, 0, .25]), part(G.box(.1, .26, .07), ear, [.21, -.02, -.02], [0, 0, -.25]),
+    part(G.cyl(.17, .17, .06, 12), 0xffc21a, [0, -.14, -.04], [.3, 0, 0]), part(G.sph(.04, 6, 5), 0xe8473b, [0, -.18, .12]),
+    part(G.box(.1, .025, .1), 0xff8fa8, [0, -.08, .26]),
+  ]));
+  const tail = mesh([part(G.cyl(.05, .03, .32, 6), fur, [0, .14, 0])]); tail.position.set(0, .45, -.5); tail.rotation.x = -.9;
+  g.add(head, tail); g.add(nameTag('טרוויס')); g.children[g.children.length - 1].position.y = 1.35;
+  g.position.set(travis.x, 0, travis.z); scene.add(g);
+  Object.assign(travis, { g, head, tail });
+})();
+const TRAVIS = ['ווף. איפה הסטייק שלי?', '*לוגם עוד קצת יין*', 'ווף! הענבים האלה חמוצים.', '*מתהפך על הכרית*', 'ווף. מישהו יכול לגרד לי בבטן?', '*מכרסם סטייק בנחת*', 'ווף… אני מנהל את השוק מכאן.'];
+function updateTravis(dt) {
+  const t = travis; t.t += dt;
+  t.tail.rotation.z = Math.sin(t.t * 7) * .6;
+  // every few seconds he dips his head to the steak or the glass
+  t.eatT -= dt; const dip = t.eatT > 0 ? Math.sin((1.4 - t.eatT) / 1.4 * Math.PI) : 0;
+  if (t.eatT <= -4) t.eatT = 1.4;
+  t.head.rotation.x = dip * .55; t.head.rotation.y = Math.sin(t.t * .6) * .35 + (Math.floor(t.t / 11) % 2 ? .5 : -.5) * dip;
+  if (!started || lobbyOn) return;
+  const p = player.g.position, d = Math.hypot(p.x - t.x, p.z - t.z);
+  if (d < 7 && (t.talkT -= dt) <= 0) { t.talkT = 10; say('טרוויס', pick(TRAVIS), new V3(t.x, 2.2, t.z)); }
+  if ((t.heartT -= dt) <= 0) { t.heartT = rnd(4, 8); burst(t.x, 1.2, t.z, [0xff6b8a, 0xff9db0, 0xffffff], 8, 1.4, .8, 3, 3); }
+}
+
 // ---------------------------------------------------------------- story
 const STORY = {
   intro1: [
@@ -3065,6 +3133,13 @@ const STORY = {
     15: [['avi', 'מכונת קפה! עכשיו אני ער מספיק כדי לשמוע אתכן צועקות.']],
     20: [['avi', 'כיסא של זהב. סבא היה אומר: "כיסא טוב לא מחליף ידיים עובדות."'], ['agam', 'סוף סוף משפט חכם יצא מהמשרד הזה.']],
   },
+  travis: [
+    ['', 'אורח חדש הגיע למשק: טרוויס, כלב לבן ומפונק שסבתא רחל שלחה "לשמור על הנכדים".'],
+    ['agam', 'הוא שוכב על כרית קטיפה, אוכל סטייק ושותה יין עם ענבים. כל היום!'],
+    ['avi', 'סוף סוף מישהו במשק הזה שמבין אותי.'],
+    ['daniel', 'הוא לא עושה כלום. אבל תראו: אנשים באים לשוק רק כדי ללטף אותו. יש לנו יותר קונים!'],
+    ['', 'טרוויס גר ליד השוק ומביא עוד לקוחות. (זה רק במשחק: בחיים האמיתיים ענבים ואלכוהול מסוכנים לכלבים.)'],
+  ],
   end1: [
     ['', 'בוקר שישי. החוב לבנק שולם עד השקל האחרון, וסבתא רחל עומדת בשער ולא מאמינה למה שהיא רואה.'],
     ['', 'סבתא: "זה משק הזהב שאני זוכרת. ועבדתם ביחד, כמו שביקשתי."'],
@@ -3218,7 +3293,7 @@ $('skins').addEventListener('click', e => {
   wearSkin(k.id); SFX.unlock(); buzz(15); save(true); renderLobby();
 });
 function renderPets() {
-  $('pets').innerHTML = PETS.map(pt => {
+  $('pets').innerHTML = `<div class="pt own"><img src="${iconURL('pet_travis')}" alt=""><div class="tx"><b>טרוויס</b>כלב מפונק על כרית קטיפה ליד השוק. אוכל סטייקים ושותה יין עם ענבים כל היום, לא עוזר בכלום, אבל כולם באים לראות אותו: לקוחות מגיעים מהר יותר ב־20%. <small>(רק במשחק: ענבים ואלכוהול מסוכנים לכלבים.)</small></div><em>גר במשק ✓</em></div>` + PETS.map(pt => {
     const own = hasPet(pt.id), at = Object.entries(HGIFT).find(([, g]) => g.pet === pt.id)?.[0];
     const right = own ? '<em>שלכם ✓</em>' : pt.id === 'dog' ? '<em>מגיע ברמה 2</em>' : `<button class="buy" data-pet="${pt.id}" ${S.money < pt.cost ? 'disabled' : ''}><img src="${iconURL('coin')}" alt="">${fmt(pt.cost)}</button>`;
     return `<div class="pt ${own ? 'own' : ''}"><img src="${iconURL('pet_' + pt.id)}" alt=""><div class="tx"><b>${pt.n}</b>${pt.d}${!own && at ? ` <small>(או בחינם כשהבית מגיע לרמה ${at})</small>` : ''}</div>${right}</div>`;
@@ -3354,6 +3429,7 @@ $('play').onclick = () => {
   if (S.stats.harvested > 0) hideHint();
   started = true;
   if (!S.seen['intro' + CH]) { S.seen['intro' + CH] = 1; story(STORY['intro' + CH]); save(true); }
+  if (!S.seen.travis) { S.seen.travis = 1; story(STORY.travis); save(true); }
 };
 let started = false;
 
@@ -3394,7 +3470,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (started && !lobbyOn) updatePlayer(dt); else { animChar(player, 0, dt); animTool(dt, false); }
   updateFields(dt); updateStations(dt); updateWorkers(dt); updateCustomers(dt); updateGold(dt);
-  updateTruck(dt); updateEvents(dt); updateBoost(dt); updateDog(dt); updatePets(dt); updateAvi(dt); updateSmoke(dt); updatePT(dt); updateFarmUp(dt); updateAch(dt);
+  updateTruck(dt); updateEvents(dt); updateBoost(dt); updateDog(dt); updatePets(dt); updateAvi(dt); updateTravis(dt); updateSmoke(dt); updatePT(dt); updateFarmUp(dt); updateAch(dt);
   updateItems(dt); updateParticles(dt); updatePops(dt); updateCamera(dt);
   updateLevel(); updateGoal(dt); updateHUD(); updateOverlays(dt);
   rateT += dt; if (rateT > 10) { S.rate = lerp(S.rate, incomeWin / rateT, .3); incomeWin = 0; rateT = 0; }
@@ -3406,7 +3482,7 @@ function frame(now) {
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
 
 // test/debug hooks
-window.__farm = { carry: (t, n) => { for (let i = 0; i < n; i++) { const p = player.g.position, it = newItem(t, p.x, 1, p.z); moveItem(it, playerBox, .1); } }, T, truckPad, startEvent, get ev() { return ev; }, dog, cloud, ACH, useBoost, pads, unlockPads, stands, fields, get S() { return S; }, give: v => addMoney(v, true), tp: (x, z) => player.g.position.set(x, 0, z), get state() { return S; }, unl: () => S.un.slice(), workers, customers, stations, FUP, fupPads, flv: id => flv(id), petObjs, gainPet, wearSkin, CH, home, office, rebuildOffice: () => buildOffice(), avi, sis, switchSister, shoutAvi, shoutPad, ptCur, PTK, story, chDone, buildHome, chapterCheck, UNL, startChapter2, showChapterDone, curChar, openLobby, setTab, get lobbyOn() { return lobbyOn; }, get toolNow() { return toolNow; }, get tool() { return tool; }, player, buildTool };
+window.__farm = { carry: (t, n) => { for (let i = 0; i < n; i++) { const p = player.g.position, it = newItem(t, p.x, 1, p.z); moveItem(it, playerBox, .1); } }, T, truckPad, startEvent, get ev() { return ev; }, dog, cloud, ACH, useBoost, pads, unlockPads, stands, fields, get S() { return S; }, give: v => addMoney(v, true), tp: (x, z) => player.g.position.set(x, 0, z), get state() { return S; }, unl: () => S.un.slice(), workers, customers, stations, FUP, fupPads, flv: id => flv(id), petObjs, gainPet, wearSkin, customers, stands, CH, home, office, rebuildOffice: () => buildOffice(), avi, sis, switchSister, shoutAvi, shoutPad, ptCur, PTK, story, chDone, buildHome, chapterCheck, UNL, startChapter2, showChapterDone, curChar, openLobby, setTab, get lobbyOn() { return lobbyOn; }, get toolNow() { return toolNow; }, get tool() { return tool; }, player, buildTool };
 </script>
 </body>
 </html>
