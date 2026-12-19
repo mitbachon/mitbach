@@ -430,6 +430,7 @@ html[data-offline] #tOff{display:none}
 <script src="js/game.js"></script>
 <script>
 { for (const img of document.querySelectorAll('img[data-p]')) img.src = portrait(img.dataset.p); }
+if (/claude|anthropic/.test(location.hostname) || location.protocol === 'blob:') { const o = document.getElementById('tOff'); if (o) o.style.display = 'none'; }
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
