@@ -2987,6 +2987,9 @@ function civAI(h, dt) {
     return;
   }
   if (ai.ring) {
+    // a friend who walked with someone (or ran in panic) has no walking direction of its own yet
+    if (ai.dir !== 1 && ai.dir !== -1) ai.dir = 1;
+    if (!isFinite(ai.s)) ai.s = nearestRingS(ai.ring, h.x, h.y);
     // stop now and then: phone calls, window shopping
     ai.next = (ai.next ?? 10) - dt;
     if (ai.idle > 0) {
@@ -3209,7 +3212,8 @@ function separateHumans() {
       const b = hs[j];
       if (!b.alive || b.inCar) continue;
       const dx = b.x - a.x, dy = b.y - a.y;
-      if (Math.abs(dx) > 24 || Math.abs(dy) > 24) continue;
+      // !(<=) also skips a body whose position went bad, so it cannot spread to everyone else (and freeze Loko)
+      if (!(Math.abs(dx) <= 24 && Math.abs(dy) <= 24)) continue;
       const d = Math.hypot(dx, dy), mn = a.r + b.r - 2;
       if (d >= mn || d < 0.01) continue;
       const p = (mn - d) / 2, nx = dx / d, ny = dy / d;
@@ -4149,7 +4153,10 @@ const MS = {
     const cp = m.cp;
     this.cleanup(true);
     G.money = cp.money;
+    // weapons Loko owns when he falls stay his (ammo is filled up again by G.resetWorld)
+    const had = G.inv;
     G.inv = JSON.parse(JSON.stringify(cp.inv));
+    for (const k of WEAP_ORDER) if (had[k] && had[k].owned && G.inv[k]) G.inv[k].owned = true;
     for (const k of WEAP_ORDER) if (G.inv[k].owned) G.inv[k].ammo = Math.max(G.inv[k].ammo, WEAP[k].mag * 3);
     G.gren = Math.max(cp.gren, 2);
     G.revivePlayer(cp.x, cp.y, Math.max(cp.armor, 25));
@@ -5445,6 +5452,17 @@ G.revivePlayer = function (x, y, armor) {
   G.state = 'play';
   $('death').hidden = true;
 };
+// after a death the city starts fresh: burned and burning cars, fires, bodies and stains are gone;
+// Loko keeps every weapon he owns, with a full magazine and spare ammo
+G.resetWorld = function () {
+  const p = G.player;
+  for (const c of G.cars) if ((c.wreck || c.burn > 0) && !carOccupants(c).some(o => o === p || o.team === 'crew')) c.gone = true;
+  for (const h of G.humans) if (!h.alive && h.temp && h !== p) h.gone = true;
+  G.fires = []; G.flames = []; G.decals = []; G.skids = []; G.bullets = []; G.grenades = []; G.parts = []; G.noise = null;
+  for (const s of W.barrels) { s.fuse = 0; if (s.dead) { s.dead = false; s.respawn = 0; s.hp = s.draw === 'pump' ? 60 : 30; addSolid(s); } }
+  for (const k of WEAP_ORDER) { const v = G.inv[k]; if (!v || !v.owned) continue; v.mag = WEAP[k].mag; v.ammo = Math.max(v.ammo, WEAP[k].mag * 3); }
+  p.mag = G.inv[p.weapon].mag; p.reloadT = 0;
+};
 G.addMoney = function (n) { G.money += n; if (n > 0) G.stats.earned += n; G.moneyPulse = 0.4; };
 
 /* ---------------- death ---------------- */
@@ -5459,13 +5477,14 @@ G.onPlayerDeath = function (reason) {
   Snd.setEngine(false, 0); Snd.setSiren(0);
 };
 function afterDeath() {
-  if (G.mission && G.mission.cp) { MS.restore(); return; }
+  if (G.mission && G.mission.cp) { MS.restore(); G.resetWorld(); return; }
   if (G.mission) MS.abort();
   const lose = Math.min(2000, Math.floor(G.money * 0.1));
   G.money -= lose;
   clearCops(); setWanted(0);
   const h = W.poi.hospital;
   G.revivePlayer(h.x, h.y, 0);
+  G.resetWorld();
   G.banner('בית החולים נווה־זהב', lose ? `חשבון רפואי: −${fmtMoney(lose)}` : 'שוב על הרגליים', 3);
 }
 
