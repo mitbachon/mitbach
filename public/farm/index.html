@@ -974,7 +974,7 @@ const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (
 // ---------------------------------------------------------------- save state
 const KEY = 'golden-farm-save-v1';
 let resetting = false;
-const DEF = () => ({ v: 1, ps: {}, pt: {}, money: 0, lvl: 1, L: null, up: { cap: 0, speed: 0, reach: 0, grow: 0, price: 0, crew: 0, shelf: 0 }, un: [], paid: {}, hints: [], hintDone: [], stats: { sold: 0, earned: 0, harvested: 0, stocked: 0, collected: 0, customers: 0, upgrades: 0, vips: 0, golds: 0, orders: 0, bestCombo: 0, fups: 0, treasure: 0, byItem: {} }, rate: 0, t: Date.now(), p: [0, 2], carry: [], counter: [], cash: 0, shelf: {}, scash: {}, st: {}, mute: false, signs: 0, day: '', streak: 0, truck: null, truckCd: 25, ach: [], seen: {}, flv: {}, fpaid: {}, skin: 'classic', skins: ['classic'], pets: [], stageClaim: [], ch: 1, char: 'daniel' });
+const DEF = () => ({ v: 1, ps: {}, pt: {}, money: 0, lvl: 1, L: null, up: { cap: 0, speed: 0, reach: 0, grow: 0, price: 0, crew: 0, shelf: 0 }, un: [], paid: {}, hints: [], hintDone: [], stats: { sold: 0, earned: 0, harvested: 0, stocked: 0, collected: 0, customers: 0, upgrades: 0, vips: 0, golds: 0, orders: 0, bestCombo: 0, fups: 0, treasure: 0, byItem: {} }, rate: 0, t: Date.now(), p: [0, 2], carry: [], counter: [], cash: 0, shelf: {}, scash: {}, st: {}, mute: false, signs: 0, day: '', streak: 0, truck: null, truckCd: 25, ach: [], seen: {}, flv: {}, fpaid: {}, skin: 'classic', skins: ['classic'], pets: [], stageClaim: [], ch: 1, char: 'daniel', off: 0 });
 let S = DEF();
 function loadSave(d) {
   if (d && d.v === 1) {
@@ -3391,11 +3391,17 @@ function restore(d) {
   // offline earnings
   const away = (Date.now() - (S.t || Date.now())) / 1000;
   const owl = hasPet('owl');
-  const earn = hired().length && away > 60 ? Math.round(Math.min(away, (owl ? 6 : 3) * 3600) * Math.max(S.rate, .2 * hired().length) * .5 * (owl ? 2 : 1)) : 0;
+  const perSec = Math.max(S.rate, .2 * hired().length) * .5 * (owl ? 2 : 1), capSec = (owl ? 6 : 3) * 3600;
+  const fresh = hired().length && away > 60 ? Math.round(Math.min(away, capSec) * perSec) : 0;
+  // earnings shown last time but not collected (the game was closed in the lobby) wait in the save;
+  // they are added once, when "collect" is pressed, and never beyond one full absence
+  const pend = Math.max(0, +S.off || 0);
+  const earn = Math.round(Math.min(pend + fresh, Math.max(pend, capSec * perSec)));
+  S.off = earn;
   if (earn > 0) {
     const mins = Math.round(away / 60);
     $('welcome').textContent = 'ברוכים השבים!';
-    const a = $('away'); a.style.display = ''; a.innerHTML = `<p>בזמן שלא הייתם (${mins >= 120 ? Math.round(mins / 60) + ' שעות' : mins + ' דקות'}) הפועלים המשיכו לעבוד${owl ? ' והינשוף שמר על החווה' : ''}. הם הרוויחו:</p><div class="pill" style="display:inline-flex;font-size:30px;min-height:54px"><img src="${iconURL('coin')}" alt="">${fmt(earn)}</div>`;
+    const a = $('away'); a.style.display = ''; a.innerHTML = `<p>${fresh > 0 ? `בזמן שלא הייתם (${mins >= 120 ? Math.round(mins / 60) + ' שעות' : mins + ' דקות'}) הפועלים המשיכו לעבוד${owl ? ' והינשוף שמר על החווה' : ''}. הם הרוויחו:` : 'הפועלים שמרו לכם את מה שהרוויחו בפעם הקודמת:'}</p><div class="pill" style="display:inline-flex;font-size:30px;min-height:54px"><img src="${iconURL('coin')}" alt="">${fmt(earn)}</div>`;
     $('play').textContent = 'אספו והמשיכו';
     offline = earn;
   } else if (S.stats.harvested > 0) { $('welcome').textContent = `ברוכים השבים! המשק נשמר: שלב ${CH}, רמה ${S.lvl}, ${fmt(S.money)} מטבעות.`; $('play').textContent = 'המשיכו לשחק'; }
@@ -3463,6 +3469,7 @@ $('play').onclick = () => {
   ac(); $('lobby').classList.remove('on'); lobbyOn = false; vel.set(0, 0, 0);
   const bonus = offline + (daily ? daily.v : 0);
   if (daily) { S.day = new Date().toDateString(); S.streak = daily.streak; daily = null; }
+  if (offline) S.off = 0;
   if (bonus) { addMoney(bonus, false, true); floatText(`+${fmt(bonus)}`, new V3(player.g.position.x, 2.5, player.g.position.z), '#ffd23f'); offline = 0; save(true); }
   if (S.stats.harvested > 0) hideHint();
   started = true;
