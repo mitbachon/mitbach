@@ -1684,7 +1684,10 @@ function boot() {
   $('loading').hidden = true;
   requestAnimationFrame(frame);
 }
-document.fonts && document.fonts.ready ? document.fonts.ready.then(boot, boot) : boot();
+// start once every script on the page has run (the story files come after this one) and the fonts are in
+new Promise(ok => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ok, { once: true }) : ok())
+  .then(() => document.fonts && document.fonts.ready)
+  .then(boot, boot);
 
 /* debug hooks for automated testing */
 window.__loko = {

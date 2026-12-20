@@ -351,6 +351,16 @@ test.describe('keyboard', () => {
     expect(await page.evaluate(() => ({ money: window.__loko.G.money, owned: window.__loko.Biz.owned('club') }))).toEqual({ money: 5000, owned: true });
   });
 
+  test('the single offline file starts and has all 30 chapters', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/loko/loko-offline.html');
+    await page.waitForFunction(() => document.getElementById('loading')?.hidden === true, null, { timeout: 60000 });
+    await page.click('#tNew');
+    await page.waitForFunction(() => window.G && window.G.state === 'play');
+    expect(await page.evaluate(`({ n: MISSIONS.length, club: !!W.poi.club, mayor: !!W.poi.hosenHQ })`)).toEqual({ n: 30, club: true, mayor: true });
+    expect(errors).toEqual([]);
+  });
+
   test('the Fox helicopter stays to fight with no police stars, and falls when shot down', async ({ page }) => {
     const errors = watchErrors(page);
     await newGame(page, false);
