@@ -1,0 +1,159 @@
+import { expect, test, devices, type Page } from '@playwright/test';
+
+// Loko (/loko/): store robbery and the jewellery-store windows, played the way a phone player does.
+// Touch tests run once, in the iPhone project, turned to landscape like the game asks.
+
+declare global {
+  interface Window { G: any; __loko: any; __tap: (sel: string, type: string) => void; __rand: (v: number | null) => void }
+}
+
+function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+async function newGame(page: Page, touch: boolean) {
+  await page.goto('/loko/index.html');
+  await page.evaluate(() => localStorage.removeItem('loko-save-v1'));
+  await page.reload();
+  await page.waitForFunction(() => document.getElementById('loading')?.hidden === true);
+  if (touch) await page.tap('#tNew'); else await page.click('#tNew');
+  await page.waitForFunction(() => window.G && window.G.state === 'play');
+  await page.evaluate(() => {
+    while (window.G.dlg.active) window.G.dlg.close();
+    window.G.debugGod = true;
+    // pin the dice (the clerk's 15% shotgun) for a moment, then give them back
+    const real = Math.random;
+    window.__rand = (v) => { Math.random = v === null ? real : () => v; };
+    // a finger on an on-screen button, as iOS sends it
+    window.__tap = (sel, type) => {
+      const el = document.querySelector(sel) as HTMLElement, r = el.getBoundingClientRect();
+      const t = new Touch({ identifier: 9, target: el, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 });
+      el.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true }));
+    };
+  });
+}
+
+/** stand inside a corner store, in front of the counter, with no shotgun surprise */
+async function enterStore(page: Page, which: 'corner' | 'casino' = 'corner') {
+  return page.evaluate((which) => {
+    const { G } = window, { W } = window.__loko;
+    const st = W.stores.find((s: any) => (which === 'casino' ? s.casino : !s.gas && !s.casino));
+    st.cool = 0; st.rob = 0;
+    const x = which === 'casino' ? st.cashier.x - 90 : st.cashier.x, y = which === 'casino' ? st.cashier.y : st.cashier.y + 55;
+    G.place(x, y);
+    G.player.a = which === 'casino' ? 0 : Math.PI; // facing away from the clerk: only the button should count
+    return W.stores.indexOf(st);
+  }, which);
+}
+
+test.describe('touch (iPhone landscape)', () => {
+  const { viewport, hasTouch, isMobile } = devices['iPhone 13 landscape'];
+  test.use({ viewport, hasTouch, isMobile });
+  test.beforeEach(({}, info) => { test.skip(info.project.name !== 'iphone', 'touch tests run in the iPhone project'); });
+
+  test('one tap on the yellow button robs a store, even when Loko turns away', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, true);
+    const i = await enterStore(page);
+    await page.waitForTimeout(300);
+    await expect(page.locator('#bAct')).toHaveText('שדוד את הקופה');
+    await page.evaluate(() => { window.__rand(0.99); window.__tap('#bAct', 'touchstart'); });
+    await page.waitForTimeout(120);
+    // let go and turn to watch the door for cops: the clerk keeps filling the bag while Loko stays in the store
+    await page.evaluate(() => { window.__tap('#bAct', 'touchend'); window.__rand(null); window.G.player.a = Math.PI / 2; });
+    await page.waitForFunction((i) => window.__loko.W.stores[i].cool > 0, i, { timeout: 6000 });
+    expect(await page.evaluate(() => window.G.stats.stores)).toBe(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('holding the button before walking in still robs', async ({ page }) => {
+    await newGame(page, true);
+    await page.evaluate(() => { const st = window.__loko.W.stores.find((s: any) => !s.gas && !s.casino); window.G.place(st.door.x, st.door.y + 80); });
+    await page.waitForTimeout(200);
+    await page.evaluate(() => { window.__rand(0.99); window.__tap('#bAct', 'touchstart'); });
+    await page.waitForTimeout(200);
+    const i = await enterStore(page);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => window.__rand(null));
+    await page.waitForFunction((i) => window.__loko.W.stores[i].cool > 0, i, { timeout: 6000 });
+    await page.evaluate(() => { window.__tap('#bAct', 'touchend'); });
+  });
+
+  test('the yellow button smashes the jewellery-store windows', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, true);
+    await page.evaluate(() => {
+      const { G } = window, { W, MS } = window.__loko;
+      MS.start(1);
+      while (G.dlg.active) G.dlg.close();
+      const m = G.mission; m.i = 3; MS.begin(m.def.stages[3], true);
+      const v = W.vitrines[0]; G.place(v.x + v.w / 2, v.y + v.h / 2 + 30);
+    });
+    await page.waitForTimeout(300);
+    await expect(page.locator('#bAct')).toHaveText('נפץ ויטרינה');
+    await page.evaluate(() => { window.__tap('#bAct', 'touchstart'); });
+    await page.waitForTimeout(1100);
+    await page.evaluate(() => { window.__tap('#bAct', 'touchend'); });
+    expect(await page.evaluate(() => window.G.mission.d.smashed)).toBe(1);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('keyboard', () => {
+  test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'keyboard tests run in the desktop project'); });
+
+  test('the casino cage drops its cash where Loko can pick it up', async ({ page }) => {
+    await newGame(page, false);
+    const i = await enterStore(page, 'casino');
+    await page.evaluate(() => window.__rand(0.99));
+    await page.keyboard.down('KeyE');
+    await page.waitForTimeout(300);
+    await page.evaluate(() => window.__rand(null));
+    await page.waitForFunction((i) => window.__loko.W.stores[i].cool > 0, i, { timeout: 6000 });
+    await page.keyboard.up('KeyE');
+    const cash = await page.evaluate(() => window.G.pickups.filter((k: any) => k.kind === 'cash').map((k: any) => !!(window as any).pointInSolid(k.x, k.y, 6)));
+    expect(cash.length).toBeGreaterThan(0);
+    expect(cash).not.toContain(true);
+  });
+
+  test('a clerk who pulled a shotgun calms down, and the store opens again', async ({ page }) => {
+    await newGame(page, false);
+    const i = await enterStore(page);
+    // the clerk fights back, Loko runs away and stays away
+    await page.evaluate((i) => {
+      const { G } = window, st = window.__loko.W.stores[i], ck = st.clerk;
+      G.player.a = Math.atan2(ck.y - G.player.y, ck.x - G.player.x);
+      window.__rand(0.01);
+      (window as any).robberies(0.05);
+      window.__rand(null);
+      G.place(st.x + 1500, st.y + 1500);
+    }, i);
+    expect(await page.evaluate((i) => !!window.__loko.W.stores[i].fight, i)).toBe(true);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { for (let k = 0; k < 40; k++) (window as any).robberies(1); });
+    const st = await page.evaluate((i) => { const s = window.__loko.W.stores[i]; return { fight: !!s.fight, clerk: s.clerk.alive, team: s.clerk.team }; }, i);
+    expect(st).toEqual({ fight: false, clerk: true, team: 'civ' });
+  });
+
+  test('money from a robbery is still there after closing and reopening the game', async ({ page }) => {
+    await page.goto('/loko/index.html');
+    await page.evaluate(() => localStorage.setItem('loko-save-v1', JSON.stringify({ v: 1, story: 1, abil: { S: true, menman: false, juju: false }, packages: [], money: 0, gren: 3, hour: 13 })));
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('loading')?.hidden === true);
+    await page.click('#tCont');
+    await page.waitForFunction(() => window.G && window.G.state === 'play');
+    await page.evaluate(() => { while (window.G.dlg.active) window.G.dlg.close(); window.G.debugGod = true; window.G.persistT = 20; });
+    // a robbery pays 600: the cash lies on the floor, Loko picks it up
+    await page.evaluate(() => { const p = window.G.player; (window as any).addPickup(p.x, p.y, 'cash', 600); });
+    await page.waitForFunction(() => window.G.money === 600);
+    // close the game a few seconds later, before the 20-second autosave
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('loading')?.hidden === true);
+    await page.click('#tCont');
+    await page.waitForFunction(() => window.G && window.G.state === 'play');
+    expect(await page.evaluate(() => window.G.money)).toBe(600);
+  });
+});

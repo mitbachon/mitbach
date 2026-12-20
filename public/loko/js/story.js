@@ -237,7 +237,8 @@ const MISSIONS = [
         let near1 = null;
         for (const v of W.vitrines) if (!v.broken && dist(p.x, p.y, v.x + v.w / 2, v.y + v.h / 2) < 48) near1 = v;
         if (near1 && !p.inCar) {
-          G.prompt(G.touch ? 'החזק פעולה — נפץ' : 'החזק E — נפץ');
+          G.offer('נפץ ויטרינה', 'KeyE', 7); // without it the yellow button on a phone has nothing to press
+          G.prompt(G.touch ? 'החזק את הכפתור הצהוב — נפץ' : 'החזק E — נפץ');
           if (Input.down('KeyE')) { m.d.hold += dt; G.progress(m.d.hold / 0.7); } else m.d.hold = 0;
           if (m.d.hold >= 0.7) {
             near1.broken = true; m.d.hold = 0; m.d.smashed++; Snd.glass(); G.trauma = 0.3;
@@ -636,8 +637,9 @@ function updateSteps() {
   if (key === G._stepKey) return;
   G._stepKey = key;
   el.innerHTML = `<b>${m.def.title}</b><ol>${list.map((s, i) => `<li class="${i < cur ? 'done' : i === cur ? 'cur' : ''}">${s[0]}</li>`).join('')}</ol><small>שלב ${Math.max(1, cur + 1)} מתוך ${list.length}</small>`;
+  placeSteps();
 }
-function stepHint(m) { const s = (m.def.steps || STEPS[m.idx] || [])[stepIndex(m)]; return s ? s[1] : null; }
+function stepHint(m) { const s = (m.def.steps || STEPS[m.idx] || [])[stepIndex(m)]; return s ? forTouch(s[1]) : null; }
 
 /* ---------- crew management ---------- */
 function crewById(id) { return G.crew.find(c => c.cid === id); }

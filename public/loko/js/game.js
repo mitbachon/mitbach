@@ -92,7 +92,7 @@ function buildWorld() {
 }
 function spawnClerk(st) {
   st.clerk = mkHuman({ x: st.cashier.x, y: st.cashier.y, team: 'civ', ctrl: 'static', a: st.faceA ?? Math.PI / 2, skin: civSkin() });
-  st.fight = undefined;
+  st.fight = undefined; st.rob = 0;
   st.clerk.onDeath = () => { st.cool = 120; st.dead = true; if (st.fight) addPickup(st.cashier.x, st.cashier.y + 20, 'cash', Math.round(st.pay[0] * 0.8)); };
 }
 /* ---------------- the personal car ---------------- */
@@ -168,7 +168,9 @@ function startGame(fresh) {
   if (G.save.car) { const q = W.poi.myCar; spawnMyCar(q.x, q.y, q.a); }
   if (s && s.stats) Object.assign(G.stats, s.stats);
   G.hour = s && s.hour ? s.hour : 18.6;
-  const start = G.save.story === 0 ? W.poi.prison : W.poi.garage;
+  let start = G.save.story === 0 ? W.poi.prison : W.poi.garage;
+  // coming back: stand a few steps from the garage marker, so the next mission waits until Loko walks in
+  if (G.save.story > 0) for (const [dx, dy] of [[0, 110], [110, 0], [-110, 0], [0, -110], [0, 150]]) if (!pointInSolid(start.x + dx, start.y + dy, 14)) { start = { x: start.x + dx, y: start.y + dy }; break; }
   if (!G.player) newPlayer(start.x, start.y);
   G.place(start.x, start.y);
   const p = G.player;
@@ -406,6 +408,11 @@ function robberies(dt) {
   for (const st of W.stores) {
     if (st.cool > 0) st.cool -= dt;
     if (st.dead && st.cool <= 0 && !inView(st.cashier.x, st.cashier.y)) { st.dead = false; spawnClerk(st); }
+    // a clerk who pulled a shotgun calms down once Loko has been gone a while: the store opens again
+    if (st.fight && st.clerk && st.clerk.alive) {
+      if (dist(p.x, p.y, st.cashier.x, st.cashier.y) > 600 && !inView(st.cashier.x, st.cashier.y)) st.calm = (st.calm || 0) + dt; else st.calm = 0;
+      if (st.calm >= 20) { st.clerk.alive = false; st.clerk.gone = true; spawnClerk(st); st.calm = 0; st.cool = 60; }
+    }
     const inside = p.x > st.x && p.x < st.x + st.w && p.y > st.y && p.y < st.y + st.h && !p.inCar;
     const ck = st.clerk;
     if (!inside || !ck || !ck.alive || st.fight) { st.rob = 0; if (ck) ck.handsUp = false; continue; }
@@ -414,7 +421,8 @@ function robberies(dt) {
     G.offer('שדוד את הקופה', 'KeyE', 4);
     const holding = Input.down('KeyE');
     if (holding) p.a = Math.atan2(ck.y - p.y, ck.x - p.x);
-    if ((da < 0.5 || holding) && p.weapon) {
+    // once the clerk has his hands up he keeps filling the bag while Loko stays in the store
+    if ((da < 0.5 || holding || st.rob > 0) && p.weapon) {
       if (!st.rob && Math.random() < (st.casino ? 0.5 : 0.15)) {
         // this clerk keeps a shotgun under the counter
         st.fight = true; ck.team = 'guard'; ck.ctrl = 'combat'; ck.aggro = true; ck.weapon = 'shotgun'; ck.mag = 6; ck.hp = ck.maxhp = 90; ck.acc = 1.3; ck.handsUp = false; ck.ai = { think: 0 };
@@ -422,12 +430,14 @@ function robberies(dt) {
         continue;
       }
       st.rob = (st.rob || 0) + dt; ck.handsUp = true;
-      G.prompt('תמשיך לכוון… הקופאי מרוקן את הקופה'); G.progress(st.rob / 2.5);
+      G.prompt('הקופאי מרוקן את הקופה — אל תצא מהחנות'); G.progress(st.rob / 2.5);
       if (!ck.say) ck.say = { text: pick(['בסדר, בסדר!', 'רק אל תירה!', 'הנה, קח הכל!']), t: 2 };
       if (st.rob >= 2.5) {
         st.rob = 0; st.cool = 240; ck.handsUp = false;
         const amt = randi(st.pay[0], st.pay[1]);
-        addPickup(lerp(st.cashier.x, st.door.x, 0.4), lerp(st.cashier.y, st.door.y, 0.4), 'cash', amt);
+        // drop the cash on the customer side of the counter, never inside it
+        let f = 0.4; while (f < 1 && pointInSolid(lerp(st.cashier.x, st.door.x, f), lerp(st.cashier.y, st.door.y, f), 8)) f += 0.05;
+        addPickup(lerp(st.cashier.x, st.door.x, f), lerp(st.cashier.y, st.door.y, f), 'cash', amt);
         setWanted(Math.max(G.wanted, st.casino ? 3 : 2));
         G.stats.stores++;
         if (Math.random() < 0.5) Voice.say('loko', pick(['תודה רבה! נתראה בפעם הבאה.', 'כסף קל.', 'יאללה, זזים!']));
@@ -924,15 +934,44 @@ function drawMinimap() {
 
 /* ---------------- HUD (DOM) ---------------- */
 let _obj = '', _prompt = '', _promptSet = false, _prog = -1, _progSet = false;
-G.objective = t => { if (t !== _obj) { _obj = t; $('obj').textContent = t; $('obj').hidden = !t; } };
+G.objective = t => { if (t !== _obj) { _obj = t; $('obj').textContent = t; $('obj').hidden = !t; placeSteps(); } };
+function placeSteps() {
+  const o = $('obj'), st = $('steps');
+  if (!G.touch) { st.style.top = ''; return; }
+  st.style.top = o.hidden ? '' : (o.offsetTop + o.offsetHeight + 4) + 'px';
+}
 G.prompt = t => { _promptSet = true; if (t !== _prompt) { _prompt = t; $('prompt').textContent = t; } };
 G.progress = k => { _progSet = true; _prog = clamp(k, 0, 1); };
-let toastT = 0;
-G.toast = t => { const e = $('toast'); e.textContent = t; e.hidden = false; toastT = Math.max(2.6, t.length * 0.065); };
+// on a phone, hints name the on-screen buttons instead of keyboard keys
+const TOUCH_TEXT = [
+  ['ולחץ F (במגע: הכפתור הצהוב מימין)', 'ולחץ על הכפתור הצהוב'],
+  ['כוון עליהם וירה. R — טעינה.', 'כוון עליהם עם הכוונת האדומה — היא יורה לבד.'],
+  ['היכנס (F)', 'היכנס (הכפתור הצהוב)'],
+  ['צא מהרכב (F)', 'צא מהרכב (הכפתור הצהוב)'],
+  ['והחזק E (במגע: להחזיק את הכפתור הצהוב)', 'והחזק את הכפתור הצהוב'],
+  ['X — מנמן מוריד 2 כוכבים.', 'התמונה של מנמן משמאל מורידה 2 כוכבים.'],
+  ['X — מנמן מוריד שני כוכבים.', 'התמונה של מנמן משמאל מורידה שני כוכבים.'],
+  ['(מקש 4)', '(כפתור הנשק)'],
+  ['רימון (G)', 'רימון (💣)'],
+  ['C — ג׳וג׳ו מנקה את כל הכוכבים.', 'התמונה של ג׳וג׳ו משמאל מנקה את כל הכוכבים.'],
+  ['Z — S מסמן את כולם.', 'התמונה של S משמאל מסמנת את כולם.'],
+  ['ניטרו — Shift.', 'ניטרו — הכפתור מימין.'],
+  ['לחץ Z — אני אסמן', 'לחץ על התמונה שלי משמאל — אני אסמן'],
+  ['T — המכונאי מביא אותו אליך מכל מקום.', 'בטלפון 📱 — המכונאי מביא אותו אליך מכל מקום.'],
+  [' · מקש G · כפתור 💣', ' · כפתור 💣'], [' · מקש Y · כפתור 🔥', ' · כפתור 🔥'], [' · מקש B · כפתור ❤️', ' · כפתור ❤️'],
+];
+function forTouch(t) { if (!G.touch || !t) return t; for (const [a, b] of TOUCH_TEXT) if (t.includes(a)) t = t.replace(a, b); return t; }
+let toastT = 0, toastNext = null;
+G.toast = t => {
+  t = forTouch(t);
+  // on a phone the big title and a toast would sit on each other: the toast waits for the title to go
+  if (G.touch && bannerT > 0.3) { toastNext = t; return; }
+  const e = $('toast'); e.textContent = t; e.hidden = false; toastT = Math.max(2.6, t.length * 0.065);
+};
 let bannerT = 0;
-G.banner = (t, s, d = 2.5) => { $('bT').textContent = t; $('bS').textContent = s || ''; const e = $('banner'); e.hidden = false; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); bannerT = d; };
+G.banner = (t, s, d = 2.5) => { s = forTouch(s); $('bT').textContent = t; $('bS').textContent = s || ''; const e = $('banner'); e.hidden = false; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); bannerT = d; };
 const radioQ = []; let radioT = 0;
-G.radio = (who, text) => { radioQ.push([who, text]); if (radioT <= 0) nextRadio(); };
+G.radio = (who, text) => { radioQ.push([who, forTouch(text)]); if (radioT <= 0) nextRadio(); };
 function nextRadio() {
   const r = radioQ.shift();
   const el = $('radio');
@@ -950,11 +989,11 @@ G.dlg = {
   active: false, lines: [], i: 0, shown: 0, done: null,
   play(lines, done) {
     this.lines = lines; this.i = 0; this.done = done; this.active = true;
-    $('dlg').hidden = false; $('letter').hidden = false;
+    $('dlg').hidden = false; $('letter').hidden = false; document.body.classList.add('dlg');
     this.show();
   },
   show() {
-    const [who, text] = this.lines[this.i];
+    const who = this.lines[this.i][0], text = forTouch(this.lines[this.i][1]);
     $('dImg').src = portrait(who);
     $('dImg').hidden = who === 'narrator';
     $('dName').textContent = CHAR[who].name;
@@ -981,7 +1020,7 @@ G.dlg = {
     this.show();
   },
   close() {
-    this.active = false; $('dlg').hidden = true; $('letter').hidden = true; Voice.stop();
+    this.active = false; $('dlg').hidden = true; $('letter').hidden = true; document.body.classList.remove('dlg'); Voice.stop();
     const f = this.done; this.done = null; if (f) f();
   },
 };
@@ -994,6 +1033,8 @@ function updateHUD(dt) {
   // the context button and the controls that fit the moment
   const off = bestOffer();
   G.actKey = off ? off.key : null;
+  const ba = $('bAct');
+  if (ba._held && !ba._k && G.actKey) { ba._k = G.actKey; Input.press(ba._k); ba.classList.add('on'); }
   document.body.classList.toggle('playing', G.state !== 'title');
   if (G.touch) {
     const lbl = off ? off.label : '';
@@ -1011,6 +1052,7 @@ function updateHUD(dt) {
   _progSet = false;
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').hidden = true; }
+  if (toastNext && bannerT <= 0.3) { const t = toastNext; toastNext = null; G.toast(t); }
   if (radioT > 0) { radioT -= dt; if (radioT <= 0) nextRadio(); }
   if (G.boss && G.boss.alive) {
     $('boss').hidden = false; $('bossN').textContent = G.boss.name;
@@ -1096,7 +1138,7 @@ function renderShop() {
     else html += `<button class="item gun own" data-ammo="${k}" ${G.money < ammoPrice ? 'disabled' : ''}><b>${w.name} <u>שלך · ${inv.ammo} כדורים</u></b><small>תחמושת +${ammoN} ${stats}</small><span>${fmtMoney(ammoPrice)}</span></button>`;
     void dps;
   }
-  html += GEAR.map((it, i) => `<button class="item" data-gear="${i}" ${G.money < it.price ? 'disabled' : ''}><b>${it.name}</b><small>${it.sub}</small><span>${fmtMoney(it.price)}</span></button>`).join('');
+  html += GEAR.map((it, i) => `<button class="item" data-gear="${i}" ${G.money < it.price ? 'disabled' : ''}><b>${it.name}</b><small>${forTouch(it.sub)}</small><span>${fmtMoney(it.price)}</span></button>`).join('');
   $('shopList').innerHTML = html;
 }
 $('shopList').addEventListener('click', e => {
@@ -1288,6 +1330,7 @@ function enableTouch() {
   if (G.touch) return;
   G.touch = Input.touch = true;
   document.body.classList.add('touch');
+  $('dHint').textContent = 'גע במסך כדי להמשיך';
   if (G.state !== 'title') $('touch').hidden = false;
   placeSticks();
 }
@@ -1297,12 +1340,15 @@ for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEven
 document.addEventListener('contextmenu', e => { if (G.state !== 'title') e.preventDefault(); });
 const stickEls = { L: $('stL'), R: $('stR') };
 /* where each stick rests when no thumb is on it */
+// --k shrinks the right-thumb arc on short screens (iPhone SE), so the top buttons stay clear of the money
+function touchScale() { return clamp((innerHeight - 86) / 260, 0.82, 1); }
 function restPos(side) {
-  const cs = getComputedStyle(document.documentElement);
+  const cs = getComputedStyle(document.documentElement), k = touchScale();
   const sb = parseFloat(cs.getPropertyValue('--sb')) || 8, sl = parseFloat(cs.getPropertyValue('--sl')) || 10, sr = parseFloat(cs.getPropertyValue('--sr')) || 10;
-  return side === 'L' ? { x: sl + 140, y: innerHeight - sb - 96 } : { x: innerWidth - sr - 168, y: innerHeight - sb - 112 };
+  return side === 'L' ? { x: sl + 180 * k, y: innerHeight - sb - 100 * k } : { x: innerWidth - sr - 170 * k, y: innerHeight - sb - 108 * k };
 }
 function placeSticks() {
+  document.documentElement.style.setProperty('--k', touchScale().toFixed(3));
   for (const side of ['L', 'R']) {
     if (Input[side].on) continue;
     const el = stickEls[side], q = restPos(side);
@@ -1368,10 +1414,11 @@ for (const b of document.querySelectorAll('#touch [data-key]')) {
   b.addEventListener('touchstart', e => {
     e.preventDefault(); e.stopPropagation(); Snd.init();
     if (G.dlg.active) { G.dlg.advance(); return; }
+    b._held = true; // held before there is anything to do: updateHUD presses it when an action shows up
     const k = G.actKey; if (!k) return;
     b._k = k; Input.press(k); b.classList.add('on');
   }, { passive: false });
-  const up = e => { e.preventDefault(); if (b._k) Input.release(b._k); b._k = null; b.classList.remove('on'); };
+  const up = e => { e.preventDefault(); b._held = false; if (b._k) Input.release(b._k); b._k = null; b.classList.remove('on'); };
   b.addEventListener('touchend', up); b.addEventListener('touchcancel', up);
 }
 /* weapon button: tap for the next weapon, hold for the weapon wheel */
@@ -1531,5 +1578,10 @@ window.__loko = {
   tp(x, y) { G.place(x, y); },
 };
 
+// save when the game is closed or sent to the background (the autosave runs only every 20 s);
+// not during a mission, which restarts from its start, so money picked up there can't be kept twice
+function saveOnLeave() { if (G.player && G.state !== 'title' && !G.mission) G.persist(); }
+addEventListener('pagehide', saveOnLeave);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveOnLeave(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) Voice.stop(); if (document.hidden && G.state === 'play' && !G.dlg.active) openPause(); });
 $('pauseBtn').addEventListener('click', () => { Snd.init(); if (G.state === 'play' && !G.dlg.active) openPause(); else if (G.state === 'pause') closePause(); });
