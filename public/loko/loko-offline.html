@@ -249,7 +249,7 @@ body.touch.dlg #tpad,body.touch.dlg #tabil,body.touch.dlg .stick{visibility:hidd
 #tpad .car,body.incar #tpad .foot{display:none}
 body.incar #tpad .car{display:grid}
 .tset{display:none!important;align-items:center;gap:8px}body.touch .tset{display:flex!important}.tset span{font-size:14px;opacity:.8}.tset b{min-width:44px;text-align:center}.tset button{min-width:48px;min-height:44px;font-size:20px}
-#tabil{position:absolute;left:var(--sl);top:calc(var(--st) + 190px);display:grid;grid-template-columns:48px 48px;gap:8px}
+#tabil{position:absolute;left:var(--sl);top:calc(var(--st) + 202px);display:grid;grid-template-columns:48px 48px;gap:8px}
 #tabil button{width:48px;height:48px;transition:transform .07s ease-out;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,8,20,.55);padding:0;overflow:hidden;color:#fff;touch-action:none}
 #tabil img{width:100%;height:100%;display:block}
 #tabil button.cool{opacity:.4}
@@ -268,6 +268,19 @@ body.incar #tpad .car{display:grid}
 #rotate i{font-size:64px;font-style:normal;display:block;animation:turn 1.6s ease-in-out infinite}
 @keyframes turn{50%{transform:rotate(-90deg)}}
 @media (orientation:portrait){body.touch.playing:not(.portraitOk) #rotate{display:grid}}
+/* holding the phone upright: sticks in the two bottom corners, the buttons in two columns above the right stick,
+   the objective under the money and beside the map, so nothing sits on anything else (centres: right/bottom) */
+@media (orientation:portrait){
+  body.touch #bAct{right:calc(var(--sr) + 52px);bottom:calc(var(--sb) + 222px)}
+  body.touch #bW{right:calc(var(--sr) + 52px);bottom:calc(var(--sb) + 300px)}
+  body.touch #bG,body.touch #bNitro{right:calc(var(--sr) + 140px);bottom:calc(var(--sb) + 215px)}
+  body.touch #bM{right:calc(var(--sr) + 140px);bottom:calc(var(--sb) + 285px)}
+  body.touch #bH,body.touch #bHorn{right:calc(var(--sr) + 140px);bottom:calc(var(--sb) + 355px)}
+  body.touch #bBrake{right:calc(var(--sr) + 52px);bottom:calc(var(--sb) + 222px)}
+  body.touch.incar #bAct{right:calc(var(--sr) + 140px);bottom:calc(var(--sb) + 285px)}
+  html body.touch #obj{top:calc(var(--st) + 66px);left:calc(var(--sl) + 118px);right:calc(var(--sr) + 6px);transform:none;max-width:none;text-align:center}
+  html body.touch #steps{display:none}
+}
 body.touch #abil,body.touch #wbar,body.touch #wbox{display:none}
 body.touch #pauseBtn{left:var(--sl);top:var(--st)}
 body.touch #phoneBtn{left:calc(var(--sl) + 54px);top:var(--st)}
@@ -290,6 +303,8 @@ body.touch #toast{bottom:auto;top:calc(var(--st) + 128px);font-size:14px;max-wid
 /* driving on a phone: a slim speed strip at the very bottom, clear of the weapon button */
 body.touch #speedo{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 2px);min-width:0;padding:3px 10px;display:grid;grid-template-columns:auto auto 64px;align-items:center;gap:2px 8px}
 body.touch #speedo[hidden]{display:none}
+/* short screens (iPhone SE): the bottom strip would touch both sticks, so the speedo sits under the objective */
+@media (max-height:340px) and (orientation:landscape){body.touch #speedo{bottom:auto;top:calc(var(--st) + 48px)}body.touch.incar #steps{display:none}}
 body.touch #speedo b{font-size:22px;grid-row:span 2}
 body.touch #speedo small{grid-row:span 2;font-size:11px}
 body.touch #speedo .bar{margin:2px 0;width:64px}
@@ -668,7 +683,7 @@ html[data-offline] #share .pc{display:none}
           <li>כפתור הנשק: נגיעה — הנשק הבא, החזקה — גלגל נשקים. 💣 רימון, 🔥 מולוטוב, ❤️ ערכת עזרה.</li>
           <li>ברכב: מכוונים את הג׳ויסטיק לכיוון הנסיעה. ניטרו, בלם וצופר מימין.</li>
           <li>📱 למעלה — הטלפון: עבודות, מסלול לקזינו ולבית החולים, והפעלה או כיבוי של הקולות.</li>
-          <li>🎙️ לכל דמות יש קול משלה. הקולות הוקלטו מראש בעזרת מודל קול פתוח (Chatterbox, רישיון MIT), ולכן הם עובדים גם בלי אינטרנט.</li>
+          <li>🎙️ לכל דמות יש קול משלה. הקולות הוקלטו מראש בעזרת מודלים פתוחים (Chatterbox לקול ו־Phonikud לניקוד, רישיון MIT), ולכן הם עובדים גם בלי אינטרנט.</li>
           <li>⭐ כישורים — עבודות, שוד, קרבות והחלקות נותנים ניסיון. בכל רמה חדשה מקבלים נקודה לשדרוג בטלפון (במחשב: מקש K).</li>
           <li>🔥 רצף: חיסולים בהפרש של פחות מ־4 שניות זה מזה נותנים כסף וניסיון נוספים.</li>
           <li>⚙️ בתפריט ההפסקה אפשר להגדיל, להקטין ולהפוך לשקופים את הכפתורים על המסך.</li>
@@ -6611,6 +6626,7 @@ const TouchSet = {
   apply() {
     const r = document.documentElement.style;
     r.setProperty('--bs', this.bs.toFixed(2)); r.setProperty('--bo', this.bo.toFixed(2));
+    if (typeof placeSticks === 'function' && G.touch) placeSticks();
     $('tsBs').textContent = Math.round(this.bs * 100) + '%'; $('tsBo').textContent = Math.round(this.bo * 100) + '%';
   },
   step(k, d) {
@@ -6625,10 +6641,16 @@ TouchSet.load();
 function restPos(side) {
   const cs = getComputedStyle(document.documentElement), k = touchScale();
   const sb = parseFloat(cs.getPropertyValue('--sb')) || 8, sl = parseFloat(cs.getPropertyValue('--sl')) || 10, sr = parseFloat(cs.getPropertyValue('--sr')) || 10;
+  // upright phone: one stick in each bottom corner (the buttons sit above the right one)
+  if (innerHeight > innerWidth) return side === 'L' ? { x: sl + 78, y: innerHeight - sb - 100 } : { x: innerWidth - sr - 78, y: innerHeight - sb - 100 };
   return side === 'L' ? { x: sl + 180 * k, y: innerHeight - sb - 100 * k } : { x: innerWidth - sr - 170 * k, y: innerHeight - sb - 108 * k };
 }
 function placeSticks() {
-  document.documentElement.style.setProperty('--k', touchScale().toFixed(3));
+  const k = touchScale();
+  document.documentElement.style.setProperty('--k', k.toFixed(3));
+  // bigger buttons only where there is room: on short screens they would reach the sticks
+  const bs = TouchSet.bs <= 1 || innerHeight > innerWidth ? TouchSet.bs : Math.min(TouchSet.bs, Math.max(1, 1 + (k - 0.9) * 1.5));
+  document.documentElement.style.setProperty('--bs', bs.toFixed(2));
   for (const side of ['L', 'R']) {
     if (Input[side].on) continue;
     const el = stickEls[side], q = restPos(side);
@@ -6637,7 +6659,8 @@ function placeSticks() {
   }
 }
 addEventListener('resize', placeSticks);
-addEventListener('orientationchange', () => setTimeout(() => { resize(); placeSticks(); }, 250));
+// iPhone reports the new size a little after it turns: lay out again twice
+addEventListener('orientationchange', () => { for (const ms of [250, 700]) setTimeout(() => { resize(); placeSticks(); }, ms); });
 function stickStart(side, t) {
   const s = Input[side];
   s.on = true; s.id = t.identifier; s.x = s.y = 0; s.t0 = performance.now(); s.moved = 0;
@@ -7020,7 +7043,7 @@ Object.assign(window.__loko, { Perks, Weather });
     // the message shows once the game's own worker has finished saving every file
     let tries = 0;
     const check = () => navigator.serviceWorker.getRegistration('./').then(reg => {
-      if (reg && reg.active && /\/loko\/$/.test(reg.scope)) return caches.has('loko-v8').then(ok => { if (ok) $('offOk').hidden = false; else throw 0; });
+      if (reg && reg.active && /\/loko\/$/.test(reg.scope)) return caches.has('loko-v9').then(ok => { if (ok) $('offOk').hidden = false; else throw 0; });
       throw 0;
     }).catch(() => { if (++tries < 60) setTimeout(check, 1000); });
     check();

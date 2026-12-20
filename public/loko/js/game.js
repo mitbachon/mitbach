@@ -1386,6 +1386,7 @@ const TouchSet = {
   apply() {
     const r = document.documentElement.style;
     r.setProperty('--bs', this.bs.toFixed(2)); r.setProperty('--bo', this.bo.toFixed(2));
+    if (typeof placeSticks === 'function' && G.touch) placeSticks();
     $('tsBs').textContent = Math.round(this.bs * 100) + '%'; $('tsBo').textContent = Math.round(this.bo * 100) + '%';
   },
   step(k, d) {
@@ -1400,10 +1401,16 @@ TouchSet.load();
 function restPos(side) {
   const cs = getComputedStyle(document.documentElement), k = touchScale();
   const sb = parseFloat(cs.getPropertyValue('--sb')) || 8, sl = parseFloat(cs.getPropertyValue('--sl')) || 10, sr = parseFloat(cs.getPropertyValue('--sr')) || 10;
+  // upright phone: one stick in each bottom corner (the buttons sit above the right one)
+  if (innerHeight > innerWidth) return side === 'L' ? { x: sl + 78, y: innerHeight - sb - 100 } : { x: innerWidth - sr - 78, y: innerHeight - sb - 100 };
   return side === 'L' ? { x: sl + 180 * k, y: innerHeight - sb - 100 * k } : { x: innerWidth - sr - 170 * k, y: innerHeight - sb - 108 * k };
 }
 function placeSticks() {
-  document.documentElement.style.setProperty('--k', touchScale().toFixed(3));
+  const k = touchScale();
+  document.documentElement.style.setProperty('--k', k.toFixed(3));
+  // bigger buttons only where there is room: on short screens they would reach the sticks
+  const bs = TouchSet.bs <= 1 || innerHeight > innerWidth ? TouchSet.bs : Math.min(TouchSet.bs, Math.max(1, 1 + (k - 0.9) * 1.5));
+  document.documentElement.style.setProperty('--bs', bs.toFixed(2));
   for (const side of ['L', 'R']) {
     if (Input[side].on) continue;
     const el = stickEls[side], q = restPos(side);
@@ -1412,7 +1419,8 @@ function placeSticks() {
   }
 }
 addEventListener('resize', placeSticks);
-addEventListener('orientationchange', () => setTimeout(() => { resize(); placeSticks(); }, 250));
+// iPhone reports the new size a little after it turns: lay out again twice
+addEventListener('orientationchange', () => { for (const ms of [250, 700]) setTimeout(() => { resize(); placeSticks(); }, ms); });
 function stickStart(side, t) {
   const s = Input[side];
   s.on = true; s.id = t.identifier; s.x = s.y = 0; s.t0 = performance.now(); s.moved = 0;

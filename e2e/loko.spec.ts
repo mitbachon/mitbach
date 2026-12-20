@@ -143,6 +143,39 @@ test.describe('touch (iPhone landscape)', () => {
     expect(v).toEqual({ bs: '1.10', bo: '0.85' });
   });
 
+  test('turning the phone upright and back never stacks buttons on each other', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, true);
+    const overlaps = () => page.evaluate(() => {
+      const els = [...document.querySelectorAll('#tpad .tb, #tabil button, #phoneBtn, #pauseBtn, #bl, #tr, #obj, .stick')]
+        .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
+      const R = els.map((e) => [e.id || e.className, e.getBoundingClientRect()] as const);
+      const out: string[] = [];
+      for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+        const a = R[i][1], b = R[j][1];
+        if (a.left < b.right - 3 && b.left < a.right - 3 && a.top < b.bottom - 3 && b.top < a.bottom - 3) out.push(`${R[i][0]} x ${R[j][0]}`);
+      }
+      for (const [n, r] of R) if (r.left < -2 || r.top < -2 || r.right > innerWidth + 2 || r.bottom > innerHeight + 2) out.push(`${n} off screen`);
+      return out;
+    });
+    const turn = async (w: number, h: number) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.evaluate(() => dispatchEvent(new Event('orientationchange')));
+      await page.waitForTimeout(900);
+    };
+    const { width, height } = page.viewportSize()!;
+    expect(await overlaps()).toEqual([]);
+    await turn(height, width); // upright
+    await page.tap('#rotOk');
+    expect(await overlaps()).toEqual([]);
+    await page.evaluate(() => { const w = window as any, G = window.G; const c = G.cars.find((c: any) => !c.cop && !c.driver); G.place(c.x, c.y); w.enterCar(G.player, c); });
+    await page.waitForTimeout(300);
+    expect(await overlaps()).toEqual([]);
+    await turn(width, height); // and back
+    expect(await overlaps()).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   test('the skip button ends a conversation and starts what it leads to', async ({ page }) => {
     const errors = watchErrors(page);
     await newGame(page, true);
