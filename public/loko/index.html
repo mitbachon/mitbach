@@ -578,7 +578,7 @@ html[data-offline] #share .pc{display:none}
           <li>כפתור הנשק: נגיעה — הנשק הבא, החזקה — גלגל נשקים. 💣 רימון, 🔥 מולוטוב, ❤️ ערכת עזרה.</li>
           <li>ברכב: מכוונים את הג׳ויסטיק לכיוון הנסיעה. ניטרו, בלם וצופר מימין.</li>
           <li>📱 למעלה — הטלפון: עבודות, מסלול לקזינו ולבית החולים, והפעלה או כיבוי של הקולות.</li>
-          <li>🎙️ לכל דמות יש קול משלה. הקולות הוקלטו מראש בעזרת מודל קול פתוח (Chatterbox, רישיון MIT), ולכן הם עובדים גם בלי אינטרנט.</li>
+          <li>🎙️ לכל דמות יש קול משלה. הקולות הוקלטו מראש בעזרת מודלים פתוחים (Chatterbox לקול ו־Phonikud לניקוד, רישיון MIT), ולכן הם עובדים גם בלי אינטרנט.</li>
           <li>⭐ כישורים — עבודות, שוד, קרבות והחלקות נותנים ניסיון. בכל רמה חדשה מקבלים נקודה לשדרוג בטלפון (במחשב: מקש K).</li>
           <li>🔥 רצף: חיסולים בהפרש של פחות מ־4 שניות זה מזה נותנים כסף וניסיון נוספים.</li>
           <li>⚙️ בתפריט ההפסקה אפשר להגדיל, להקטין ולהפוך לשקופים את הכפתורים על המסך.</li>
@@ -649,7 +649,7 @@ html[data-offline] #share .pc{display:none}
     // the message shows once the game's own worker has finished saving every file
     let tries = 0;
     const check = () => navigator.serviceWorker.getRegistration('./').then(reg => {
-      if (reg && reg.active && /\/loko\/$/.test(reg.scope)) return caches.has('loko-v8').then(ok => { if (ok) $('offOk').hidden = false; else throw 0; });
+      if (reg && reg.active && /\/loko\/$/.test(reg.scope)) return caches.has('loko-v9').then(ok => { if (ok) $('offOk').hidden = false; else throw 0; });
       throw 0;
     }).catch(() => { if (++tries < 60) setTimeout(check, 1000); });
     check();
