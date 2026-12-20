@@ -129,6 +129,70 @@ test.describe('touch (iPhone landscape)', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a passer-by who calms down after running away never freezes Loko', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, true);
+    // a friend who walked beside someone has no walking direction of its own; after a scare it goes back to the sidewalk
+    await page.waitForFunction(() => window.G.humans.some((h: any) => h.team === 'civ' && h.ctrl === 'civ' && h.alive && !h.inCar && h.ai && h.ai.ring), null, { timeout: 20000 });
+    const ok = await page.evaluate(() => {
+      const { G } = window.__loko;
+      const c = G.humans.find((h: any) => h.team === 'civ' && h.ctrl === 'civ' && h.alive && !h.inCar && h.ai && h.ai.ring);
+      if (!c) return false;
+      delete c.ai.dir; c.ai.lead = null; c.ai.cross = null; c.ai.idle = 0; c.ai.panic = 0.05; c.ai.fx = c.x + 50; c.ai.fy = c.y;
+      (window as any).__calm = c;
+      return true;
+    });
+    expect(ok).toBe(true);
+    const start = await page.evaluate(() => ({ x: window.G.player.x, y: window.G.player.y, t: window.G.time }));
+    await page.evaluate(() => {
+      const z = document.getElementById('tzone')!, x0 = 190, y0 = innerHeight - 90;
+      const t = (x: number, y: number) => new Touch({ identifier: 3, target: z, clientX: x, clientY: y });
+      z.dispatchEvent(new TouchEvent('touchstart', { touches: [t(x0, y0)], changedTouches: [t(x0, y0)], bubbles: true, cancelable: true }));
+      z.dispatchEvent(new TouchEvent('touchmove', { touches: [t(x0, y0 - 45)], changedTouches: [t(x0, y0 - 45)], bubbles: true, cancelable: true }));
+    });
+    await page.waitForFunction((t0) => window.G.time - t0 >= 1.2, start.t, { timeout: 20000 });
+    const end = await page.evaluate(() => { const c = (window as any).__calm; return { x: window.G.player.x, y: window.G.player.y, civ: [c.x, c.y, c.mvx, c.mvy].every(Number.isFinite) }; });
+    expect(end.civ).toBe(true);
+    expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeGreaterThan(40);
+    expect(errors).toEqual([]);
+  });
+
+  test('after dying the city is fresh: burned cars and fires are gone, weapons stay with full ammo', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, true);
+    const before = await page.evaluate(() => {
+      const { G } = window.__loko, w = window as any, p = G.player;
+      const car = w.mkCar('sedan', p.x + 300, p.y, 0); w.wreckCar(car);
+      const burning = w.mkCar('sedan', p.x - 300, p.y, 0); burning.burn = 3;
+      w.ignite(p.x + 120, p.y + 40, 30, null, 60, true);
+      G.decals.push({ x: p.x, y: p.y, r: 15, t: 'scorch' });
+      G.inv.uzi.owned = true; G.inv.uzi.ammo = 0; G.inv.uzi.mag = 0; G.inv.pistol.ammo = 0;
+      w.__wreck = car; w.__burning = burning;
+      return { owned: Object.keys(G.inv).filter((k: string) => G.inv[k].owned) };
+    });
+    await page.evaluate(() => window.__loko.G.onPlayerDeath());
+    await page.waitForFunction(() => window.G.state === 'play' && window.G.player.alive, null, { timeout: 20000 });
+    await page.waitForTimeout(200);
+    const after = await page.evaluate(() => {
+      const { G } = window.__loko, w = window as any;
+      return {
+        wreck: G.cars.includes(w.__wreck), burning: G.cars.includes(w.__burning), anyWreck: G.cars.some((c: any) => c.wreck),
+        fires: (G.fires || []).length, decals: G.decals.length,
+        owned: Object.keys(G.inv).filter((k: string) => G.inv[k].owned), uzi: { ...G.inv.uzi }, pistol: G.inv.pistol.ammo,
+      };
+    });
+    expect(after.wreck).toBe(false);
+    expect(after.burning).toBe(false);
+    expect(after.anyWreck).toBe(false);
+    expect(after.fires).toBe(0);
+    expect(after.decals).toBe(0);
+    expect(after.owned).toEqual(before.owned);
+    expect(after.uzi.mag).toBe(32);
+    expect(after.uzi.ammo).toBeGreaterThanOrEqual(96);
+    expect(after.pistol).toBeGreaterThanOrEqual(36);
+    expect(errors).toEqual([]);
+  });
+
   test('button size and transparency are set in the pause menu and kept on the phone', async ({ page }) => {
     await newGame(page, true);
     await page.tap('#pauseBtn');

@@ -205,6 +205,17 @@ G.revivePlayer = function (x, y, armor) {
   G.state = 'play';
   $('death').hidden = true;
 };
+// after a death the city starts fresh: burned and burning cars, fires, bodies and stains are gone;
+// Loko keeps every weapon he owns, with a full magazine and spare ammo
+G.resetWorld = function () {
+  const p = G.player;
+  for (const c of G.cars) if ((c.wreck || c.burn > 0) && !carOccupants(c).some(o => o === p || o.team === 'crew')) c.gone = true;
+  for (const h of G.humans) if (!h.alive && h.temp && h !== p) h.gone = true;
+  G.fires = []; G.flames = []; G.decals = []; G.skids = []; G.bullets = []; G.grenades = []; G.parts = []; G.noise = null;
+  for (const s of W.barrels) { s.fuse = 0; if (s.dead) { s.dead = false; s.respawn = 0; s.hp = s.draw === 'pump' ? 60 : 30; addSolid(s); } }
+  for (const k of WEAP_ORDER) { const v = G.inv[k]; if (!v || !v.owned) continue; v.mag = WEAP[k].mag; v.ammo = Math.max(v.ammo, WEAP[k].mag * 3); }
+  p.mag = G.inv[p.weapon].mag; p.reloadT = 0;
+};
 G.addMoney = function (n) { G.money += n; if (n > 0) G.stats.earned += n; G.moneyPulse = 0.4; };
 
 /* ---------------- death ---------------- */
@@ -219,13 +230,14 @@ G.onPlayerDeath = function (reason) {
   Snd.setEngine(false, 0); Snd.setSiren(0);
 };
 function afterDeath() {
-  if (G.mission && G.mission.cp) { MS.restore(); return; }
+  if (G.mission && G.mission.cp) { MS.restore(); G.resetWorld(); return; }
   if (G.mission) MS.abort();
   const lose = Math.min(2000, Math.floor(G.money * 0.1));
   G.money -= lose;
   clearCops(); setWanted(0);
   const h = W.poi.hospital;
   G.revivePlayer(h.x, h.y, 0);
+  G.resetWorld();
   G.banner('בית החולים נווה־זהב', lose ? `חשבון רפואי: −${fmtMoney(lose)}` : 'שוב על הרגליים', 3);
 }
 

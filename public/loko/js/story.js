@@ -723,7 +723,10 @@ const MS = {
     const cp = m.cp;
     this.cleanup(true);
     G.money = cp.money;
+    // weapons Loko owns when he falls stay his (ammo is filled up again by G.resetWorld)
+    const had = G.inv;
     G.inv = JSON.parse(JSON.stringify(cp.inv));
+    for (const k of WEAP_ORDER) if (had[k] && had[k].owned && G.inv[k]) G.inv[k].owned = true;
     for (const k of WEAP_ORDER) if (G.inv[k].owned) G.inv[k].ammo = Math.max(G.inv[k].ammo, WEAP[k].mag * 3);
     G.gren = Math.max(cp.gren, 2);
     G.revivePlayer(cp.x, cp.y, Math.max(cp.armor, 25));

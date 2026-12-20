@@ -1023,6 +1023,9 @@ function civAI(h, dt) {
     return;
   }
   if (ai.ring) {
+    // a friend who walked with someone (or ran in panic) has no walking direction of its own yet
+    if (ai.dir !== 1 && ai.dir !== -1) ai.dir = 1;
+    if (!isFinite(ai.s)) ai.s = nearestRingS(ai.ring, h.x, h.y);
     // stop now and then: phone calls, window shopping
     ai.next = (ai.next ?? 10) - dt;
     if (ai.idle > 0) {
@@ -1245,7 +1248,8 @@ function separateHumans() {
       const b = hs[j];
       if (!b.alive || b.inCar) continue;
       const dx = b.x - a.x, dy = b.y - a.y;
-      if (Math.abs(dx) > 24 || Math.abs(dy) > 24) continue;
+      // !(<=) also skips a body whose position went bad, so it cannot spread to everyone else (and freeze Loko)
+      if (!(Math.abs(dx) <= 24 && Math.abs(dy) <= 24)) continue;
       const d = Math.hypot(dx, dy), mn = a.r + b.r - 2;
       if (d >= mn || d < 0.01) continue;
       const p = (mn - d) / 2, nx = dx / d, ny = dy / d;
