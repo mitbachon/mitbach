@@ -308,6 +308,67 @@ test.describe('keyboard', () => {
     expect(errors).toEqual([]);
   });
 
+  test('chapter 8 waits for the club; buying it in the phone opens the chapter and pays every morning', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, false);
+    await page.evaluate(() => {
+      const { G, MS } = window.__loko;
+      MS.abort(); G.save.story = 7; G.money = 70000;
+      G.place(G.player.x, G.player.y);
+    });
+    // at the garage without the club: no chapter, a hint instead
+    await page.evaluate(() => { const { G, W } = window.__loko; G.place(W.poi.garage.x, W.poi.garage.y); });
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => !!window.__loko.G.mission)).toBe(false);
+    // buy it from the phone
+    await page.evaluate(() => { const { G, W } = window.__loko; G.place(W.poi.garage.x + 300, W.poi.garage.y + 300); });
+    await page.click('#phoneBtn');
+    await page.click('#phBiz');
+    await page.locator('#bizList button', { hasText: '60,000' }).click();
+    const after = await page.evaluate(() => ({ money: window.__loko.G.money, owned: window.__loko.Biz.owned('club'), inc: window.__loko.Biz.income() }));
+    expect(after).toEqual({ money: 10000, owned: true, inc: 3000 });
+    await page.click('#bizClose');
+    // six in the morning: the club pays
+    await page.evaluate(() => { const { G, Biz } = window.__loko; G.hour = 5.99; Biz.lastHour = 5.99; });
+    await page.waitForFunction(() => window.__loko.G.money >= 13000, null, { timeout: 20000 });
+    // now the garage starts chapter 8
+    await page.evaluate(() => { const { G, W } = window.__loko; G.place(W.poi.garage.x, W.poi.garage.y); });
+    await page.waitForFunction(() => window.__loko.G.mission && window.__loko.G.mission.idx === 7, null, { timeout: 20000 });
+    expect(errors).toEqual([]);
+  });
+
+  test('loading a save with businesses pays nothing until the next morning', async ({ page }) => {
+    await page.goto('/loko/index.html');
+    await page.evaluate(() => localStorage.setItem('loko-save-v1', JSON.stringify({ v: 1, story: 8, abil: { S: true, menman: true, juju: true }, packages: [], money: 5000, gren: 3, hour: 13, biz: { club: true } })));
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('loading')?.hidden === true);
+    // the clock on the title screen was in the small hours (as after a night of playing)
+    await page.evaluate(() => { window.__loko.G.hour = 3; });
+    await page.click('#tCont');
+    await page.waitForFunction(() => window.G && window.G.state === 'play');
+    const t0 = await page.evaluate(() => window.G.time);
+    await page.waitForFunction(t => window.G.time > t + 1.5, t0);
+    expect(await page.evaluate(() => ({ money: window.__loko.G.money, owned: window.__loko.Biz.owned('club') }))).toEqual({ money: 5000, owned: true });
+  });
+
+  test('the Fox helicopter stays to fight with no police stars, and falls when shot down', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, false);
+    // chapter 22, straight to the helicopter
+    await page.evaluate(`(() => {
+      MS.abort(); G.save.story = 21; MS.start(21);
+      while (G.mission.i < 4) { while (G.dlg.active) G.dlg.close(); G.mission.done = true; MS.update(0.016); }
+      while (G.dlg.active) G.dlg.close();
+    })()`);
+    const t0 = await page.evaluate(() => window.G.time);
+    await page.waitForFunction(t => window.G.time > t + 3, t0);
+    const mid: any = await page.evaluate(`({ heli: !!G.heli, leave: G.heli && G.heli.leave, wanted: G.wanted, boss: G.boss && G.boss.name, rpg: G.inv.rpg.owned })`);
+    expect(mid).toEqual({ heli: true, leave: false, wanted: 0, boss: 'השועל', rpg: true });
+    await page.evaluate(`G.heli.hp = 0`);
+    await page.waitForFunction(() => window.G.mission && window.G.mission.i === 5, null, { timeout: 15000 });
+    expect(errors).toEqual([]);
+  });
+
   test('two quick kills make a streak that pays extra', async ({ page }) => {
     await newGame(page, false);
     const r: any = await page.evaluate(`(() => {

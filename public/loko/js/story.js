@@ -28,6 +28,13 @@ function makePortrait(id) {
     tzefa: { bg: '#143a1a', skin: '#c48e66', shirt: '#2f8f3f' },
     guard: { bg: '#2c2c30', skin: '#d0a07c', shirt: '#55585e' },
     narrator: { bg: '#111', skin: '#000', shirt: '#000' },
+    afa: { bg: '#0d3315', skin: '#d8ab86', shirt: '#123d1c' },
+    ronit: { bg: '#10284a', skin: '#e2b896', shirt: '#2b4f8f' },
+    baron: { bg: '#3a2e12', skin: '#e3b894', shirt: '#f2efe6' },
+    fox: { bg: '#3d1a08', skin: '#e0b08a', shirt: '#7a3410' },
+    dana: { bg: '#2a1240', skin: '#e6bf9c', shirt: '#5b2a8a' },
+    mayor: { bg: '#1a2238', skin: '#e6c09e', shirt: '#20304f' },
+    acc: { bg: '#2e3640', skin: '#e2bd9a', shirt: '#d9dde2' },
   }[id];
   const g = x.createRadialGradient(80, 60, 10, 80, 80, 110);
   g.addColorStop(0, shade(P.bg, 0.25)); g.addColorStop(1, P.bg);
@@ -65,12 +72,36 @@ function makePortrait(id) {
     x.fillStyle = '#1b6e28'; x.beginPath(); x.ellipse(80, 44, 28, 18, 0, Math.PI, TAU); x.fill(); x.fillRect(52, 40, 56, 10);
   } else if (id === 'guard') {
     x.fillStyle = '#25262a'; x.beginPath(); x.ellipse(80, 42, 28, 16, 0, Math.PI, TAU); x.fill(); x.fillRect(52, 38, 56, 8);
+  } else if (id === 'afa' || id === 'ronit') {
+    // long hair down to the shoulders
+    x.fillStyle = id === 'afa' ? '#0a0a0a' : '#3b2a1a';
+    x.beginPath(); x.ellipse(80, 46, 30, 22, 0, Math.PI, TAU); x.fill();
+    x.fillRect(50, 44, 10, 56); x.fillRect(100, 44, 10, 56);
+    if (id === 'ronit') { x.fillStyle = '#16213b'; x.beginPath(); x.ellipse(80, 36, 30, 12, 0, Math.PI, TAU); x.fill(); x.fillRect(48, 34, 64, 7); x.fillStyle = '#c9a227'; x.beginPath(); x.arc(80, 30, 4, 0, TAU); x.fill(); }
+    if (id === 'afa') { x.strokeStyle = '#2d8a3a'; x.lineWidth = 3; x.beginPath(); x.moveTo(102, 84); x.bezierCurveTo(110, 96, 96, 104, 104, 116); x.stroke(); }
+  } else if (id === 'fox') {
+    // red slicked hair; the sunglasses are drawn with the eyes below
+    x.fillStyle = '#b8501c'; x.beginPath(); x.ellipse(80, 40, 28, 14, 0, Math.PI, TAU); x.fill(); x.beginPath(); x.moveTo(52, 40); x.lineTo(44, 30); x.lineTo(60, 34); x.fill();
+    x.fillStyle = '#c9a227'; x.fillRect(66, 116, 28, 5);
+  } else if (id === 'dana') {
+    x.fillStyle = '#c07cff'; x.beginPath(); x.ellipse(80, 44, 30, 20, 0, Math.PI, TAU); x.fill(); x.fillRect(50, 42, 10, 36); x.fillRect(100, 42, 10, 36);
+    x.strokeStyle = '#222'; x.lineWidth = 5; x.beginPath(); x.arc(80, 60, 34, Math.PI * 1.05, Math.PI * 1.95); x.stroke();
+    x.fillStyle = '#222'; x.fillRect(44, 56, 10, 18); x.fillRect(106, 56, 10, 18);
+  } else if (id === 'mayor') {
+    // grey side parting, a tie
+    x.fillStyle = '#9a9a9a'; x.beginPath(); x.ellipse(80, 40, 28, 15, 0, Math.PI, TAU); x.fill(); x.fillRect(52, 38, 10, 18);
+    x.fillStyle = '#b8202a'; x.beginPath(); x.moveTo(76, 112); x.lineTo(84, 112); x.lineTo(86, 150); x.lineTo(80, 158); x.lineTo(74, 150); x.fill();
+  } else if (id === 'acc') {
+    x.fillStyle = '#3a2a1a'; x.fillRect(52, 50, 8, 18); x.fillRect(100, 50, 8, 18);
+  } else if (id === 'baron') {
+    x.fillStyle = '#d0d0d0'; x.beginPath(); x.ellipse(80, 40, 27, 13, 0, Math.PI, TAU); x.fill();
+    x.fillStyle = '#c9a227'; x.fillRect(66, 116, 28, 6);
   } else if (id === 'nachash') {
     x.strokeStyle = '#2d8a3a'; x.lineWidth = 3; x.beginPath(); x.moveTo(58, 60); x.bezierCurveTo(50, 40, 70, 30, 66, 50); x.stroke();
   }
   // eyes
-  if (id === 'juju' || id === 'S') {
-    x.fillStyle = id === 'juju' ? '#0b0b0b' : 'rgba(255,255,255,.2)';
+  if (id === 'juju' || id === 'S' || id === 'fox' || id === 'acc') {
+    x.fillStyle = id === 'juju' || id === 'fox' ? '#0b0b0b' : 'rgba(255,255,255,.2)';
     x.strokeStyle = '#0b0b0b'; x.lineWidth = 3;
     x.beginPath(); x.roundRect(60, 58, 17, 11, 3); x.fill(); x.stroke();
     x.beginPath(); x.roundRect(83, 58, 17, 11, 3); x.fill(); x.stroke();
@@ -83,7 +114,7 @@ function makePortrait(id) {
   } else {
     ell(69, 64, 5, 4, '#fff'); ell(91, 64, 5, 4, '#fff'); ell(69, 64, 2.4, 2.4, '#1a1a1a'); ell(91, 64, 2.4, 2.4, '#1a1a1a');
     x.strokeStyle = '#2a1a12'; x.lineWidth = 3; x.beginPath();
-    if (id === 'nachash' || id === 'tzefa' || id === 'golan') { x.moveTo(60, 54); x.lineTo(76, 58); x.moveTo(100, 54); x.lineTo(84, 58); }
+    if (id === 'nachash' || id === 'tzefa' || id === 'golan' || id === 'afa' || id === 'baron') { x.moveTo(60, 54); x.lineTo(76, 58); x.moveTo(100, 54); x.lineTo(84, 58); }
     else { x.moveTo(62, 55); x.quadraticCurveTo(69, 51, 76, 55); x.moveTo(84, 55); x.quadraticCurveTo(91, 51, 98, 55); }
     x.stroke();
   }
@@ -593,7 +624,7 @@ const MISSIONS = [
       G.noPolice = false; setCrew([]);
       for (const k of WEAP_ORDER) { G.inv[k].owned = true; G.inv[k].ammo += WEAP[k].mag * 4; }
       G.gren += 5;
-      setTimeout(() => G.banner('סוף פרק א׳', 'העיר שלכם. המשיכו לשחק חופשי — קופות, חבילות נסתרות ושכונת הנחשים מחכות.', 7), 3600);
+      setTimeout(() => G.banner('סוף מערכה 1', 'הסיפור ממשיך: פרק 7 מחכה במוסך של S. ובינתיים — קופות, חבילות נסתרות ושכונת הנחשים.', 7), 3600);
     },
   },
 ];

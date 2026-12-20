@@ -261,7 +261,7 @@ html[data-offline] #share .pc{display:none}
 @media(max-width:860px){#title .wrap{grid-template-columns:minmax(0,1fr);align-content:start}#title{background:rgba(13,11,22,.82)}}
 @media(max-width:520px){#cards{grid-template-columns:minmax(0,1fr)}}
 .panel{max-width:860px;margin:clamp(12px,5vh,60px) auto;background:rgba(16,13,28,.96);border:2px solid rgba(255,255,255,.1);border-radius:22px;padding:clamp(16px,3vw,32px);box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#pause,#shop,#help,#jobs,#casino,#phone,#skills{background:rgba(5,4,10,.6);backdrop-filter:blur(4px)}
+#pause,#shop,#help,#jobs,#casino,#phone,#skills,#biz{background:rgba(5,4,10,.6);backdrop-filter:blur(4px)}
 .phgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
 @media(max-width:700px){.phgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .phgrid button{border:2px solid rgba(255,255,255,.1);background:#1c1830;border-radius:16px;padding:10px;min-height:92px;font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
@@ -277,6 +277,8 @@ html[data-offline] #share .pc{display:none}
 #skPts{margin:8px 0 0;font-weight:700;opacity:.75}#skPts.has{color:#ffd24a;opacity:1}
 #skList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 @media(max-width:560px){#skList{grid-template-columns:1fr}}
+#bizList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}@media(max-width:700px){#bizList{grid-template-columns:1fr}}
+#bizInc{font-weight:700;color:#ffd24a}.perk .bb{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}.perk .bb button{min-height:40px}.perk button.go{background:rgba(255,255,255,.12);color:#fff}
 .perk{display:flex;align-items:center;gap:10px;background:#1c1830;border:2px solid rgba(255,255,255,.1);border-radius:16px;padding:10px 12px}
 .perk.full{border-color:rgba(255,210,74,.5)}
 .perk .pi{font-size:28px}.perk>div{flex:1;min-width:0}
@@ -451,6 +453,7 @@ html[data-offline] #share .pc{display:none}
       <button data-go="hospital">🏥<b>בית החולים</b><small>טיפול מלא ב־$200</small></button>
       <button data-go="gunshop">🔫<b>הנשקייה של ג׳וג׳ו</b><small>נשקים, אפודים, מולוטוב</small></button>
       <button data-go="jobs">🪑<b>הספסל של מנמן</b><small>סמן מסלול</small></button>
+      <button id="phBiz">💼<b>עסקים</b><small>קונים בכסף, מרוויחים כל בוקר</small></button>
       <button id="phSkills">⭐<b>כישורים</b><small>רמה, ניסיון ושדרוגים</small></button>
       <button id="phMap">🗺️<b>מפה וסטטיסטיקה</b><small>לחיצה על המפה קובעת יעד</small></button>
       <button id="phVoice">קולות</button>
@@ -467,6 +470,14 @@ html[data-offline] #share .pc{display:none}
     <p id="skPts"></p>
     <div id="skList"></div>
     <div class="row"><button id="skClose">חזרה למשחק</button></div>
+  </div>
+</section>
+
+<section id="biz" class="screen" hidden>
+  <div class="panel">
+    <div class="shophead"><div><h2>העסקים של הכנופיה</h2><p>״כסף מלוכלך צריך כתובת.״ כל עסק מכניס כסף כל בוקר בשש, וחלק מהם פותחים פרקים חדשים.</p></div><div id="bizInc"></div></div>
+    <div id="bizList"></div>
+    <div class="row"><button id="bizClose">חזרה למשחק</button></div>
   </div>
 </section>
 
@@ -595,6 +606,7 @@ html[data-offline] #share .pc{display:none}
           <li>📱 למעלה — הטלפון: עבודות, מסלול לקזינו ולבית החולים, והפעלה או כיבוי של הקולות.</li>
           <li>🎙️ לכל דמות יש קול משלה. הקולות הוקלטו מראש בעזרת מודלים פתוחים (Chatterbox לקול ו־Phonikud לניקוד, רישיון MIT), ולכן הם עובדים גם בלי אינטרנט.</li>
           <li>⭐ כישורים — עבודות, שוד, קרבות והחלקות נותנים ניסיון. בכל רמה חדשה מקבלים נקודה לשדרוג בטלפון (במחשב: מקש K).</li>
+          <li>💼 עסקים — אחרי פרק 7 קונים בטלפון מועדון, שטיפת מכוניות, מחסן בנמל, חלק בקזינו, ווילה, ובהמשך גם סוכנות רכב ותחנת דלק. כל עסק מכניס כסף כל בוקר בשש, וחלק מהם פותחים פרקים.</li>
           <li>🔥 רצף: חיסולים בהפרש של פחות מ־4 שניות זה מזה נותנים כסף וניסיון נוספים.</li>
           <li>⚙️ בתפריט ההפסקה אפשר להגדיל, להקטין ולהפוך לשקופים את הכפתורים על המסך.</li>
           <li>🌧️ לפעמים יורד גשם: הכביש חלק יותר, אז בולמים מוקדם בסיבובים. בגשם גם המשטרה רואה פחות רחוק, וקל יותר לברוח.</li>
@@ -636,6 +648,9 @@ html[data-offline] #share .pc{display:none}
 <script src="js/fx.js"></script>
 <script src="js/game.js"></script>
 <script src="js/perks.js"></script>
+<script src="js/story2.js"></script>
+<script src="js/story3.js"></script>
+<script src="js/story4.js"></script>
 <script>
 { for (const img of document.querySelectorAll('img[data-p]')) img.src = portrait(img.dataset.p); }
 {
@@ -664,7 +679,7 @@ html[data-offline] #share .pc{display:none}
     // the message shows once the game's own worker has finished saving every file
     let tries = 0;
     const check = () => navigator.serviceWorker.getRegistration('./').then(reg => {
-      if (reg && reg.active && /\/loko\/$/.test(reg.scope)) return caches.has('loko-v10').then(ok => { if (ok) $('offOk').hidden = false; else throw 0; });
+      if (reg && reg.active && /\/loko\/$/.test(reg.scope)) return caches.has('loko-v11').then(ok => { if (ok) $('offOk').hidden = false; else throw 0; });
       throw 0;
     }).catch(() => { if (++tries < 60) setTimeout(check, 1000); });
     check();

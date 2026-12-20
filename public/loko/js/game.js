@@ -66,7 +66,7 @@ function freshInv() {
 G.persist = function () {
   if (!G.player) return;
   G.inv[G.player.weapon].mag = G.player.mag;
-  const data = { v: 1, story: G.save.story, abil: G.save.abil, packages: G.save.packages, car: G.save.car, xp: G.save.xp, perks: G.save.perks, money: G.money, inv: G.inv, gren: G.gren, medkits: G.medkits, molo: G.molo, stats: G.stats, hour: G.hour };
+  const data = { v: 1, story: G.save.story, abil: G.save.abil, packages: G.save.packages, car: G.save.car, xp: G.save.xp, perks: G.save.perks, biz: G.save.biz, money: G.money, inv: G.inv, gren: G.gren, medkits: G.medkits, molo: G.molo, stats: G.stats, hour: G.hour };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* storage may be blocked */ }
   window.claude?.hot?.snapshot?.(() => data);
 };
@@ -79,6 +79,10 @@ function loadSave() {
 function buildWorld() {
   genCity();
   extraWorld();
+  act2World();
+  act2Places();
+  act3Places();
+  act4Places();
   for (const p of W.parked) mkCar(p.model || pick(['sedan', 'sedan', 'van', 'sport', 'pickup', 'taxi']), p.x, p.y, p.a, { color: p.color });
   for (const st of W.stores) {
     spawnClerk(st);
@@ -167,6 +171,7 @@ function startGame(fresh) {
   Voice.unlock();
   G.save = s ? { story: s.story, abil: s.abil, packages: s.packages || [], car: s.car || null } : { story: 0, abil: { S: false, menman: false, juju: false }, packages: [], car: null };
   Perks.init(s);
+  Biz.init(s);
   if (G.save.car) { const q = W.poi.myCar; spawnMyCar(q.x, q.y, q.a); }
   if (s && s.stats) Object.assign(G.stats, s.stats);
   G.hour = s && s.hour ? s.hour : 18.6;
@@ -232,13 +237,15 @@ G.onPlayerDeath = function (reason) {
 function afterDeath() {
   if (G.mission && G.mission.cp) { MS.restore(); G.resetWorld(); return; }
   if (G.mission) MS.abort();
-  const lose = Math.min(2000, Math.floor(G.money * 0.1));
+  // owning the villa: wake up there, with no hospital bill
+  const villa = Biz.owned('villa') && W.poi.villaHome;
+  const lose = villa ? 0 : Math.min(2000, Math.floor(G.money * 0.1));
   G.money -= lose;
   clearCops(); setWanted(0);
-  const h = W.poi.hospital;
+  const h = villa ? W.poi.villaHome : W.poi.hospital;
   G.revivePlayer(h.x, h.y, 0);
   G.resetWorld();
-  G.banner('בית החולים נווה־זהב', lose ? `חשבון רפואי: −${fmtMoney(lose)}` : 'שוב על הרגליים', 3);
+  G.banner(villa ? 'הווילה על הגבעה' : 'בית החולים נווה־זהב', lose ? `חשבון רפואי: −${fmtMoney(lose)}` : 'שוב על הרגליים', 3);
 }
 
 /* ---------------- player ---------------- */
@@ -514,6 +521,7 @@ function freeRoam(dt) {
     if (d < 46) {
       if (p.inCar) G.prompt('צא מהרכב כדי להתחיל שליחות');
       else if (G.wanted > 0) G.prompt('אבד את המשטרה קודם');
+      else if (MISSIONS[G.save.story].need && !Biz.owned(MISSIONS[G.save.story].need)) { G.prompt(needBizText(MISSIONS[G.save.story].need)); if ((G.needT || 0) < G.time) { G.needT = G.time + 8; G.toast(needBizText(MISSIONS[G.save.story].need)); } }
       else MS.start(G.save.story);
     }
   }
@@ -578,7 +586,7 @@ const gps = { t: 0, pts: null, col: '#ffd24a' };
 function gpsTarget() {
   const m = G.mission;
   if (m && m.marker) return { x: m.marker.x, y: m.marker.y, col: '#ffd24a' };
-  if (m && m.d) for (const k of ['tzefa', 'golan']) { const e = m.d[k]; if (e && e.alive && e.mission && m.st && !m.st.cut) { const t = targetPos(e); return { x: t.x, y: t.y, col: '#ff3b4f' }; } }
+  if (m && m.d) for (const k of ['tzefa', 'golan', 'chase']) { const e = m.d[k]; if (e && e.alive && e.mission && m.st && !m.st.cut) { const t = targetPos(e); return { x: t.x, y: t.y, col: '#ff3b4f' }; } }
   if (G.waypoint) return { x: G.waypoint.x, y: G.waypoint.y, col: '#c77dff' };
   return null;
 }
@@ -1582,6 +1590,7 @@ function frame(now) {
     else if (G.state === 'jobs') Jobs.close();
     else if (G.state === 'phone') Phone.close();
     else if (G.state === 'skills') Perks.close();
+    else if (G.state === 'biz') Biz.close();
     if (!$('wheel').hidden) $('wheel').hidden = true;
     if (!$('help').hidden) $('help').hidden = true;
   }
@@ -1623,7 +1632,7 @@ function step(rdt) {
   G.trauma = Math.max(0, G.trauma - rdt * 1.6);
   if (G.noise) { G.noise.t -= rdt; if (G.noise.t <= 0) G.noise = null; }
   Snd.intensity = clamp((G.wanted > 0 ? 0.5 + G.wanted * 0.1 : 0) + (G.mission && G.mission.d && G.mission.d.enemies && alive(G.mission.d.enemies) ? 0.6 : 0) + (G.rageT > 0 ? 0.5 : 0), 0, 1);
-  if (G.state === 'play') updatePlayer(rdt);
+  if (G.state === 'play') { updatePlayer(rdt); Biz.tick(); Biz.perks(); }
   updateHuman(G.player, rdt);
   for (const h of G.humans) if (h !== G.player && !(h.team === 'crew' && !h.active)) updateHuman(h, wdt);
   for (const c of G.cars) updateCar(c, c.driver === G.player ? rdt : wdt);
