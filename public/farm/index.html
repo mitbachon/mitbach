@@ -1060,7 +1060,7 @@ function lateCloud(d) { // the account answered after the game had started
   }
   cloud.ready = true;
 }
-$('cloudYes').onclick = () => { resetting = true; try { localStorage.removeItem(KEY); } catch (e) { } dropBak(); location.reload(); };
+$('cloudYes').onclick = () => { resetting = true; try { localStorage.removeItem(KEY); } catch (e) { } dropBak(); reloadClean(); };
 $('cloudNo').onclick = () => { $('cloudq').classList.remove('on'); cloud.hold = false; cloudPush(true); };
 
 // derived stats from upgrades
@@ -3227,7 +3227,7 @@ async function startChapter2() {
   resetting = true;
   try { localStorage.setItem(KEY, JSON.stringify(n)); localStorage.setItem(BAK, JSON.stringify(n)); sessionStorage.setItem('gf-ch', '2'); } catch (e) { }
   if (cloud.ref) { try { await Promise.race([cloud.ref.set({ v: 1, t: n.t, lvl: n.lvl, save: JSON.stringify(n) }), wait(5000)]); } catch (e) { } }
-  location.reload();
+  reloadClean();
 }
 
 // ---------------------------------------------------------------- lobby
@@ -3343,7 +3343,7 @@ $('codeLoad').onclick = async () => {
   resetting = true; d.t = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(d)); localStorage.setItem(BAK, JSON.stringify(d)); } catch (e) { }
   if (cloud.ref) { try { await Promise.race([cloud.ref.set({ v: 1, t: d.t, lvl: d.lvl, save: JSON.stringify(d) }), wait(5000)]); } catch (e) { } }
-  location.reload();
+  reloadClean();
 };
 $('bhome').onclick = () => openLobby();
 addEventListener('keydown', e => { if (e.code === 'Escape' && started) { if (lobbyOn) $('play').click(); else openLobby(); } });
@@ -3419,6 +3419,13 @@ let daily = null;
 let offline = 0;
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const STANDALONE = navigator.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
+function reloadClean() { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } location.reload(); } // a farm left in the link must not come back after a reset or an import
+let linkT = 0;
+function keepInLink(now) { // on iPhone, the open tab's link also holds the farm, so coming back to the tab brings it back even if Safari cleared its storage
+  if (!IOS || STANDALONE || !booted || resetting || typeof window.claude?.use === 'function') return;
+  const t = performance.now(); if (!now && t - linkT < 20000) return; linkT = t;
+  try { history.replaceState(null, '', location.pathname + location.search + '#gf=' + encodeURIComponent(encSave(serialize()))); } catch (e) { }
+}
 function hashSave() { const m = /[#&]gf=([^&]+)/.exec(location.hash || ''); if (!m) return null; try { return decSave(decodeURIComponent(m[1])); } catch (e) { return null; } }
 function homeTip() { // on iPhone, the farm is kept for good only in its own home-screen app
   const el = $('homeTip');
@@ -3431,7 +3438,7 @@ function homeTip() { // on iPhone, the farm is kept for good only in its own hom
       if (!d) { $('tipMsg').textContent = ' לא מצאתי קוד. אפשר גם להדביק אותו בלשונית "עוד".'; setTab('more'); return; }
       resetting = true; d.t = Date.now();
       try { localStorage.setItem(KEY, JSON.stringify(d)); localStorage.setItem(BAK, JSON.stringify(d)); } catch (e) { }
-      location.reload();
+      reloadClean();
     };
     return;
   }
@@ -3463,7 +3470,7 @@ $('yes').onclick = async () => {
   try { localStorage.removeItem(KEY); sessionStorage.removeItem('gf-ch'); } catch (e) { }
   dropBak();
   if (cloud.ref) { try { await Promise.race([cloud.ref.delete(), wait(5000)]); } catch (e) { } }
-  location.reload();
+  reloadClean();
 };
 $('play').onclick = () => {
   ac(); $('lobby').classList.remove('on'); lobbyOn = false; vel.set(0, 0, 0);
@@ -3509,8 +3516,8 @@ const boot = async hd => {
   try { sessionStorage.removeItem('gf-sw'); } catch (e) { }
   bootT = best?.t || 0;
   restore(best); booted = true; storeCheck(); setTab('stages'); updateCamera(0, true); requestAnimationFrame(t => { last = t; $('fade').style.opacity = 0; setTimeout(() => $('fade').remove(), 600); frame(t); }); };
-addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
-addEventListener('pagehide', () => save(true));
+addEventListener('visibilitychange', () => { if (document.hidden) { save(true); keepInLink(true); } });
+addEventListener('pagehide', () => { save(true); keepInLink(true); });
 document.fonts?.ready?.then(() => { pads.forEach(pd => pd.on && pd.redraw()); });
 
 let last = performance.now(), saveT = 0;
@@ -3522,7 +3529,7 @@ function frame(now) {
   updateItems(dt); updateParticles(dt); updatePops(dt); updateCamera(dt);
   updateLevel(); updateGoal(dt); updateHUD(); updateOverlays(dt);
   rateT += dt; if (rateT > 10) { S.rate = lerp(S.rate, incomeWin / rateT, .3); incomeWin = 0; rateT = 0; }
-  saveT += dt; if (saveT > 4 && !resetting) { saveT = 0; save(); }
+  saveT += dt; if (saveT > 4 && !resetting) { saveT = 0; save(); keepInLink(); }
   // keep counter / cash labels fresh
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
