@@ -229,7 +229,8 @@ function genCasino(b) {
 }
 function drawExtraProp(ctx, p) {
   const { x, y, w, h } = p;
-  if (p.draw === 'ctable') {
+  if (p.draw === 'dj' || p.draw === 'dance') drawStoryProp(ctx, p); // the club of chapter 8 (story2.js)
+  else if (p.draw === 'ctable') {
     ctx.fillStyle = '#4a2a14'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#1f6b3a'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2 - 5, h / 2 - 5, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#fff'; for (let k = 0; k < 3; k++) ctx.fillRect(x + w / 2 - 12 + k * 9, y + h / 2 - 4, 7, 10);

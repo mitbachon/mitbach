@@ -748,12 +748,13 @@ function carAI(c, dt) {
     steerTo(c, tx, ty, ai.speed || 170);
     if (obstacleAhead(c, 70) && !ai.ram) { c.thr = -0.5; }
   } else if (ai.mode === 'chase') {
-    const p = G.player, tgt = p.inCar || p;
+    // ai.tgt: a story car the gang goes after instead of Loko (an escort)
+    const p = G.player, car = ai.tgt && !ai.tgt.wreck && !ai.tgt.gone ? ai.tgt : null, tgt = car || p.inCar || p, inCar = !!(car || p.inCar);
     const d = dist(c.x, c.y, tgt.x, tgt.y);
     const see = d < 560 && los(c.x, c.y, tgt.x, tgt.y);
     if (see) {
-      steerTo(c, tgt.x + (tgt.vx || 0) * 0.3, tgt.y + (tgt.vy || 0) * 0.3, p.inCar ? ai.speed || 400 : d < 160 ? 0 : 300);
-      if (!p.inCar && d < 190 && speedOf(c) < 70 && ai.dismount !== false) dismount(c);
+      steerTo(c, tgt.x + (tgt.vx || 0) * 0.3, tgt.y + (tgt.vy || 0) * 0.3, inCar ? ai.speed || 400 : d < 160 ? 0 : 300);
+      if (!inCar && d < 190 && speedOf(c) < 70 && ai.dismount !== false) dismount(c);
     } else {
       if (!ai.nav || dist(c.x, c.y, ai.nav.x, ai.nav.y) < 70) {
         const a = nearestNode(c.x, c.y), b = nearestNode(tgt.x, tgt.y);
@@ -1304,7 +1305,7 @@ function policeManager(dt) {
   if (G.wanted <= 0) {
     G.lostT = 0;
     for (const c of G.cars) if (c.cop && c.ai && c.ai.mode === 'chase') { c.ai = { mode: 'traffic', ...(() => { const n = nearestNode(c.x, c.y); return { from: n, to: pick(nodeNeighbors(n.i, n.j)) }; })(), speed: 160 }; c.siren = 0; }
-    if (G.heli) G.heli.leave = true;
+    if (G.heli && !G.heli.boss) G.heli.leave = true;
     return;
   }
   const want = [0, 2, 3, 4, 5, 6][G.wanted];
@@ -1360,10 +1361,10 @@ function drawHeli(ctx) {
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(hl.x + 20, hl.y + 30, 34, 14, hl.a, 0, TAU); ctx.fill();
   const [x, y] = proj(hl.x, hl.y, H);
   ctx.save(); ctx.translate(x, y); ctx.rotate(hl.a); const f = 1 + H * PERSP; ctx.scale(f, f);
-  ctx.fillStyle = '#1e2a44'; ctx.beginPath(); ctx.ellipse(0, 0, 26, 13, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = hl.color || '#1e2a44'; ctx.beginPath(); ctx.ellipse(0, 0, 26, 13, 0, 0, TAU); ctx.fill();
   ctx.fillRect(-52, -3, 30, 6); ctx.fillRect(-56, -9, 6, 18);
   ctx.fillStyle = '#9fc4e8'; ctx.beginPath(); ctx.ellipse(12, 0, 10, 8, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#f2f2f2'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('משטרה', -6, 3);
+  ctx.fillStyle = '#f2f2f2'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(hl.label || 'משטרה', -6, 3);
   ctx.strokeStyle = 'rgba(30,30,30,.7)'; ctx.lineWidth = 3;
   for (let k = 0; k < 2; k++) { const a = hl.rot + k * Math.PI / 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * -46, Math.sin(a) * -46); ctx.lineTo(Math.cos(a) * 46, Math.sin(a) * 46); ctx.stroke(); }
   ctx.restore();
