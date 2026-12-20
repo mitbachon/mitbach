@@ -13,6 +13,7 @@ function watchErrors(page: Page) {
   return errors;
 }
 
+// game time is capped at 50 ms a frame, so on a slow CI machine it runs behind the clock: waits on it are generous
 async function newGame(page: Page, touch: boolean) {
   await page.goto('/loko/index.html');
   await page.evaluate(() => localStorage.removeItem('loko-save-v1'));
@@ -63,7 +64,7 @@ test.describe('touch (iPhone landscape)', () => {
     await page.waitForTimeout(120);
     // let go and turn to watch the door for cops: the clerk keeps filling the bag while Loko stays in the store
     await page.evaluate(() => { window.__tap('#bAct', 'touchend'); window.__rand(null); window.G.player.a = Math.PI / 2; });
-    await page.waitForFunction((i) => window.__loko.W.stores[i].cool > 0, i, { timeout: 6000 });
+    await page.waitForFunction((i) => window.__loko.W.stores[i].cool > 0, i, { timeout: 20000 });
     expect(await page.evaluate(() => window.G.stats.stores)).toBe(1);
     expect(errors).toEqual([]);
   });
@@ -77,7 +78,7 @@ test.describe('touch (iPhone landscape)', () => {
     const i = await enterStore(page);
     await page.waitForTimeout(300);
     await page.evaluate(() => window.__rand(null));
-    await page.waitForFunction((i) => window.__loko.W.stores[i].cool > 0, i, { timeout: 6000 });
+    await page.waitForFunction((i) => window.__loko.W.stores[i].cool > 0, i, { timeout: 20000 });
     await page.evaluate(() => { window.__tap('#bAct', 'touchend'); });
   });
 
@@ -243,7 +244,7 @@ test.describe('keyboard', () => {
     await page.keyboard.down('KeyE');
     await page.waitForTimeout(300);
     await page.evaluate(() => window.__rand(null));
-    await page.waitForFunction((i) => window.__loko.W.stores[i].cool > 0, i, { timeout: 6000 });
+    await page.waitForFunction((i) => window.__loko.W.stores[i].cool > 0, i, { timeout: 20000 });
     await page.keyboard.up('KeyE');
     const cash = await page.evaluate(() => window.G.pickups.filter((k: any) => k.kind === 'cash').map((k: any) => !!(window as any).pointInSolid(k.x, k.y, 6)));
     expect(cash.length).toBeGreaterThan(0);
