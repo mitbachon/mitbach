@@ -1620,7 +1620,7 @@ document.fonts && document.fonts.ready ? document.fonts.ready.then(boot, boot) :
 
 /* debug hooks for automated testing */
 window.__loko = {
-  G, W, MS, MISSIONS,
+  G, W, MS, MISSIONS, Voice,
   god(on = true) { G.debugGod = on; },
   next() { if (G.mission) { G.dlg.active && G.dlg.close(); G.mission.done = true; } },
   killAll() { for (const h of G.humans) if (h.alive && hostileToP(h)) kill(h, G.player); },

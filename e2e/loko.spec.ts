@@ -232,6 +232,31 @@ test.describe('keyboard', () => {
     expect(after.xp).toBeGreaterThan(1800);
   });
 
+  test('characters talk with their recorded voices, and a line without a recording still talks', async ({ page }) => {
+    const errors = watchErrors(page);
+    const mp3: string[] = [];
+    page.on('requestfinished', (r) => { if (r.url().endsWith('.mp3')) mp3.push(r.url().split('/voice/')[1]); });
+    await newGame(page, false);
+    await page.mouse.click(400, 300); // a click: the browser now lets the game play sound
+    const r = await page.evaluate(async () => {
+      const { Voice } = window.__loko;
+      const spoken: string[] = [];
+      speechSynthesis.speak = (u: SpeechSynthesisUtterance) => { spoken.push(u.text); };
+      Voice.on = true;
+      const key = Object.keys(Voice.clips).find((k) => k.startsWith('loko|'))!;
+      Voice.say('loko', key.slice(5), true);
+      for (let i = 0; i < 40 && !(Voice.cur && Voice.cur.src); i++) await new Promise((ok) => setTimeout(ok, 50));
+      const playing = !!(Voice.cur && Voice.cur.src);
+      Voice.say('loko', 'שורה בלי הקלטה', true); // a line made up on the spot
+      return { id: Voice.clips[key][0], playing, spoken, after: Voice.cur };
+    });
+    expect(r.playing).toBe(true);
+    expect(mp3).toContain(r.id + '.mp3');
+    expect(r.spoken).toEqual(['שורה בלי הקלטה']);
+    expect(r.after).toBeNull(); // the new line stopped the recording
+    expect(errors).toEqual([]);
+  });
+
   test('rain falls, makes rings on the road and stops again without errors', async ({ page }) => {
     const errors = watchErrors(page);
     await newGame(page, false);

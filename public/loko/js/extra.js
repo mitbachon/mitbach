@@ -326,7 +326,9 @@ function extrasOnFoot(dt) {
   } else G.atJobs = false;
 }
 
-/* ================= voices: every character really talks (speech synthesis, Hebrew) ================= */
+/* ================= voices: every character really talks =================
+   Recorded human-like voices (voice/*.mp3, one voice per character, made with an open TTS model) play
+   through Web Audio; a line without a recording falls back to the phone's speech synthesis. */
 const Voice = {
   on: true, he: null, unlocked: false, last: 0,
   P: {
@@ -334,10 +336,11 @@ const Voice = {
     golan: { pitch: 0.7, rate: 0.95 }, nachash: { pitch: 0.4, rate: 0.85 }, tzefa: { pitch: 0.95, rate: 1.12 }, guard: { pitch: 0.8, rate: 1 },
     narrator: { pitch: 0.92, rate: 0.98 },
   },
+  clips: self.LOKO_VOICE || {}, raw: new Map(), dec: new Map(), cur: null, queue: [], gen: 0,
   ok() { return 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'; },
   init() {
-    if (!this.ok()) return;
     try { this.on = localStorage.getItem('loko-voice') !== '0'; } catch (e) { /* ignore */ }
+    if (!this.ok()) return;
     const choose = () => {
       const vs = speechSynthesis.getVoices();
       this.he = vs.find(v => /^(he|iw)/i.test(v.lang) && /carmit|asaf|hila|avri/i.test(v.name)) || vs.find(v => /^(he|iw)/i.test(v.lang)) || null;
@@ -353,8 +356,9 @@ const Voice = {
   },
   set(on) { this.on = on; try { localStorage.setItem('loko-voice', on ? '1' : '0'); } catch (e) { /* ignore */ } if (!on) this.stop(); },
   clean(t) { return t.replace(/\bS\b/g, 'אֶס').replace(/[^\u0590-\u05FF0-9a-zA-Z ,.!?׳״'"\-–—:%$]/g, ' ').replace(/\$/g, ' דולר '); },
+  can() { return this.on && Snd.sfxOn; },
   talk(text, pitch, rate, vol, flush) {
-    if (!this.on || !this.ok() || !Snd.sfxOn) return;
+    if (!this.can() || !this.ok()) return;
     try {
       const u = new SpeechSynthesisUtterance(this.clean(text));
       u.lang = 'he-IL';
@@ -364,17 +368,68 @@ const Voice = {
       speechSynthesis.speak(u);
     } catch (e) { /* speech is a bonus: never let it break the game */ }
   },
-  say(who, text, flush) { const P = this.P[who] || { pitch: 1, rate: 1 }; this.talk(text, P.pitch, P.rate, 1, flush); },
+  // the recording for a line, if there is one (passers-by have a man's and a woman's take)
+  clip(who, text, alt) { const ids = this.clips[who + '|' + text]; return ids ? ids[alt ? ids.length - 1 : 0] : null; },
+  bytes(id) {
+    if (!this.raw.has(id)) {
+      const inl = window.LOKO_VOICE_DATA && window.LOKO_VOICE_DATA[id];
+      this.raw.set(id, inl
+        ? Promise.resolve(Uint8Array.from(atob(inl), ch => ch.charCodeAt(0)).buffer)
+        : fetch('voice/' + id + '.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }));
+      this.raw.get(id).catch(() => this.raw.delete(id));
+    }
+    return this.raw.get(id);
+  },
+  // decoded sound is big: keep only the last few lines ready
+  buffer(id) {
+    if (this.dec.has(id)) { const b = this.dec.get(id); this.dec.delete(id); this.dec.set(id, b); return b; }
+    const b = this.bytes(id).then(ab => new Promise((ok, no) => Snd.ctx.decodeAudioData(ab.slice(0), ok, no)));
+    b.catch(() => this.dec.delete(id));
+    this.dec.set(id, b);
+    while (this.dec.size > 10) this.dec.delete(this.dec.keys().next().value);
+    return b;
+  },
+  play(id, vol, flush) {
+    if (!Snd.ctx) return false;
+    if (flush) this.stop();
+    else if (this.cur) { if (this.queue.length < 2) this.queue.push([id, vol]); return true; }
+    const g = ++this.gen;
+    this.cur = { id, src: null };
+    this.buffer(id).then(buf => {
+      if (g !== this.gen) return;
+      if (!this.can()) { this.cur = null; this.queue = []; return; }
+      const c = Snd.ctx, src = c.createBufferSource(), gain = c.createGain();
+      src.buffer = buf; gain.gain.value = vol * 1.2;
+      src.connect(gain); gain.connect(Snd.master);
+      src.onended = () => { if (g !== this.gen) return; this.cur = null; const n = this.queue.shift(); if (n) this.play(n[0], n[1]); };
+      this.cur.src = src; src.start();
+    }).catch(() => { if (g === this.gen) { this.cur = null; this.queue = []; } });
+    return true;
+  },
+  busy() { return !!this.cur || (this.ok() && (speechSynthesis.speaking || speechSynthesis.pending)); },
+  say(who, text, flush) {
+    if (!this.can()) return;
+    const id = this.clip(who, text);
+    if (id && this.play(id, 1, flush)) return;
+    const P = this.P[who] || { pitch: 1, rate: 1 }; this.talk(text, P.pitch, P.rate, 1, flush);
+  },
   ped(h, text) {
-    if (!this.on || !this.ok() || !G.player || G.state !== 'play') return;
+    if (!this.can() || !G.player || G.state !== 'play') return;
     if (dist2(h.x, h.y, G.player.x, G.player.y) > 280 * 280) return;
     if (h === G.player) { this.say('loko', text); return; }
-    if (speechSynthesis.speaking || speechSynthesis.pending || G.time - this.last < 2.2) return;
+    if (this.busy() || G.time - this.last < 2.2) return;
     this.last = G.time;
-    if (!h.vp) h.vp = [rand(0.6, 1.6), rand(0.95, 1.25)];
+    if (!h.vp) h.vp = [rand(0.6, 1.6), rand(0.95, 1.25), Math.random() < 0.45];
+    const id = this.clip('ped', text, h.vp[2]) || this.clip('thug', text);
+    if (id && this.play(id, 0.8)) return;
     this.talk(text, h.vp[0], h.vp[1], 0.8);
   },
-  stop() { if (this.ok()) try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } },
+  stop() {
+    this.gen++; this.queue = [];
+    if (this.cur && this.cur.src) try { this.cur.src.stop(); } catch (e) { /* already ended */ }
+    this.cur = null;
+    if (this.ok()) try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  },
 };
 /* Loko says what he thinks, now and then */
 const LOKO_KILL = ['עוד אחד!', 'מי הבא בתור?', 'חה! זה היה קל.', 'אל תיקחו את זה אישית.', 'אני אוהב את העיר הזאת!'];
@@ -554,7 +609,7 @@ const Casino = {
   open() {
     G.state = 'casino'; $('casino').hidden = false; Snd.ui();
     this.render();
-    Voice.talk(pick(['ברוכים הבאים לקזינו המרינה. בהצלחה!', 'הבית תמיד מנצח. כמעט תמיד.']), 1.05, 1, 0.9, true);
+    { const t = pick(['ברוכים הבאים לקזינו המרינה. בהצלחה!', 'הבית תמיד מנצח. כמעט תמיד.']); if (!(Voice.can() && Voice.clip('dealer', t) && Voice.play(Voice.clip('dealer', t), 0.9, true))) Voice.talk(t, 1.05, 1, 0.9, true); }
   },
   close() { if (this.busy) return; $('casino').hidden = true; if (G.state === 'casino') G.state = 'play'; Snd.ui(); G.persist(); },
   pay(n) { if (n > 0) { G.addMoney(n); Snd.cash(); } },

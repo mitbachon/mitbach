@@ -20,6 +20,14 @@ def embedded_fonts():
     return re.sub(r'url\(([\w.-]+\.woff2)\)', data, css)
 
 
+def embedded_voices():
+    """The recorded voices (voice/*.mp3) as base64, so characters talk in the single file too."""
+    d = os.path.join(ROOT, 'voice')
+    data = {f[:-4]: base64.b64encode(open(os.path.join(d, f), 'rb').read()).decode()
+            for f in sorted(os.listdir(d)) if f.endswith('.mp3')}
+    return 'self.LOKO_VOICE_DATA = {' + ','.join(f'"{k}":"{v}"' for k, v in data.items()) + '};'
+
+
 def main():
     html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
     fonts = embedded_fonts()
@@ -30,6 +38,8 @@ def main():
     # inline every script
     def inline(m):
         src = open(os.path.join(ROOT, m.group(1)), encoding='utf-8').read()
+        if m.group(1) == 'voice/clips.js':
+            src += '\n' + embedded_voices()
         return '<script>\n' + src.replace('</script', '<\\/script') + '\n</script>'
     html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
     html = html.replace('<html lang="he" dir="rtl">', '<html lang="he" dir="rtl" data-offline="1">', 1)
