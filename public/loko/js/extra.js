@@ -411,6 +411,7 @@ const Voice = {
     if (!this.can()) return;
     const id = this.clip(who, text);
     if (id && this.play(id, 1, flush)) return;
+    if (flush) this.stop(); // a new line cuts off a recording that is still playing
     const P = this.P[who] || { pitch: 1, rate: 1 }; this.talk(text, P.pitch, P.rate, 1, flush);
   },
   ped(h, text) {
@@ -575,10 +576,79 @@ const JOB_TYPES = {
       ['קח את התיק', 'התיק על הקרקע ליד המכולות.'],
       ['אבד את המשטרה וחזור למוסך', 'X — מנמן מוריד שני כוכבים. אחר כך עקוב אחרי הקו הצהוב.']],
   },
+  rush: {
+    title: 'משלוח בוער', pay: [4000, 5500],
+    desc: 'חבילה של מנמן צריכה להגיע לקונה עכשיו. יש שעון, ואם מאחרים העסקה מתבטלת. מהיר שמגיע מוקדם מקבל בונוס.',
+    make() {
+      return [
+        { cp: true, obj: m => `קח את החבילה (${m.d.bags || 0}/1)`, start(m) {
+          m.d.enemies = [];
+          const s = roadSpawn(450, 1000, false) || { x: G.player.x + 300, y: G.player.y, a: 0 };
+          const at = freeSpot(s.x, s.y, 12);
+          drugBags(m, at.x, at.y, 1);
+          m.marker = { ...at, r: 40 };
+          const c = freeSpot(at.x + 70, at.y + 40, 34);
+          mCar('sport', c.x, c.y, s.a, { color: '#f2c318' });
+          G.radio('menman', 'החבילה מחכה לך. השארתי לידה משהו מהיר — אל תתבייש.');
+        }, update: m => m.d.bags >= 1 },
+        { obj: m => `הבא לקונה לפני שהזמן נגמר · ${Math.max(0, Math.ceil(m.d.left || 0))} שניות`, start(m) {
+          const b = buyerSpot(G.player); m.d.buyer = b; m.marker = { ...b, r: 70 };
+          m.d.limit = m.d.left = Math.round(dist(G.player.x, G.player.y, b.x, b.y) / 260 + 20);
+          m.d.warned = false;
+        }, update(m, dt) {
+          m.d.left -= dt;
+          if (!m.d.warned && m.d.left < 10) { m.d.warned = true; G.radio('menman', 'עשר שניות! תלחץ על הגז!'); }
+          if (m.d.left <= 0) { MS.fail('הזמן נגמר — הקונה הלך'); return false; }
+          if (!near(m.d.buyer.x, m.d.buyer.y, 90)) return false;
+          if (m.d.left > m.d.limit * 0.35) { const bonus = 1000; G.addMoney(bonus); floatText(G.player.x, G.player.y - 30, `בונוס מהירות ‎+${fmtMoney(bonus)}`, '#ffd24a'); }
+          return true;
+        } },
+      ];
+    },
+    steps: [['קח את החבילה', 'השק הלבן מסומן על הקרקע. לידו מחכה מכונית ספורט צהובה.'],
+      ['הבא לקונה בזמן', 'עקוב אחרי הקו הצהוב. מי שמגיע עם יותר משליש מהזמן מקבל בונוס.']],
+  },
+  turf: {
+    title: 'להחזיק את הפינה', pay: [5000, 7000],
+    desc: 'מנמן רוצה פינה בשטח של הנחשים. עומדים שם דקה שלמה מול גלים של נחשים, ומנמן איתך.',
+    make() {
+      const at = snakeStash();
+      return [
+        { cp: true, obj: 'סע לפינה בשטח של הנחשים', start(m) { m.d.enemies = []; m.marker = { ...at, r: 90 }; G.radio('menman', 'אני מחכה לך בפינה. תביא תחמושת.'); }, update: () => near(at.x, at.y, 160) },
+        { cp: true, obj: m => m.d.out > 0 ? `חזור לפינה! (${Math.ceil(8 - m.d.out)})` : `החזק את הפינה · ${Math.max(0, Math.ceil(60 - m.t))} שניות`, start(m) {
+          m.d.enemies = []; m.d.wave = 0; m.d.out = 0; m.d.nextWave = 2;
+          setCrew(['menman'], null);
+          m.marker = { ...at, r: 230 };
+          G.radio('menman', 'הם באים! תחזיק איתי את הפינה דקה אחת!');
+        }, update(m, dt) {
+          if (m.t >= m.d.nextWave && m.t < 52) {
+            m.d.wave++; m.d.nextWave += 14;
+            for (let k = 0; k < 2 + m.d.wave; k++) {
+              const q = roadSpawn(420, 800) || freeSpot(at.x + rand(-500, 500), at.y + rand(-500, 500), 14);
+              const e = enemy(q.x, q.y, { weapon: pick(m.d.wave > 2 ? ['uzi', 'shotgun', 'rifle'] : ['pistol', 'uzi']), hp: 85, maxhp: 85 });
+              e.ai = { think: rand(0, 1) }; m.d.enemies.push(e);
+            }
+            if (m.d.wave === 3) chaseCar(m, 2);
+            G.toast(`גל ${m.d.wave}!`);
+          }
+          if (dist(G.player.x, G.player.y, at.x, at.y) > 260) {
+            m.d.out += dt;
+            if (m.d.out > 8) { MS.fail('עזבת את הפינה'); return false; }
+          } else m.d.out = 0;
+          return m.t >= 60;
+        } },
+        { obj: m => `חסל את מי שנשאר (${alive(m.d.enemies)})`, start() { G.radio('menman', 'הפינה שלנו! עכשיו תנקה את השאריות.'); }, update: m => alive(m.d.enemies) === 0 },
+      ];
+    },
+    steps: [['סע לפינה', 'הקו הצהוב מוביל לפינה בשטח הירוק של הנחשים.'],
+      ['החזק את הפינה דקה', 'אסור להתרחק מהעיגול יותר מ־8 שניות. מנמן נלחם איתך. רימונים עוזרים מול גלים.'],
+      ['חסל את השאריות', 'החץ האדום מראה איפה הם.']],
+    done() { setCrew([]); },
+  },
 };
 const Jobs = {
   list: null,
-  roll() { this.list = Object.keys(JOB_TYPES).map(k => ({ type: k, pay: Math.round(randi(JOB_TYPES[k].pay[0], JOB_TYPES[k].pay[1]) / 100) * 100 })); },
+  roll() { this.list = Object.keys(JOB_TYPES).sort(() => Math.random() - 0.5).slice(0, 3).map(k => ({ type: k, pay: Math.round(randi(JOB_TYPES[k].pay[0], JOB_TYPES[k].pay[1]) / 100) * 100 })); },
   open() {
     if (G.mission) { G.toast('קודם תסיים את השליחות הנוכחית'); return; }
     if (!this.list) this.roll();
@@ -596,7 +666,7 @@ const Jobs = {
     if (G.wanted > 0) { G.toast('אבד את המשטרה קודם'); return; }
     this.list = null;
     MS.startJob({ title: T.title, sub: 'עבודה של מנמן', reward: j.pay, stages: T.make(), steps: T.steps, job: true,
-      done() { G.stats.jobs = (G.stats.jobs || 0) + 1; G.radio('menman', pick(['עבודה נקייה. הכסף אצלך.', 'הנחשים יבכו הלילה. יפה!', 'אתה מכונה, אחי.'])); } });
+      done() { if (T.done) T.done(); G.stats.jobs = (G.stats.jobs || 0) + 1; G.radio('menman', pick(['עבודה נקייה. הכסף אצלך.', 'הנחשים יבכו הלילה. יפה!', 'אתה מכונה, אחי.'])); } });
   },
 };
 
@@ -609,7 +679,7 @@ const Casino = {
   open() {
     G.state = 'casino'; $('casino').hidden = false; Snd.ui();
     this.render();
-    { const t = pick(['ברוכים הבאים לקזינו המרינה. בהצלחה!', 'הבית תמיד מנצח. כמעט תמיד.']); if (!(Voice.can() && Voice.clip('dealer', t) && Voice.play(Voice.clip('dealer', t), 0.9, true))) Voice.talk(t, 1.05, 1, 0.9, true); }
+    { const t = pick(['ברוכים הבאים לקזינו המרינה. בהצלחה!', 'הבית תמיד מנצח. כמעט תמיד.']); const id = Voice.clip('dealer', t); if (!(Voice.can() && id && Voice.play(id, 0.9, true))) { Voice.stop(); Voice.talk(t, 1.05, 1, 0.9, true); } }
   },
   close() { if (this.busy) return; $('casino').hidden = true; if (G.state === 'casino') G.state = 'play'; Snd.ui(); G.persist(); },
   pay(n) { if (n > 0) { G.addMoney(n); Snd.cash(); } },

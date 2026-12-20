@@ -35,7 +35,7 @@ function addBoxShadow(ctx, x, y, w, h, ox, oy) {
 }
 
 function drawShadows(ctx, v) {
-  if (Sun.a < 0.02) return;
+  if (Sun.a < 0.02 || G.lowFx >= 2) return;
   const [x0, y0, x1, y1] = v, pad = 420;
   ctx.beginPath();
   for (const b of W.buildings) {
@@ -127,7 +127,8 @@ function drawWetGround(ctx, v) {
 function drawRain(ctx, W2, H2) {
   const r = Weather.rain;
   if (r < 0.03) return;
-  const n = Math.round(150 * r), D = Weather.drops;
+  const n = Math.round((G.lowFx >= 2 ? 60 : 150) * r), D = Weather.drops;
+  if (D.length > n) D.length = n;
   while (D.length < n) D.push({ x: Math.random() * 1.1, y: Math.random() * 1.1 - 0.05, s: rand(0.75, 1.3) });
   const len = 26 * DPR;
   ctx.strokeStyle = 'rgba(200,214,240,.34)'; ctx.lineWidth = 1.3 * DPR; ctx.beginPath();

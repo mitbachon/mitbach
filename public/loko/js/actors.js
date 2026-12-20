@@ -153,6 +153,15 @@ function kill(h, src) {
       setWanted(Math.max(G.wanted, G.civKills.length >= 3 ? 2 : 1));
     }
     if (src === G.player && h.team !== 'civ') Perks.gain(h.boss ? 120 : 12);
+    // a streak: kills less than 4 seconds apart pay a little extra
+    if (src === G.player && h.team !== 'civ') {
+      G.combo = G.time - (G.comboT ?? -99) < 4 ? (G.combo || 1) + 1 : 1; G.comboT = G.time;
+      if (G.combo >= 2) {
+        const bonus = Math.min(5, G.combo) * 40;
+        G.addMoney(bonus); Perks.gain(4 * G.combo);
+        floatText(h.x, h.y - 34, `רצף ×${G.combo} ‎+${fmtMoney(bonus)}`, '#ffd24a');
+      }
+    }
     if (h.team === 'cop' && !h.dirty) { G.stats.cops++; G.copKills++; setWanted(Math.min(5, Math.max(G.wanted, 2) + (G.copKills % 3 === 0 ? 1 : 0))); }
   }
   // drops

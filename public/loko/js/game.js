@@ -28,6 +28,7 @@ const lc = document.createElement('canvas'), lctx = lc.getContext('2d');
 let DPR = 1, CW = 0, CH = 0;
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.5 : 2);
+  if (G.lowFx) DPR = 1; // a slow phone: fewer pixels first (see Perf)
   CW = innerWidth; CH = innerHeight;
   cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
   lc.width = Math.ceil(cv.width / 2); lc.height = Math.ceil(cv.height / 2);
@@ -1375,6 +1376,27 @@ const stickEls = { L: $('stL'), R: $('stR') };
 /* where each stick rests when no thumb is on it */
 // --k shrinks the right-thumb arc on short screens (iPhone SE), so the top buttons stay clear of the money
 function touchScale() { return clamp((innerHeight - 86) / 260, 0.82, 1); }
+/* the player's button size and transparency, from the pause menu; kept on this device */
+const TouchSet = {
+  bs: 1, bo: 1,
+  load() {
+    try { const v = JSON.parse(localStorage.getItem('loko-touch') || '{}'); if (v.bs) this.bs = clamp(+v.bs, 0.8, 1.15); if (v.bo) this.bo = clamp(+v.bo, 0.4, 1); } catch (e) { /* defaults */ }
+    this.apply();
+  },
+  apply() {
+    const r = document.documentElement.style;
+    r.setProperty('--bs', this.bs.toFixed(2)); r.setProperty('--bo', this.bo.toFixed(2));
+    $('tsBs').textContent = Math.round(this.bs * 100) + '%'; $('tsBo').textContent = Math.round(this.bo * 100) + '%';
+  },
+  step(k, d) {
+    if (k === 'bs') this.bs = clamp(Math.round((this.bs + d * 0.05) * 100) / 100, 0.8, 1.15);
+    else this.bo = clamp(Math.round((this.bo + d * 0.15) * 100) / 100, 0.4, 1);
+    try { localStorage.setItem('loko-touch', JSON.stringify({ bs: this.bs, bo: this.bo })); } catch (e) { /* ignore */ }
+    this.apply(); placeSticks(); Snd.ui();
+  },
+};
+for (const b of document.querySelectorAll('[data-ts]')) b.addEventListener('click', () => TouchSet.step(b.dataset.ts, +b.dataset.d));
+TouchSet.load();
 function restPos(side) {
   const cs = getComputedStyle(document.documentElement), k = touchScale();
   const sb = parseFloat(cs.getPropertyValue('--sb')) || 8, sl = parseFloat(cs.getPropertyValue('--sl')) || 10, sr = parseFloat(cs.getPropertyValue('--sr')) || 10;
@@ -1506,9 +1528,26 @@ function fpsTick(ms) {
   FPS.n++; FPS.t += ms; FPS.worst = Math.max(FPS.worst, ms);
   if (FPS.t >= 1000) { FPS.el.textContent = `${Math.round(FPS.n * 1000 / FPS.t)} fps · הכי איטי ${Math.round(FPS.worst)}ms`; FPS.n = FPS.t = FPS.worst = 0; }
 }
+/* a phone that can't keep up gets a lighter picture by itself: first fewer pixels, then no shadows and less rain.
+   It only steps down, once per 8 slow seconds, so the picture never flickers between modes. */
+const Perf = {
+  t: 0, n: 0, slow: 0,
+  tick(ms) {
+    if (G.state !== 'play' || document.hidden || ms > 100) return;
+    this.t += ms; this.n++;
+    if (this.t < 4000) return;
+    const avg = this.t / this.n; this.t = this.n = 0;
+    this.slow = avg > 24 ? this.slow + 1 : 0;
+    if (this.slow < 2 || (G.lowFx || 0) >= 2) return;
+    this.slow = 0; G.lowFx = (G.lowFx || 0) + 1;
+    if (G.lowFx === 1) resize();
+  },
+};
+if (/[?&]low\b/.test(location.search)) G.lowFx = 2;
 function frame(now) {
   requestAnimationFrame(frame);
   if (FPS) fpsTick(now - last);
+  Perf.tick(now - last);
   let rdt = Math.min(0.05, (now - last) / 1000);
   last = now;
   G.time += rdt;

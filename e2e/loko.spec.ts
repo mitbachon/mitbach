@@ -129,6 +129,20 @@ test.describe('touch (iPhone landscape)', () => {
     expect(errors).toEqual([]);
   });
 
+  test('button size and transparency are set in the pause menu and kept on the phone', async ({ page }) => {
+    await newGame(page, true);
+    await page.tap('#pauseBtn');
+    await page.tap('[data-ts=bs][data-d="1"]');
+    await page.tap('[data-ts=bs][data-d="1"]');
+    await page.tap('[data-ts=bo][data-d="-1"]');
+    await expect(page.locator('#tsBs')).toHaveText('110%');
+    await expect(page.locator('#tsBo')).toHaveText('85%');
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('loading')?.hidden === true);
+    const v = await page.evaluate(() => ({ bs: document.documentElement.style.getPropertyValue('--bs'), bo: document.documentElement.style.getPropertyValue('--bo') }));
+    expect(v).toEqual({ bs: '1.10', bo: '0.85' });
+  });
+
   test('the skip button ends a conversation and starts what it leads to', async ({ page }) => {
     const errors = watchErrors(page);
     await newGame(page, true);
@@ -157,6 +171,70 @@ test.describe('touch (iPhone landscape)', () => {
 
 test.describe('keyboard', () => {
   test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'keyboard tests run in the desktop project'); });
+
+  test('the rush delivery pays a speed bonus, and running out of time fails it', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, false);
+    await page.evaluate('MS.abort(); Jobs.list = [{ type: "rush", pay: 4000 }]; Jobs.start(0)');
+    await page.evaluate('{ const b = G.pickups.find(k => k.kind === "bag"); G.place(b.x, b.y); }');
+    await page.waitForFunction('G.mission && G.mission.i === 1');
+    const before = await page.evaluate(() => window.G.money);
+    await page.evaluate('{ const b = G.mission.d.buyer; G.place(b.x, b.y); }');
+    await page.waitForFunction('!G.mission');
+    expect(await page.evaluate(() => window.G.money)).toBe(before + 4000 + 1000);
+    // again, too slow this time
+    await page.evaluate('Jobs.list = [{ type: "rush", pay: 4000 }]; Jobs.start(0); { const b = G.pickups.find(k => k.kind === "bag"); G.place(b.x, b.y); }');
+    await page.waitForFunction('G.mission && G.mission.i === 1');
+    await page.evaluate('G.mission.d.left = 0.1');
+    await page.waitForFunction(() => window.G.state === 'dead');
+    await expect(page.locator('#deathS')).toHaveText('הזמן נגמר — הקונה הלך');
+    expect(errors).toEqual([]);
+  });
+
+  test('holding the corner: waves come, walking away fails, a full minute wins', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, false);
+    await page.evaluate('MS.abort(); Jobs.list = [{ type: "turf", pay: 5000 }]; Jobs.start(0); G.place(G.mission.marker.x, G.mission.marker.y)');
+    await page.waitForFunction('G.mission.i === 1 && G.mission.d.wave >= 1');
+    expect(await page.evaluate('G.crew.find(c => c.cid === "menman").active')).toBe(true);
+    await page.evaluate('G.mission.t = 60');
+    await page.waitForFunction('G.mission.i === 2');
+    await page.evaluate(() => window.__loko.killAll());
+    await page.waitForFunction('!G.mission');
+    expect(await page.evaluate('G.crew.filter(c => c.active).length')).toBe(0);
+    // again, and walk away from the corner
+    await page.evaluate('Jobs.list = [{ type: "turf", pay: 5000 }]; Jobs.start(0); G.place(G.mission.marker.x, G.mission.marker.y)');
+    await page.waitForFunction('G.mission.i === 1');
+    await page.evaluate('G.mission.d.out = 7.8; G.place(G.mission.marker.x + 700, G.mission.marker.y)');
+    await page.waitForFunction(() => window.G.state === 'dead');
+    await expect(page.locator('#deathS')).toHaveText('עזבת את הפינה');
+    expect(errors).toEqual([]);
+  });
+
+  test('two quick kills make a streak that pays extra', async ({ page }) => {
+    await newGame(page, false);
+    const r: any = await page.evaluate(`(() => {
+      MS.abort();
+      const m0 = G.money, p = G.player;
+      const a = enemy(p.x + 300, p.y, { aggro: false }), b = enemy(p.x + 320, p.y, { aggro: false });
+      kill(a, p); kill(b, p);
+      return { combo: G.combo, extra: G.money - m0 };
+    })()`);
+    expect(r).toEqual({ combo: 2, extra: 80 });
+  });
+
+  test('a phone that cannot keep up gets a lighter picture by itself', async ({ page }) => {
+    await newGame(page, false);
+    const r: any = await page.evaluate(`(() => {
+      const dpr0 = DPR;
+      for (let i = 0; i < 250; i++) Perf.tick(40); // 10 slow seconds
+      const step1 = { low: G.lowFx, dpr: DPR };
+      for (let i = 0; i < 250; i++) Perf.tick(40);
+      return { dpr0, step1, low: G.lowFx };
+    })()`);
+    expect(r.step1).toEqual({ low: 1, dpr: 1 });
+    expect(r.low).toBe(2);
+  });
 
   test('the casino cage drops its cash where Loko can pick it up', async ({ page }) => {
     await newGame(page, false);
