@@ -114,17 +114,16 @@ test.describe('touch (iPhone landscape)', () => {
     });
     await page.waitForTimeout(300);
     await page.evaluate(() => { window.__tap('#bAct', 'touchstart'); window.__tap('#bAct', 'touchend'); });
-    await page.waitForTimeout(200);
-    expect(await page.evaluate(() => !!window.G.player.inCar)).toBe(false);
-    // the left thumb pushes down and to the right for a second
-    const start = await page.evaluate(() => ({ x: window.G.player.x, y: window.G.player.y }));
+    await page.waitForFunction(() => !window.G.player.inCar, null, { timeout: 20000 });
+    // the left thumb pushes down and to the right for a second (of game time)
+    const start = await page.evaluate(() => ({ x: window.G.player.x, y: window.G.player.y, t: window.G.time }));
     await page.evaluate(() => {
       const z = document.getElementById('tzone')!, x0 = 190, y0 = innerHeight - 90;
       const t = (x: number, y: number) => new Touch({ identifier: 3, target: z, clientX: x, clientY: y });
       z.dispatchEvent(new TouchEvent('touchstart', { touches: [t(x0, y0)], changedTouches: [t(x0, y0)], bubbles: true, cancelable: true }));
       z.dispatchEvent(new TouchEvent('touchmove', { touches: [t(x0 + 40, y0 + 40)], changedTouches: [t(x0 + 40, y0 + 40)], bubbles: true, cancelable: true }));
     });
-    await page.waitForTimeout(1200);
+    await page.waitForFunction((t0) => window.G.time - t0 >= 1.2, start.t, { timeout: 20000 });
     const end = await page.evaluate(() => ({ x: window.G.player.x, y: window.G.player.y }));
     expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeGreaterThan(100);
     expect(errors).toEqual([]);
