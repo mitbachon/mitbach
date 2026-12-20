@@ -172,7 +172,7 @@ test.describe('touch (iPhone landscape)', () => {
     });
     await page.evaluate(() => window.__loko.G.onPlayerDeath());
     await page.waitForFunction(() => window.G.state === 'play' && window.G.player.alive, null, { timeout: 20000 });
-    await page.waitForTimeout(200);
+    // read at once: a line on screen after waking up pauses the city, so nothing may be left for a later frame to clear
     const after = await page.evaluate(() => {
       const { G } = window.__loko, w = window as any;
       return {

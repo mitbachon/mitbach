@@ -220,6 +220,7 @@ G.resetWorld = function () {
   for (const s of W.barrels) { s.fuse = 0; if (s.dead) { s.dead = false; s.respawn = 0; s.hp = s.draw === 'pump' ? 60 : 30; addSolid(s); } }
   for (const k of WEAP_ORDER) { const v = G.inv[k]; if (!v || !v.owned) continue; v.mag = WEAP[k].mag; v.ammo = Math.max(v.ammo, WEAP[k].mag * 3); }
   p.mag = G.inv[p.weapon].mag; p.reloadT = 0;
+  sweep(); // clear them now: a line on screen after waking up pauses the city, and the wrecks would wait for it
 };
 G.addMoney = function (n) { G.money += n; if (n > 0) G.stats.earned += n; G.moneyPulse = 0.4; };
 
