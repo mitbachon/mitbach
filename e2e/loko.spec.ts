@@ -99,6 +99,30 @@ test.describe('touch (iPhone landscape)', () => {
     expect(await page.evaluate(() => window.G.mission.d.smashed)).toBe(1);
     expect(errors).toEqual([]);
   });
+  test('the skip button ends a conversation and starts what it leads to', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, true);
+    await page.evaluate(() => { (window as any).__done = false; window.G.dlg.play([['S', 'אחת'], ['loko', 'שתיים'], ['S', 'שלוש']], () => { (window as any).__done = true; }); });
+    await expect(page.locator('#dSkip')).toBeVisible();
+    await page.tap('#dSkip');
+    expect(await page.evaluate(() => ({ done: (window as any).__done, active: window.G.dlg.active }))).toEqual({ done: true, active: false });
+    expect(errors).toEqual([]);
+  });
+
+  test('a new skill is bought from the phone and makes Loko tougher', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, true);
+    await page.evaluate(() => { window.G.save.xp = 300; }); // level 1: one point to spend
+    await expect(page.locator('#phoneBtn')).toHaveClass(/pts/);
+    await page.tap('#phoneBtn');
+    await page.tap('#phSkills');
+    await page.locator('#skList .perk', { hasText: 'עור עבה' }).locator('button').tap();
+    const r = await page.evaluate(() => ({ maxhp: window.G.player.maxhp, saved: JSON.parse(localStorage.getItem('loko-save-v1')!).perks }));
+    expect(r).toEqual({ maxhp: 170, saved: { tough: 1 } });
+    await page.tap('#skClose');
+    expect(await page.evaluate(() => window.G.state)).toBe('play');
+    expect(errors).toEqual([]);
+  });
 });
 
 test.describe('keyboard', () => {
@@ -155,5 +179,38 @@ test.describe('keyboard', () => {
     await page.click('#tCont');
     await page.waitForFunction(() => window.G && window.G.state === 'play');
     expect(await page.evaluate(() => window.G.money)).toBe(600);
+  });
+
+  test('an old save gets experience for its story, and skills survive closing the game', async ({ page }) => {
+    await page.goto('/loko/index.html');
+    await page.evaluate(() => localStorage.setItem('loko-save-v1', JSON.stringify({ v: 1, story: 3, abil: { S: true, menman: true, juju: false }, packages: [], money: 0, gren: 3, hour: 13 })));
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('loading')?.hidden === true);
+    await page.click('#tCont');
+    await page.waitForFunction(() => window.G && window.G.state === 'play');
+    const lv = await page.evaluate(() => { while (window.G.dlg.active) window.G.dlg.close(); const P = window.__loko.Perks; return { lv: P.level(), pts: P.points() }; });
+    expect(lv).toEqual({ lv: 3, pts: 3 });
+    await page.evaluate(() => { const P = window.__loko.Perks; P.buy('pocket'); const p = window.G.player; (window as any).addPickup(p.x, p.y, 'cash', 100); });
+    await page.waitForFunction(() => window.G.money === 112); // deep pockets: +12%
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('loading')?.hidden === true);
+    await page.click('#tCont');
+    await page.waitForFunction(() => window.G && window.G.state === 'play');
+    const after = await page.evaluate(() => ({ perks: window.G.save.perks, money: window.G.money, xp: window.G.save.xp }));
+    expect(after.perks).toEqual({ pocket: 1 });
+    expect(after.money).toBe(112);
+    expect(after.xp).toBeGreaterThan(1800);
+  });
+
+  test('rain falls, makes rings on the road and stops again without errors', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, false);
+    await page.evaluate(() => (window as any).setWeather(1));
+    await page.waitForTimeout(800);
+    const r = await page.evaluate(() => ({ rain: window.__loko.Weather.rain, rings: window.G.parts.some((q: any) => q.type === 'ring') }));
+    expect(r).toEqual({ rain: 1, rings: true });
+    await page.evaluate(() => (window as any).setWeather(0));
+    await page.waitForTimeout(300);
+    expect(errors).toEqual([]);
   });
 });

@@ -935,7 +935,6 @@ function drawBuildings(ctx, v, night) {
     if (t.x < x0 - 80 || t.x > x1 + 80 || t.y < y0 - 80 || t.y > y1 + 80) continue;
     const [px, py] = proj(t.x, t.y, t.H);
     const f = 1 + t.H * PERSP;
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(t.x + 6, t.y + 8, t.r, 0, TAU); ctx.fill();
     ctx.fillStyle = `hsl(${t.hue},38%,${24 + night * -6}%)`; ctx.beginPath(); ctx.arc(px, py, t.r * f, 0, TAU); ctx.fill();
     ctx.fillStyle = `hsl(${t.hue},42%,${33 - night * 8}%)`; ctx.beginPath(); ctx.arc(px - t.r * 0.25, py - t.r * 0.25, t.r * 0.62 * f, 0, TAU); ctx.fill();
   }
@@ -944,7 +943,6 @@ function drawBuildings(ctx, v, night) {
     if (t.x < x0 - 120 || t.x > x1 + 120 || t.y < y0 - 120 || t.y > y1 + 120) continue;
     const [px, py] = proj(t.x, t.y, t.H), f = 1 + t.H * PERSP;
     ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(px, py); ctx.stroke();
-    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(t.x + 10, t.y + 12, t.r * 0.8, 0, TAU); ctx.fill();
     ctx.fillStyle = `hsl(110,45%,${30 - night * 8}%)`;
     for (let k = 0; k < 7; k++) {
       const a = t.a + k * TAU / 7;

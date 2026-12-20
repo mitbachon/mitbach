@@ -108,6 +108,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#0d0b16;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:none;touch-action:none}
+/* soft dark edges over the city, composited by the browser so the game loop pays nothing for it */
+#vig{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 52%,rgba(0,0,0,.4) 78%,rgba(0,0,0,.95) 112%)}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
@@ -195,6 +197,10 @@ h1,h2,h3{font-family:"Secular One",Rubik,sans-serif;font-weight:400;margin:0;lin
 #dName{font:22px "Secular One",sans-serif;display:block}
 #dText{margin:4px 0 6px;font-size:18px;line-height:1.5;min-height:3em}
 #dHint{opacity:.5;font-size:13px}
+#fps{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 4px);transform:translateX(-50%);z-index:40;background:rgba(0,0,0,.7);color:#7dff7a;font:700 12px Rubik,sans-serif;padding:2px 8px;border-radius:8px;pointer-events:none;direction:rtl}
+/* skip the rest of a conversation: a real button, 44px tall, in the corner of the box */
+#dSkip{position:absolute;left:10px;top:-52px;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid rgba(255,255,255,.2);background:rgba(10,8,18,.85);color:#fff;font:15px "Secular One",sans-serif}
+#dSkip[hidden]{display:none}
 #dlg.narr{background:transparent;border:0;box-shadow:none;text-align:center;justify-content:center}
 #dlg.narr #dText{font:22px/1.5 "Secular One",sans-serif;color:#fff;text-shadow:0 2px 0 #000}
 #pauseBtn{position:absolute;top:max(12px,env(safe-area-inset-top));left:16px;width:46px;height:46px;border-radius:12px;border:0;background:var(--panel);font-size:22px;pointer-events:auto}
@@ -218,7 +224,8 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 #tpad .tb.on{background:rgba(255,210,74,.45);transform:translate(50%,50%) scale(.9)}
 /* right thumb: everything on an arc around the fire stick (centre 170,108 from the bottom-right corner) */
 #bAct{right:calc(var(--sr) + 60px*var(--k));bottom:calc(var(--sb) + 132px*var(--k))}
-#bW{right:calc(var(--sr) + 272px*var(--k));bottom:calc(var(--sb) + 160px*var(--k))}
+/* weapon: a pill in the bottom-right corner, where the right thumb rests, clear of Loko in the middle of the screen */
+#bW{right:calc(var(--sr) + 46px*var(--k));bottom:calc(var(--sb) + 28px*var(--k))}
 #bH,#bHorn{right:calc(var(--sr) + 184px*var(--k));bottom:calc(var(--sb) + 206px*var(--k))}
 #bG,#bNitro{right:calc(var(--sr) + 114px*var(--k));bottom:calc(var(--sb) + 228px*var(--k))}
 #bM{right:calc(var(--sr) + 44px*var(--k));bottom:calc(var(--sb) + 214px*var(--k))}
@@ -231,8 +238,8 @@ body.touch.dlg #tpad,body.touch.dlg #tabil,body.touch.dlg .stick{visibility:hidd
 #tpad .tb.none{opacity:.38}
 #bAct{width:78px!important;height:78px!important;background:rgba(255,210,74,.92)!important;color:#1a1405!important;border-color:#fff3c4!important;font:17px/1.05 "Secular One",sans-serif!important;padding:6px!important;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 #bAct.idle{background:rgba(13,11,22,.55)!important;color:rgba(246,242,234,.6)!important;border-color:rgba(255,255,255,.25)!important;font-size:14px!important}
-#bW{width:70px!important;height:70px!important;border-radius:18px!important}
-#bW b{font:15px "Secular One",sans-serif;color:#ffd24a;display:block}
+#bW{width:84px!important;height:48px!important;border-radius:24px!important}
+#bW b{font:14px/1 "Secular One",sans-serif;color:#ffd24a;display:block}
 #bW small{font:600 11px Rubik;direction:ltr;opacity:.85}
 #tpad .car,body.incar #tpad .foot{display:none}
 body.incar #tpad .car{display:grid}
@@ -260,7 +267,7 @@ body.touch #pauseBtn{left:var(--sl);top:var(--st)}
 body.touch #phoneBtn{left:calc(var(--sl) + 54px);top:var(--st)}
 body.touch #bl{top:calc(var(--st) + 54px);bottom:auto;left:var(--sl);width:104px}
 body.touch #mini{width:104px;height:104px}
-@media (max-height:400px){body.touch #bl{width:84px}body.touch #mini{width:84px;height:84px}#tabil{top:calc(var(--st) + 176px);gap:6px}#tabil button[data-ab=rage]{font-size:12px!important}}
+@media (max-height:400px){body.touch #bl{width:84px}body.touch #mini{width:84px;height:84px}#tabil{top:calc(var(--st) + 192px);gap:6px}#tabil button[data-ab=rage]{font-size:12px!important}}
 body.touch #tr{right:var(--sr);top:var(--st)}
 body.touch #money{font-size:26px}
 body.touch #stars i{font-size:19px}
@@ -323,14 +330,30 @@ html[data-offline] #share .pc{display:none}
 @media(max-width:860px){#title .wrap{grid-template-columns:minmax(0,1fr);align-content:start}#title{background:rgba(13,11,22,.82)}}
 @media(max-width:520px){#cards{grid-template-columns:minmax(0,1fr)}}
 .panel{max-width:860px;margin:clamp(12px,5vh,60px) auto;background:rgba(16,13,28,.96);border:2px solid rgba(255,255,255,.1);border-radius:22px;padding:clamp(16px,3vw,32px);box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#pause,#shop,#help,#jobs,#casino,#phone{background:rgba(5,4,10,.6);backdrop-filter:blur(4px)}
+#pause,#shop,#help,#jobs,#casino,#phone,#skills{background:rgba(5,4,10,.6);backdrop-filter:blur(4px)}
 .phgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
 @media(max-width:700px){.phgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .phgrid button{border:2px solid rgba(255,255,255,.1);background:#1c1830;border-radius:16px;padding:10px;min-height:92px;font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
 .phgrid b{font:15px "Secular One",sans-serif}.phgrid small{font-size:12px;opacity:.65}
 .phgrid button:disabled{opacity:.35}
+.phgrid button.pts{border-color:#ffd24a;box-shadow:0 0 0 2px rgba(255,210,74,.35) inset}
 #phVoice{font:16px "Secular One",sans-serif}
 #jobList{display:grid;gap:10px;margin-top:12px}
+/* skills */
+#skLv{font:26px "Secular One",sans-serif;color:#ffd24a;white-space:nowrap}
+#skBar{height:10px;margin-top:10px}#skBar i{background:linear-gradient(90deg,#ffb547,#ffd24a)}
+#skNext{font-size:13px;opacity:.7;margin:6px 0 0}
+#skPts{margin:8px 0 0;font-weight:700;opacity:.75}#skPts.has{color:#ffd24a;opacity:1}
+#skList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+@media(max-width:560px){#skList{grid-template-columns:1fr}}
+.perk{display:flex;align-items:center;gap:10px;background:#1c1830;border:2px solid rgba(255,255,255,.1);border-radius:16px;padding:10px 12px}
+.perk.full{border-color:rgba(255,210,74,.5)}
+.perk .pi{font-size:28px}.perk>div{flex:1;min-width:0}
+.perk b{font:16px "Secular One",sans-serif;display:block}.perk small{display:block;font-size:12px;opacity:.75;line-height:1.35}
+.perk .pips{display:flex;gap:4px;margin-top:5px}.perk .pips i{width:18px;height:6px;border-radius:3px;background:rgba(255,255,255,.15)}.perk .pips i.on{background:#ffd24a}
+.perk button{min-width:72px;min-height:44px;border-radius:12px;border:0;background:#ffd24a;color:#201a05;font-weight:700}
+.perk button:disabled{background:rgba(255,255,255,.12);color:rgba(255,255,255,.5)}
+#phoneBtn.pts::after{content:"⭐";position:absolute;top:-8px;left:-8px;font-size:15px;background:#ffd24a;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;box-shadow:0 0 0 2px #000}
 .item.job{border-color:rgba(255,170,60,.45)}
 .item.job small{line-height:1.4}
 #csMoney{font:28px "Secular One";color:#7dff7a;direction:ltr}
@@ -424,6 +447,7 @@ html[data-offline] #share .pc{display:none}
 </head>
 <body>
 <canvas id="game" aria-label="העיר נווה־זהב"></canvas>
+<div id="vig"></div>
 <div id="loading">טוען את נווה־זהב…</div>
 
 <div id="hud" hidden>
@@ -456,7 +480,7 @@ html[data-offline] #share .pc{display:none}
   <div id="toast" hidden></div>
   <div id="banner" hidden><h2 id="bT"></h2><p id="bS"></p></div>
   <div id="letter" hidden><div></div><div></div></div>
-  <div id="dlg" hidden><img id="dImg" alt=""><div><b id="dName"></b><p id="dText"></p><small id="dHint">רווח / קליק כדי להמשיך</small></div></div>
+  <div id="dlg" hidden><img id="dImg" alt=""><div><b id="dName"></b><p id="dText"></p><small id="dHint">רווח / קליק כדי להמשיך</small></div><button id="dSkip" aria-label="דלג על השיחה">דלג ⏪</button></div>
   <button id="pauseBtn" aria-label="תפריט">☰</button>
   <button id="phoneBtn" aria-label="טלפון">📱</button>
 </div>
@@ -496,10 +520,22 @@ html[data-offline] #share .pc{display:none}
       <button data-go="hospital">🏥<b>בית החולים</b><small>טיפול מלא ב־$200</small></button>
       <button data-go="gunshop">🔫<b>הנשקייה של ג׳וג׳ו</b><small>נשקים, אפודים, מולוטוב</small></button>
       <button data-go="jobs">🪑<b>הספסל של מנמן</b><small>סמן מסלול</small></button>
+      <button id="phSkills">⭐<b>כישורים</b><small>רמה, ניסיון ושדרוגים</small></button>
       <button id="phMap">🗺️<b>מפה וסטטיסטיקה</b><small>לחיצה על המפה קובעת יעד</small></button>
       <button id="phVoice">קולות</button>
     </div>
     <div class="row"><button id="phClose">סגור את הטלפון</button></div>
+  </div>
+</section>
+
+<section id="skills" class="screen" hidden>
+  <div class="panel">
+    <div class="shophead"><div><h2>הכישורים של לוקו</h2><p>עבודות, שוד, קרבות והחלקות נותנים ניסיון. כל רמה חדשה נותנת נקודה אחת לשדרוג.</p></div><div id="skLv">רמה 0</div></div>
+    <div class="bar" id="skBar"><i id="skXp"></i></div>
+    <p id="skNext"></p>
+    <p id="skPts"></p>
+    <div id="skList"></div>
+    <div class="row"><button id="skClose">חזרה למשחק</button></div>
   </div>
 </section>
 
@@ -622,6 +658,8 @@ html[data-offline] #share .pc{display:none}
           <li>כפתור הנשק: נגיעה — הנשק הבא, החזקה — גלגל נשקים. 💣 רימון, 🔥 מולוטוב, ❤️ ערכת עזרה.</li>
           <li>ברכב: מכוונים את הג׳ויסטיק לכיוון הנסיעה. ניטרו, בלם וצופר מימין.</li>
           <li>📱 למעלה — הטלפון: עבודות, מסלול לקזינו ולבית החולים, והפעלה או כיבוי של הקולות.</li>
+          <li>⭐ כישורים — עבודות, שוד, קרבות והחלקות נותנים ניסיון. בכל רמה חדשה מקבלים נקודה לשדרוג בטלפון (במחשב: מקש K).</li>
+          <li>🌧️ לפעמים יורד גשם: הכביש חלק יותר, אז בולמים מוקדם בסיבובים. בגשם גם המשטרה רואה פחות רחוק, וקל יותר לברוח.</li>
         </ul>
         <h3>הכנופיה</h3>
         <ul>
@@ -1803,7 +1841,6 @@ function drawBuildings(ctx, v, night) {
     if (t.x < x0 - 80 || t.x > x1 + 80 || t.y < y0 - 80 || t.y > y1 + 80) continue;
     const [px, py] = proj(t.x, t.y, t.H);
     const f = 1 + t.H * PERSP;
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(t.x + 6, t.y + 8, t.r, 0, TAU); ctx.fill();
     ctx.fillStyle = `hsl(${t.hue},38%,${24 + night * -6}%)`; ctx.beginPath(); ctx.arc(px, py, t.r * f, 0, TAU); ctx.fill();
     ctx.fillStyle = `hsl(${t.hue},42%,${33 - night * 8}%)`; ctx.beginPath(); ctx.arc(px - t.r * 0.25, py - t.r * 0.25, t.r * 0.62 * f, 0, TAU); ctx.fill();
   }
@@ -1812,7 +1849,6 @@ function drawBuildings(ctx, v, night) {
     if (t.x < x0 - 120 || t.x > x1 + 120 || t.y < y0 - 120 || t.y > y1 + 120) continue;
     const [px, py] = proj(t.x, t.y, t.H), f = 1 + t.H * PERSP;
     ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(px, py); ctx.stroke();
-    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(t.x + 10, t.y + 12, t.r * 0.8, 0, TAU); ctx.fill();
     ctx.fillStyle = `hsl(110,45%,${30 - night * 8}%)`;
     for (let k = 0; k < 7; k++) {
       const a = t.a + k * TAU / 7;
@@ -1951,7 +1987,7 @@ function startReload(h) {
   const w = WEAP[h.weapon];
   if (h.mag >= w.mag) return;
   if (h === G.player && G.inv[h.weapon].ammo <= 0) return;
-  h.reloadT = w.reload;
+  h.reloadT = w.reload * (h === G.player ? 1 - 0.18 * Perks.r('hands') : 1);
   if (h === G.player) Snd.click();
 }
 function finishReload(h) {
@@ -1976,11 +2012,12 @@ function fire(h, ang, fromCar) {
   const p = isP(h);
   const dmgMul = (h === G.player && G.rageT > 0 ? 2.2 : 1) * (h.dmgMul || 1);
   for (let k = 0; k < w.pellets; k++) {
-    const a = ang + (Math.random() - 0.5) * 2 * w.spread * (h.acc || 1);
+    const a = ang + (Math.random() - 0.5) * 2 * w.spread * (h.acc || 1) * (h === G.player ? 1 - 0.15 * Perks.r('eye') : 1);
     const sp = w.speed * (w.pellets > 1 ? rand(0.85, 1.1) : 1);
     G.bullets.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: w.dmg * dmgMul, owner: h, p, life: w.range / sp, real: h === G.player, boom: !!w.rocket, heavy: w.dmg >= 60, homing: !!w.homing });
   }
   G.flashes.push({ x: mx, y: my, t: 0.06, r: 90 });
+  h.kickT = G.time;
   addP({ x: mx, y: my, vx: 0, vy: 0, life: 0.05, size: 10 + w.len * 0.5, color: '#ffe38a', type: 'flash', a: ang });
   if (!fromCar) addP({ x: h.x, y: h.y, vx: Math.cos(ang + 1.6) * rand(60, 120), vy: Math.sin(ang + 1.6) * rand(60, 120), life: 0.5, size: 2.5, color: '#d6b04a', type: 'shell', drag: 4 });
   Snd.shot(w.snd, h.x, h.y);
@@ -2044,6 +2081,7 @@ function kill(h, src) {
       G.civKills = G.civKills.filter(t => G.clock - t < 40);
       setWanted(Math.max(G.wanted, G.civKills.length >= 3 ? 2 : 1));
     }
+    if (src === G.player && h.team !== 'civ') Perks.gain(h.boss ? 120 : 12);
     if (h.team === 'cop' && !h.dirty) { G.stats.cops++; G.copKills++; setWanted(Math.min(5, Math.max(G.wanted, 2) + (G.copKills % 3 === 0 ? 1 : 0))); }
   }
   // drops
@@ -2067,7 +2105,11 @@ function updatePickups(dt) {
     if (k.life <= 0) { G.pickups.splice(i, 1); continue; }
     const px = p.inCar ? p.inCar.x : p.x, py = p.inCar ? p.inCar.y : p.y;
     if (!p.alive || dist2(px, py, k.x, k.y) > (p.inCar ? 40 * 40 : 26 * 26)) continue;
-    if (k.kind === 'cash') { G.addMoney(k.amount); Snd.cash(); floatText(k.x, k.y, '+' + fmtMoney(k.amount), '#7dff7a'); }
+    if (k.kind === 'cash') {
+      const amt = Math.round(k.amount * (1 + 0.12 * Perks.r('pocket')));
+      G.addMoney(amt); Snd.cash(); floatText(k.x, k.y, '+' + fmtMoney(amt), '#7dff7a');
+      Perks.gain(Math.min(60, amt / 25));
+    }
     else if (k.kind === 'health') { if (p.hp >= p.maxhp) continue; p.hp = Math.min(p.maxhp, p.hp + k.amount); Snd.pick(); floatText(k.x, k.y, '+בריאות', '#ff8080'); }
     else if (k.kind === 'armor') { p.armor = Math.min(100, p.armor + k.amount); Snd.pick(); floatText(k.x, k.y, '+שריון', '#80c0ff'); }
     else if (k.kind === 'ammo') {
@@ -2102,6 +2144,7 @@ function drawParts(ctx) {
   for (const p of G.parts) {
     const k = p.life / p.max;
     if (p.type === 'smoke') { ctx.globalAlpha = k * 0.45; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, TAU); ctx.fill(); }
+    else if (p.type === 'ring') { ctx.globalAlpha = k * 0.55; ctx.strokeStyle = '#d4e2ff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.6 - k), 0, TAU); ctx.stroke(); }
     else if (p.type === 'fire') { ctx.globalAlpha = k; ctx.fillStyle = k > 0.6 ? '#fff2a8' : k > 0.3 ? '#ff9a2a' : '#c0391a'; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.6 + k * 0.6), 0, TAU); ctx.fill(); }
     else if (p.type === 'flash') {
       ctx.globalAlpha = 1; ctx.fillStyle = p.color; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
@@ -2238,7 +2281,10 @@ function updateBullets(dt, realDt) {
     if (kind === 'wall') {
       for (let k = 0; k < 3; k++) addP({ x: hx, y: hy, vx: nrm.nx * rand(40, 140) + rand(-50, 50), vy: nrm.ny * rand(40, 140) + rand(-50, 50), life: 0.25, size: 2, color: '#ffe0a0', type: 'spark', drag: 3 });
       addP({ x: hx, y: hy, vx: 0, vy: 0, life: 0.5, size: 4, color: '#888', type: 'smoke', grow: 10 });
-    } else if (kind === 'h') { damage(obj, b.dmg, b.owner, b.vx / nd, b.vy / nd); Snd.hit(hx, hy); }
+    } else if (kind === 'h') {
+      damage(obj, b.dmg, b.owner, b.vx / nd, b.vy / nd); Snd.hit(hx, hy);
+      if (b.real) G.hitMark = { x: obj.x, y: obj.y, t: 0.22, kill: !obj.alive }; // a small X: the shot landed
+    }
     else if (kind === 'car') {
       damageCar(obj, b.dmg * 0.55, b.owner);
       addP({ x: hx, y: hy, vx: rand(-80, 80), vy: rand(-80, 80), life: 0.2, size: 2, color: '#fff3b0', type: 'spark' });
@@ -2424,6 +2470,7 @@ function updateCar(c, dt) {
   const d = c.d, fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
   let vf = c.vx * fx + c.vy * fy, vr = c.vx * rx + c.vy * ry;
   let max = d.max * (c.boost || 1) * (c.engMul || 1), acc = d.acc * (c.engMul || 1);
+  if (drv === G.player) { const wr = 1 + 0.06 * Perks.r('wheel'); max *= wr; acc *= wr; }
   // nitro: every car has a small tank, the personal car can get a big one
   const cap = c.nitroCap || 2.2;
   if (c.nitro === undefined) c.nitro = cap;
@@ -2435,13 +2482,13 @@ function updateCar(c, dt) {
     G.trauma = Math.max(G.trauma, 0.12);
     const bx = c.x - fx * d.len * 0.52, by = c.y - fy * d.len * 0.52;
     for (let k2 = 0; k2 < 2; k2++) addP({ x: bx + rand(-4, 4), y: by + rand(-4, 4), vx: -fx * rand(120, 220) + rand(-30, 30), vy: -fy * rand(120, 220) + rand(-30, 30), life: rand(0.12, 0.25), size: rand(5, 9), type: 'fire' });
-  } else { c.nitroSnd = false; if (!c.nitroOn) c.nitro = Math.min(cap, c.nitro + dt * cap / 9); }
+  } else { c.nitroSnd = false; if (!c.nitroOn) c.nitro = Math.min(cap, c.nitro + dt * cap / (drv === G.player ? 9 - 1.6 * Perks.r('wheel') : 9)); }
   c.brake = false;
   if (c.thr > 0) { if (vf < -10) { vf += acc * 2 * dt; c.brake = true; } else if (vf < max) vf += acc * c.thr * dt * (1 - Math.max(0, vf) / max * 0.6); }
   else if (c.thr < 0) { if (vf > 10) { vf -= d.acc * 2.2 * dt; c.brake = true; } else if (vf > -max * 0.4) vf += d.acc * 0.7 * c.thr * dt; }
   vf -= vf * (c.hb ? 1.6 : 0.45) * dt;
   if (Math.abs(vf) < 3 && !c.thr) vf = 0;
-  const grip = c.hb ? 1.6 : d.grip;
+  const grip = (c.hb ? 1.6 : d.grip) * (1 - Weather.wet * 0.28); // wet asphalt: the tail slides out sooner
   vr *= Math.exp(-grip * dt);
   const steerK = clamp(vf / 110, -1, 1);
   c.a += c.str * d.turn * steerK * dt * (c.hb ? 1.35 : 1);
@@ -3178,12 +3225,13 @@ function policeManager(dt) {
     if (!h.alive || h.team !== 'cop' || h.dirty) continue;
     const hx = h.inCar ? h.inCar.x : h.x, hy = h.inCar ? h.inCar.y : h.y;
     const d2v = dist2(hx, hy, tp.x, tp.y);
-    if (d2v < 700 * 700 && los(hx, hy, tp.x, tp.y)) { seen = true; break; }
+    const sight = 700 * (1 - 0.3 * Weather.rain); // rain hides you: police see less far
+    if (d2v < sight * sight && los(hx, hy, tp.x, tp.y)) { seen = true; break; }
   }
   if (G.heli && G.heli.alive && dist2(G.heli.x, G.heli.y, tp.x, tp.y) < 420 * 420) seen = true;
   if (seen) G.lostT = 0; else G.lostT += dt;
   G.searching = !seen;
-  if (G.lostT > G.searchTime()) { setWanted(0); G.toast('איבדתם את המשטרה'); }
+  if (G.lostT > G.searchTime()) { setWanted(0); G.toast('איבדת את המשטרה'); }
 }
 
 function spawnHeli() {
@@ -3241,7 +3289,7 @@ function drawHuman(ctx, h) {
     if (h.down) { ctx.rotate(-(h.a)); ctx.fillStyle = '#ffd24a'; ctx.font = 'bold 18px Rubik'; ctx.textAlign = 'center'; ctx.fillText('!', 0, -18); }
     ctx.restore(); return;
   }
-  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(3, 4, 11, 9, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(1 + Sun.x * 7, 1 + Sun.y * 7, 11, 9, 0, 0, TAU); ctx.fill();
   ctx.rotate(h.a);
   const ph = Math.sin(h.walk) * h.moveAmt;
   ctx.fillStyle = '#18181a';
@@ -3251,6 +3299,8 @@ function drawHuman(ctx, h) {
     ctx.fillStyle = s.skin; ctx.beginPath(); ctx.arc(2, -12, 3, 0, TAU); ctx.arc(2, 12, 3, 0, TAU); ctx.fill();
   } else if (h.weapon) {
     const L = WEAP[h.weapon].len;
+    const kick = h.kickT ? Math.max(0, 1 - (G.time - h.kickT) * 11) * 3.2 : 0;
+    if (kick) ctx.translate(-kick, 0);
     ctx.strokeStyle = s.shirt; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(11, -2); ctx.moveTo(0, 7); ctx.lineTo(11, 2); ctx.stroke();
     if (h.weapon === 'bat') { ctx.fillStyle = '#c8a06a'; ctx.beginPath(); ctx.moveTo(8, -1.5); ctx.lineTo(30, -3.5); ctx.lineTo(30, 3.5); ctx.lineTo(8, 1.5); ctx.fill(); }
@@ -3258,6 +3308,7 @@ function drawHuman(ctx, h) {
     else ctx.fillStyle = '#121212', ctx.fillRect(9, -2.5, L + 4, 5);
     if (h.weapon === 'rifle' || h.weapon === 'shotgun') { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(4, -2, 7, 4); }
     ctx.fillStyle = s.skin; ctx.beginPath(); ctx.arc(11, 0, 3, 0, TAU); ctx.fill();
+    if (kick) ctx.translate(kick, 0);
   } else {
     ctx.fillStyle = s.skin;
     ctx.beginPath(); ctx.arc(-ph * 5, -10, 3, 0, TAU); ctx.fill();
@@ -3289,12 +3340,22 @@ function drawHuman(ctx, h) {
   if (s.glasses) { ctx.fillStyle = '#0d0d0d'; ctx.fillRect(5, -4, 2, 8); }
   if (h.phone && !h.handsUp && !h.weapon) { ctx.fillStyle = s.skin; ctx.beginPath(); ctx.arc(3, -8, 2.6, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.fillRect(1, -8.5, 6, 3); }
   if (h.flash > 0) { ctx.globalAlpha = 0.7; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 0, 8, 12, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  // most people on the street open an umbrella when it rains (and drop it when they run)
+  if (Weather.rain > 0.25 && h.team === 'civ' && !h.handsUp && !(h.ai && h.ai.panic > 0)) {
+    if (h.umb === undefined) h.umb = Math.random() < 0.7 ? CIV_SHIRTS[(Math.random() * CIV_SHIRTS.length) | 0] : null;
+    if (h.umb) {
+      ctx.fillStyle = h.umb; ctx.beginPath(); ctx.arc(-1, 0, 15, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let k = 0; k < 4; k++) { const q = k * Math.PI / 4; ctx.moveTo(-1 + Math.cos(q) * 15, Math.sin(q) * 15); ctx.lineTo(-1 - Math.cos(q) * 15, -Math.sin(q) * 15); }
+      ctx.stroke(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-1, 0, 1.6, 0, TAU); ctx.fill();
+    }
+  }
   ctx.restore();
 }
 function drawCar(ctx, c) {
   const spr = carSprite(c.model, c.color, c.wreck);
   ctx.save(); ctx.translate(c.x, c.y);
-  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.save(); ctx.translate(4, 6); ctx.rotate(c.a); ctx.fillRect(-c.d.len / 2, -c.d.wid / 2, c.d.len, c.d.wid); ctx.restore();
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.save(); ctx.translate(2 + Sun.x * 9, 2 + Sun.y * 9); ctx.rotate(c.a); ctx.fillRect(-c.d.len / 2, -c.d.wid / 2, c.d.len, c.d.wid); ctx.restore();
   ctx.rotate(c.a);
   ctx.drawImage(spr, -c.d.len / 2 - 4, -c.d.wid / 2 - 4, c.d.len + 8, c.d.wid + 8);
   if (!c.wreck) {
@@ -3567,7 +3628,7 @@ const MISSIONS = [
         m.marker = null;
         return m.d.smashed >= 4;
       } },
-      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'ברחו מהמשטרה! (התמונה של מנמן משמאל מורידה 2 כוכבים)' : 'ברחו מהמשטרה! (X — מנמן מוריד 2 כוכבים)') : 'נקי', start(m, restored) {
+      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'ברח מהמשטרה! (התמונה של מנמן משמאל מורידה 2 כוכבים)' : 'ברח מהמשטרה! (X — מנמן מוריד 2 כוכבים)') : 'נקי', start(m, restored) {
         G.save.abil.menman = true;
         setWanted(2);
         if (restored) {
@@ -3638,7 +3699,7 @@ const MISSIONS = [
           G.pickups[G.pickups.length - 1].onPick = () => { m.d.bags++; if (m.d.bags === 1) { setWanted(3); G.radio('S', 'המשטרה בדרך. תעשו את זה מהר!'); } };
         }
       }, update: m => m.d.bags >= 3 },
-      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'אבדו את המשטרה (התמונה של ג׳וג׳ו משמאל מנקה הכל)' : 'אבדו את המשטרה (C — ג׳וג׳ו מתקשר לגולן)') : 'הביאו את הכסף למוסך', start(m, restored) {
+      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'אבד את המשטרה (התמונה של ג׳וג׳ו משמאל מנקה הכל)' : 'אבד את המשטרה (C — ג׳וג׳ו מתקשר לגולן)') : 'הביאו את הכסף למוסך', start(m, restored) {
         if (restored) {
           setCrew(['juju'], 'here');
           const t = m.d.truck;
@@ -4056,6 +4117,7 @@ const MS = {
     const m = G.mission;
     const def = m.def;
     G.addMoney(def.reward);
+    Perks.gain(m.job ? 150 : 400, G.player.x, G.player.y);
     if (!m.job) { G.save.story = Math.max(G.save.story, m.idx + 1); G.stats.missions++; }
     this.cleanup(false);
     G.mission = null;
@@ -4847,6 +4909,157 @@ function extraGlow(glow, spr) {
 </script>
 <script>
 'use strict';
+/* The look of the city: sun shadows that follow the hour, rain, a soft vignette.
+   Everything here is drawn with plain canvas calls that stay cheap on a phone. */
+
+/* ---------------- sun ---------------- */
+// Shadows swing from west in the morning to east in the evening: long at sunrise and sunset, short at noon.
+const Sun = { x: 0, y: 0.3, a: 0.3 };
+function updateSun() {
+  const day = clamp((G.hour - 5.5) / 13.5, 0, 1); // 5:30 → 19:00
+  const el = Math.sin(day * Math.PI);
+  const L = clamp(0.45 / Math.max(el, 0.22), 0.45, 1.6);
+  Sun.x = -Math.cos(day * Math.PI) * 0.85 * L;
+  Sun.y = 0.45 * L;
+  const night = clamp(G.darkness / 0.66, 0, 1);
+  Sun.a = (0.34 - 0.24 * night) * (1 - Weather.rain * 0.6);
+}
+
+// the shadow of a box: its footprint swept along the sun vector, as one convex polygon
+const _hp = new Float64Array(16), _hi = [0, 1, 2, 3, 4, 5, 6, 7], _hull = [];
+function addBoxShadow(ctx, x, y, w, h, ox, oy) {
+  const P = _hp;
+  P[0] = x; P[1] = y; P[2] = x + w; P[3] = y; P[4] = x + w; P[5] = y + h; P[6] = x; P[7] = y + h;
+  for (let k = 0; k < 4; k++) { P[8 + k * 2] = P[k * 2] + ox; P[9 + k * 2] = P[k * 2 + 1] + oy; }
+  _hi.sort((a, b) => P[a * 2] - P[b * 2] || P[a * 2 + 1] - P[b * 2 + 1]);
+  const H = _hull; H.length = 0;
+  const cross = (o, a, b) => (P[a * 2] - P[o * 2]) * (P[b * 2 + 1] - P[o * 2 + 1]) - (P[a * 2 + 1] - P[o * 2 + 1]) * (P[b * 2] - P[o * 2]);
+  for (const i of _hi) { while (H.length >= 2 && cross(H[H.length - 2], H[H.length - 1], i) <= 0) H.pop(); H.push(i); }
+  const lo = H.length + 1;
+  for (let k = 6; k >= 0; k--) { const i = _hi[k]; while (H.length >= lo && cross(H[H.length - 2], H[H.length - 1], i) <= 0) H.pop(); H.push(i); }
+  H.pop();
+  // every polygon is wound the same way as ctx.arc, so one fill() unites them without dark overlaps
+  ctx.moveTo(P[H[0] * 2], P[H[0] * 2 + 1]);
+  for (let k = 1; k < H.length; k++) ctx.lineTo(P[H[k] * 2], P[H[k] * 2 + 1]);
+  ctx.closePath();
+}
+
+function drawShadows(ctx, v) {
+  if (Sun.a < 0.02) return;
+  const [x0, y0, x1, y1] = v, pad = 420;
+  ctx.beginPath();
+  for (const b of W.buildings) {
+    if (b.x > x1 + pad || b.y > y1 + pad || b.x + b.w < x0 - pad || b.y + b.h < y0 - pad) continue;
+    addBoxShadow(ctx, b.x, b.y, b.w, b.h, Sun.x * b.H, Sun.y * b.H);
+  }
+  for (const o of W.interiors) {
+    if (!o.H || o.x > x1 + pad || o.y > y1 + pad || o.x + o.w < x0 - pad || o.y + o.h < y0 - pad) continue;
+    addBoxShadow(ctx, o.x, o.y, o.w, o.h, Sun.x * o.H, Sun.y * o.H);
+  }
+  for (const c of W.containers) {
+    if (c.x > x1 + 120 || c.y > y1 + 120 || c.x + c.w < x0 - 120 || c.y + c.h < y0 - 120) continue;
+    addBoxShadow(ctx, c.x, c.y, c.w, c.h, Sun.x * c.H, Sun.y * c.H);
+  }
+  for (const t of W.trees) {
+    if (t.x < x0 - 160 || t.x > x1 + 160 || t.y < y0 - 160 || t.y > y1 + 160) continue;
+    const cx = t.x + Sun.x * t.H * 0.75, cy = t.y + Sun.y * t.H * 0.75;
+    ctx.moveTo(cx + t.r, cy); ctx.arc(cx, cy, t.r, 0, TAU);
+  }
+  for (const t of W.palms) {
+    if (t.x < x0 - 200 || t.x > x1 + 200 || t.y < y0 - 200 || t.y > y1 + 200) continue;
+    const cx = t.x + Sun.x * t.H * 0.85, cy = t.y + Sun.y * t.H * 0.85, r = t.r * 0.8;
+    ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, TAU);
+  }
+  ctx.fillStyle = `rgba(12,16,34,${Sun.a.toFixed(3)})`;
+  ctx.fill();
+  // thin poles: lamp posts and palm trunks
+  ctx.strokeStyle = `rgba(12,16,34,${(Sun.a * 0.9).toFixed(3)})`; ctx.lineWidth = 3; ctx.beginPath();
+  for (const l of W.lamps) {
+    if (l.x < x0 - 80 || l.x > x1 + 80 || l.y < y0 - 80 || l.y > y1 + 80) continue;
+    ctx.moveTo(l.x, l.y); ctx.lineTo(l.x + Sun.x * 60, l.y + Sun.y * 60);
+  }
+  for (const t of W.palms) {
+    if (t.x < x0 - 200 || t.x > x1 + 200 || t.y < y0 - 200 || t.y > y1 + 200) continue;
+    ctx.moveTo(t.x, t.y); ctx.lineTo(t.x + Sun.x * t.H * 0.85, t.y + Sun.y * t.H * 0.85);
+  }
+  ctx.stroke();
+}
+
+/* ---------------- weather: rain ---------------- */
+// Now and then it rains for a minute or two: the picture darkens, the roads get slippery,
+// lights reflect on the wet asphalt and most people on the street open an umbrella.
+const Weather = { rain: 0, target: 0, t: 150, wet: 0, drops: [], sndT: 0 };
+function setWeather(r) { Weather.target = Weather.rain = r; Weather.wet = r > 0.1 ? 1 : 0; Weather.t = 400; };
+function updateWeather(dt) {
+  const ok = G.save.story > 0 && !(G.mission && G.mission.def && G.mission.def.dry);
+  Weather.t -= dt;
+  if (Weather.t <= 0) {
+    if (Weather.target > 0) { Weather.target = 0; Weather.t = rand(260, 480); }
+    else if (ok && Math.random() < 0.5) {
+      Weather.target = rand(0.55, 1); Weather.t = rand(80, 160);
+      G.toast(G.player.inCar ? 'מתחיל לרדת גשם — הכביש חלק, תיזהר בסיבובים' : 'מתחיל לרדת גשם');
+    } else Weather.t = rand(140, 280);
+  }
+  Weather.rain += clamp(Weather.target - Weather.rain, -dt * 0.07, dt * 0.07);
+  // the road stays wet a while after the rain stops
+  Weather.wet = Weather.rain > 0.15 ? Math.min(1, Weather.wet + dt * 0.1) : Math.max(0, Weather.wet - dt * 0.02);
+  const r = Weather.rain;
+  if (r > 0.04) {
+    const D = Weather.drops, fall = dt * 1.7;
+    for (const d of D) { d.y += fall * d.s; d.x -= fall * d.s * 0.12; if (d.y > 1.05) { d.y -= 1.1; d.x = Math.random() * 1.1; } if (d.x < -0.05) d.x += 1.1; }
+    // little splash rings on the ground around the camera
+    const v = G.view;
+    for (let n = r * 60 * dt; n > 1 || Math.random() < n; n -= 1) addP({ x: rand(v[0], v[2]), y: rand(v[1], v[3]), vx: 0, vy: 0, life: 0.35, size: rand(3, 6), type: 'ring' });
+  }
+  if ((Weather.sndT -= dt) <= 0) { Weather.sndT = 0.5; rainSound(); }
+}
+function rainSound() {
+  const S = Snd, c = S.ctx;
+  if (!c) return;
+  if (!S.rainG) {
+    const s = c.createBufferSource(); s.buffer = S.noise; s.loop = true;
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000;
+    const g = c.createGain(); g.gain.value = 0;
+    s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(S.sfx); s.start();
+    S.rainG = g;
+  }
+  const on = S.sfxOn && G.state === 'play';
+  S.rainG.gain.setTargetAtTime(on ? Weather.rain * (G.player && G.player.inCar ? 0.06 : 0.11) : 0, c.currentTime, 0.6);
+}
+// wet roads: a darker, slightly blue cast
+function drawWetGround(ctx, v) {
+  if (Weather.wet < 0.02) return;
+  ctx.fillStyle = `rgba(20,30,52,${(0.16 * Weather.wet).toFixed(3)})`;
+  ctx.fillRect(v[0] - 200, v[1] - 200, v[2] - v[0] + 400, v[3] - v[1] + 400);
+}
+// streaks in screen space, one stroke for all of them
+function drawRain(ctx, W2, H2) {
+  const r = Weather.rain;
+  if (r < 0.03) return;
+  const n = Math.round(150 * r), D = Weather.drops;
+  while (D.length < n) D.push({ x: Math.random() * 1.1, y: Math.random() * 1.1 - 0.05, s: rand(0.75, 1.3) });
+  const len = 26 * DPR;
+  ctx.strokeStyle = 'rgba(200,214,240,.34)'; ctx.lineWidth = 1.3 * DPR; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const d = D[i], x = d.x * W2, y = d.y * H2, l = len * d.s;
+    ctx.moveTo(x, y); ctx.lineTo(x - l * 0.12, y + l);
+  }
+  ctx.stroke();
+}
+
+/* ---------------- vignette ---------------- */
+// a CSS layer (#vig) over the canvas: darker at night and in the rain
+let _vigA = -1;
+function drawVignette() {
+  const night = clamp(G.darkness / 0.66, 0, 1);
+  const a = G.state === 'title' ? 0 : Math.round((0.55 + night * 0.3 + Weather.rain * 0.15) * 20) / 20;
+  if (a !== _vigA) { _vigA = a; document.getElementById('vig').style.opacity = a; }
+}
+
+</script>
+<script>
+'use strict';
 /* game.js — loop, player, camera, lighting, HUD, menus and saving */
 
 const $ = id => document.getElementById(id);
@@ -4862,7 +5075,7 @@ const G = {
   stats: { kills: 0, cops: 0, cars: 0, missions: 0, missionsTried: 0, earned: 0, time: 0, stores: 0, atms: 0 },
   save: { story: 0, abil: { S: false, menman: false, juju: false }, packages: [], car: null },
   myCar: null, waypoint: null, drift: 0, callT: 0,
-  searchTime() { return 6 + this.wanted * 3; },
+  searchTime() { return (6 + this.wanted * 3) * (1 - 0.18 * Perks.r('ghost')); },
   touchHint(a, b) { return this.touch ? b : a; },
 };
 window.G = G;
@@ -4913,7 +5126,7 @@ function freshInv() {
 G.persist = function () {
   if (!G.player) return;
   G.inv[G.player.weapon].mag = G.player.mag;
-  const data = { v: 1, story: G.save.story, abil: G.save.abil, packages: G.save.packages, car: G.save.car, money: G.money, inv: G.inv, gren: G.gren, medkits: G.medkits, molo: G.molo, stats: G.stats, hour: G.hour };
+  const data = { v: 1, story: G.save.story, abil: G.save.abil, packages: G.save.packages, car: G.save.car, xp: G.save.xp, perks: G.save.perks, money: G.money, inv: G.inv, gren: G.gren, medkits: G.medkits, molo: G.molo, stats: G.stats, hour: G.hour };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* storage may be blocked */ }
   window.claude?.hot?.snapshot?.(() => data);
 };
@@ -5013,6 +5226,7 @@ function startGame(fresh) {
   startExtras(s);
   Voice.unlock();
   G.save = s ? { story: s.story, abil: s.abil, packages: s.packages || [], car: s.car || null } : { story: 0, abil: { S: false, menman: false, juju: false }, packages: [], car: null };
+  Perks.init(s);
   if (G.save.car) { const q = W.poi.myCar; spawnMyCar(q.x, q.y, q.a); }
   if (s && s.stats) Object.assign(G.stats, s.stats);
   G.hour = s && s.hour ? s.hour : 18.6;
@@ -5022,6 +5236,7 @@ function startGame(fresh) {
   if (!G.player) newPlayer(start.x, start.y);
   G.place(start.x, start.y);
   const p = G.player;
+  Perks.apply();
   p.weapon = 'pistol'; p.mag = G.inv.pistol.mag; p.hp = p.maxhp; p.alive = true;
   for (const k of W.packages) if (!G.save.packages.includes(k.id) && !G.pickups.some(q => q.kind === 'package' && q.id === k.id)) { addPickup(k.x, k.y, 'package'); G.pickups[G.pickups.length - 1].id = k.id; }
   G.state = 'play';
@@ -5152,7 +5367,7 @@ function updatePlayer(dt) {
     const vr = -c.vx * Math.sin(c.a) + c.vy * Math.cos(c.a);
     if (Math.abs(vr) > 80 && sp > 150 && !c.wreck) { G.drift += dt; if (G.drift > 0.8) G.prompt(`החלקה! ${(G.drift).toFixed(1)} שנ׳`); }
     else if (G.drift > 0) {
-      if (G.drift > 1.2) { const amt = Math.min(600, Math.round(G.drift * 45)); G.addMoney(amt); floatText(c.x, c.y - 36, `החלקה ${G.drift.toFixed(1)} שנ׳ · +$${amt}`, '#7fd6ff'); Snd.cash(); }
+      if (G.drift > 1.2) { const amt = Math.min(600, Math.round(G.drift * 45)); G.addMoney(amt); floatText(c.x, c.y - 36, `החלקה ${G.drift.toFixed(1)} שנ׳ · +$${amt}`, '#7fd6ff'); Snd.cash(); Perks.gain(amt / 30); }
       G.drift = 0;
     }
     if (firing && G.state === 'play') fire(p, aim, true);
@@ -5474,6 +5689,7 @@ function updateCamera(dt) {
     z *= 0.86 - Math.min(1, speedOf(c) / 600) * 0.2 - (c.nitroBurn ? 0.05 : 0);
   } else {
     tx = p.x; ty = p.y;
+    if (G.touch) z *= 1.1;
     const scope = WEAP[p.weapon] && WEAP[p.weapon].scope;
     if (scope) z *= 0.78;
     if (!G.touch) {
@@ -5507,15 +5723,20 @@ function render() {
   ctx.setTransform(z, 0, 0, z, cv.width / 2 - G.cam.x * z + sx, cv.height / 2 - G.cam.y * z + sy);
   const v = G.view;
   const night = G.darkness / 0.66;
+  updateSun();
   drawGround(ctx, v);
+  drawWetGround(ctx, v);
   // decals
   for (const d of G.decals) {
     if (d.x < v[0] - 40 || d.x > v[2] + 40 || d.y < v[1] - 40 || d.y > v[3] + 40) continue;
     ctx.fillStyle = d.t === 'blood' ? 'rgba(90,6,6,.65)' : 'rgba(10,10,10,.55)';
     ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r, d.r * 0.75, 0, 0, TAU); ctx.fill();
   }
-  ctx.fillStyle = 'rgba(15,15,15,.35)';
-  for (const s of G.skids) if (s.x > v[0] && s.x < v[2] && s.y > v[1] && s.y < v[3]) ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
+  // tyre marks: short strokes along the car, one path for all of them
+  ctx.strokeStyle = 'rgba(14,14,14,.34)'; ctx.lineWidth = 4.5; ctx.lineCap = 'butt'; ctx.beginPath();
+  for (const s of G.skids) if (s.x > v[0] && s.x < v[2] && s.y > v[1] && s.y < v[3]) { const cx = Math.cos(s.a) * 4, cy = Math.sin(s.a) * 4; ctx.moveTo(s.x - cx, s.y - cy); ctx.lineTo(s.x + cx, s.y + cy); }
+  ctx.stroke();
+  drawShadows(ctx, v);
   drawGPS(ctx);
   drawMarkers(ctx);
   // pickups
@@ -5615,6 +5836,16 @@ function drawOverhead(ctx) {
     }
     if (h.ai && h.ai.panic === undefined && h.team === 'cop' && G.wanted > 0 && !h.inCar) { /* cops: no tag */ }
   }
+  // hit marker: white X when Loko's shot lands, red when it kills
+  const hm = G.hitMark;
+  if (hm && hm.t > 0) {
+    hm.t -= 1 / 60;
+    const s = (hm.kill ? 9 : 7) / G.cam.zoom * 0.9, g = s * 0.45;
+    ctx.globalAlpha = Math.min(1, hm.t * 6); ctx.strokeStyle = hm.kill ? '#ff3b4f' : '#fff'; ctx.lineWidth = 2.4 / G.cam.zoom;
+    ctx.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(hm.x + sx * g, hm.y + sy * g); ctx.lineTo(hm.x + sx * (g + s), hm.y + sy * (g + s)); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
   // speech bubbles
   ctx.textAlign = 'center';
   for (const h of G.humans) {
@@ -5688,7 +5919,8 @@ function drawLights(z, sx, sy) {
   const glow = (spr, x, y, r, a) => { ctx.globalAlpha = a; ctx.drawImage(spr, x - r, y - r, r * 2, r * 2); };
   const on = Math.floor(G.time * 8) % 2;
   for (const c of G.cars) if (c.siren > 0 && !c.wreck && inView(c.x, c.y, 140)) glow(on ? REDL : BLUEL, c.x, c.y, 110, 0.35 * dark + 0.1);
-  for (const l of W.lamps) if (inView(l.x, l.y, 120)) glow(WARM, l.x, l.y, 120, 0.22 * dark);
+  for (const l of W.lamps) if (inView(l.x, l.y, 120)) glow(WARM, l.x, l.y, 120 + Weather.wet * 40, 0.22 * dark + 0.2 * Weather.wet * dark);
+  if (Weather.wet > 0.05) for (const c of G.cars) if (c.driver && !c.wreck && inView(c.x, c.y, 200)) glow(WARM, c.x + Math.cos(c.a) * c.d.len, c.y + Math.sin(c.a) * c.d.len, 70, 0.25 * Weather.wet * dark);
   for (const f of G.flashes) glow(FIREL, f.x, f.y, f.r * 0.6, 0.5);
   for (const c of G.cars) if (c.burn > 0 && inView(c.x, c.y, 150)) glow(FIREL, c.x, c.y, 140, 0.4 + Math.random() * 0.2);
   extraGlow(glow, FIREL);
@@ -5705,6 +5937,9 @@ function drawScreenFx() {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W2, H2);
   }
   if (G.rageT > 0) { ctx.fillStyle = 'rgba(120,0,30,.12)'; ctx.fillRect(0, 0, W2, H2); }
+  if (Weather.rain > 0.03) { ctx.fillStyle = `rgba(26,36,58,${(0.14 * Weather.rain).toFixed(3)})`; ctx.fillRect(0, 0, W2, H2); }
+  drawRain(ctx, W2, H2);
+  drawVignette();
   // edge arrow to the objective
   const m = G.mission;
   const tgt = gpsTarget();
@@ -5842,6 +6077,7 @@ G.dlg = {
   },
   show() {
     const who = this.lines[this.i][0], text = forTouch(this.lines[this.i][1]);
+    $('dSkip').hidden = this.lines.length - this.i < 3;
     $('dImg').src = portrait(who);
     $('dImg').hidden = who === 'narrator';
     $('dName').textContent = CHAR[who].name;
@@ -5937,6 +6173,7 @@ function updateHUD(dt) {
   $('wAmmo').textContent = ammoTxt;
   $('gren').textContent = G.gren;
   $('hpV').textContent = '❤ ' + Math.ceil(Math.max(0, p.hp));
+  Perks.hud();
   $('arV').textContent = p.armor > 0 ? '🛡 ' + Math.ceil(p.armor) : '';
   if (G.touch) {
     $('bWn').textContent = WEAP_SHORT[p.weapon]; $('bWa').textContent = ammoTxt;
@@ -6173,6 +6410,11 @@ addEventListener('mouseup', e => { if (e.button === 0) Input.mdown = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => { Input.wheel = Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
 $('dlg').addEventListener('click', () => G.dlg.advance());
+// skipping runs whatever the conversation would have started, exactly as if it had been read to the end
+for (const ev of ['touchstart', 'mousedown', 'click']) $('dSkip').addEventListener(ev, e => {
+  e.stopPropagation(); e.preventDefault();
+  if (ev !== 'mousedown' && G.dlg.active) { Snd.ui(); G.dlg.close(); }
+}, { passive: false });
 
 function enableTouch() {
   if (G.touch) return;
@@ -6220,7 +6462,13 @@ function stickMove(side, t) {
   let dx = t.clientX - s.ox, dy = t.clientY - s.oy;
   const d = Math.hypot(dx, dy);
   s.moved = Math.max(s.moved, d);
-  if (d > R) { dx = dx / d * R; dy = dy / d * R; }
+  // the base follows a thumb that slides past the rim, so the stick never loses it
+  if (d > R * 1.3) {
+    const k = (d - R * 1.3) / d; s.ox += dx * k; s.oy += dy * k; dx -= dx * k; dy -= dy * k;
+    const el = stickEls[side]; el.style.left = s.ox + 'px'; el.style.top = s.oy + 'px';
+  }
+  const d2 = Math.hypot(dx, dy);
+  if (d2 > R) { dx = dx / d2 * R; dy = dy / d2 * R; }
   s.x = dx / R; s.y = dy / R;
   stickEls[side].firstElementChild.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
   if (side === 'R') stickEls.R.classList.toggle('shoot', Math.hypot(s.x, s.y) > 0.4);
@@ -6309,8 +6557,15 @@ $('csBets').addEventListener('click', e => { const b = e.target.closest('[data-b
 
 /* ---------------- main loop ---------------- */
 let last = performance.now();
+// a frame counter for measuring on a real phone: open the game with ?fps at the end of the address
+const FPS = /[?&]fps\b/.test(location.search) ? { el: Object.assign(document.body.appendChild(document.createElement('div')), { id: 'fps' }), n: 0, t: 0, worst: 0 } : null;
+function fpsTick(ms) {
+  FPS.n++; FPS.t += ms; FPS.worst = Math.max(FPS.worst, ms);
+  if (FPS.t >= 1000) { FPS.el.textContent = `${Math.round(FPS.n * 1000 / FPS.t)} fps · הכי איטי ${Math.round(FPS.worst)}ms`; FPS.n = FPS.t = FPS.worst = 0; }
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  if (FPS) fpsTick(now - last);
   let rdt = Math.min(0.05, (now - last) / 1000);
   last = now;
   G.time += rdt;
@@ -6324,9 +6579,11 @@ function frame(now) {
     else if (G.state === 'casino') Casino.close();
     else if (G.state === 'jobs') Jobs.close();
     else if (G.state === 'phone') Phone.close();
+    else if (G.state === 'skills') Perks.close();
     if (!$('wheel').hidden) $('wheel').hidden = true;
     if (!$('help').hidden) $('help').hidden = true;
   }
+  if (Input.hit('KeyK') && (G.state === 'play' || G.state === 'skills')) { if (G.state === 'skills') Perks.close(); else Perks.open(); }
   if (Input.hit('KeyM')) { Snd.musicOn = !Snd.musicOn; Snd.setMusicMix(!!G.player.inCar); G.toast(Snd.musicOn ? 'מוזיקה פועלת' : 'מוזיקה כבויה'); }
   if (G.dlg.active && (Input.hit('Space') || Input.hit('Enter') || Input.hit('KeyE'))) G.dlg.advance();
   G.dlg.tick(rdt);
@@ -6354,6 +6611,7 @@ function step(rdt) {
   G.stats.time += rdt;
   G.hour = (G.hour + wdt / 40) % 24;
   G.darkness = darknessAt(G.hour);
+  updateWeather(rdt);
   if (G.rageT > 0) G.rageT -= rdt;
   if (G.radarT > 0) G.radarT -= rdt;
   for (const k in G.cd) if (G.cd[k] > 0) G.cd[k] -= rdt;
@@ -6436,6 +6694,98 @@ $('pauseBtn').addEventListener('click', () => { Snd.init(); if (G.state === 'pla
 
 </script>
 <script>
+'use strict';
+/* Skills: Loko gains experience from jobs, robberies, fights and stunts. Each new level gives one
+   point to spend on a skill in the phone (⭐). Six skills, three ranks each. */
+
+const PERKS = [
+  { k: 'tough', icon: '❤️', name: 'עור עבה', txt: r => `עוד ${20 * r} נקודות חיים` },
+  { k: 'hands', icon: '⚡', name: 'ידיים מהירות', txt: r => `טעינת נשק מהירה ב־${18 * r}%` },
+  { k: 'eye', icon: '🎯', name: 'עין חדה', txt: r => `הכדורים מפוזרים פחות ב־${15 * r}%` },
+  { k: 'wheel', icon: '🏎️', name: 'נהג מילוט', txt: r => `רכב מהיר יותר ב־${6 * r}%, ניטרו מתמלא מהר יותר` },
+  { k: 'ghost', icon: '👻', name: 'צל ברחוב', txt: r => `המשטרה מאבדת אותך מהר יותר ב־${18 * r}%` },
+  { k: 'pocket', icon: '💰', name: 'כיסים עמוקים', txt: r => `כל שטר שאתה מרים שווה ${12 * r}% יותר` },
+];
+const PERK_MAX = 3;
+
+const Perks = {
+  xpFor(n) { return 150 * n * (n + 1); }, // experience needed to reach level n: 300, 900, 1800, 3000…
+  level() { let n = 0; while ((G.save.xp || 0) >= this.xpFor(n + 1)) n++; return n; },
+  spent() { let s = 0; for (const k in G.save.perks || {}) s += G.save.perks[k]; return s; },
+  points() { return this.level() - this.spent(); },
+  r(k) { return (G.save && G.save.perks && G.save.perks[k]) || 0; },
+  // a save from before skills existed: experience to match how far the story went, so nobody starts from zero
+  init(s) {
+    G.save.xp = s && s.xp != null ? s.xp : s ? this.xpFor(Math.min(6, s.story || 0)) : 0;
+    G.save.perks = s && s.perks ? { ...s.perks } : {};
+  },
+  gain(n, x, y) {
+    if (!G.save || !(n > 0) || G.state === 'title') return;
+    const before = this.level();
+    G.save.xp = (G.save.xp || 0) + Math.round(n);
+    if (x !== undefined && n >= 50) floatText(x, y - 18, `⭐ ${Math.round(n)}`, '#ffd24a');
+    const now = this.level();
+    if (now > before) {
+      G.banner(`רמה ${now}!`, G.touch ? 'נקודת כישורים חדשה — בטלפון ⭐' : 'נקודת כישורים חדשה — בטלפון ⭐ (מקש K)', 2.6);
+      Snd.cash(); G.persist();
+    }
+  },
+  // what the skills change on Loko himself
+  apply() {
+    const p = G.player;
+    if (!p) return;
+    const max = 150 + 20 * this.r('tough');
+    if (p.maxhp !== max) { p.hp += Math.max(0, max - p.maxhp); p.maxhp = max; p.hp = Math.min(p.hp, max); }
+  },
+  buy(k) {
+    if (this.points() <= 0 || this.r(k) >= PERK_MAX) return;
+    G.save.perks[k] = this.r(k) + 1;
+    this.apply(); Snd.cash(); G.persist();
+    this.render();
+  },
+  open() {
+    if (G.state !== 'play' && G.state !== 'phone') return;
+    if (G.state === 'phone') Phone.close();
+    if (G.state !== 'play' || G.dlg.active) return;
+    G.state = 'skills'; $('skills').hidden = false; Snd.ui();
+    this.render();
+  },
+  close() { $('skills').hidden = true; if (G.state === 'skills') G.state = 'play'; },
+  render() {
+    const lv = this.level(), xp = G.save.xp || 0, a = this.xpFor(lv), b = this.xpFor(lv + 1), pts = this.points();
+    $('skLv').textContent = `רמה ${lv}`;
+    $('skXp').style.width = Math.round((xp - a) / (b - a) * 100) + '%';
+    $('skNext').textContent = `${(b - xp).toLocaleString('he-IL')} ניסיון לרמה הבאה`;
+    $('skPts').textContent = pts > 0 ? `${pts} ${pts === 1 ? 'נקודה' : 'נקודות'} לחלוקה` : 'אין נקודות פנויות — עבודות, שוד וקרבות נותנים ניסיון';
+    $('skPts').classList.toggle('has', pts > 0);
+    const list = $('skList'); list.textContent = '';
+    for (const pk of PERKS) {
+      const r = this.r(pk.k), full = r >= PERK_MAX;
+      const el = document.createElement('div'); el.className = 'perk' + (full ? ' full' : '');
+      const pips = Array.from({ length: PERK_MAX }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('');
+      el.innerHTML = `<span class="pi">${pk.icon}</span><div><b>${pk.name}</b><small>${pk.txt(full ? r : r + 1)}${full ? '' : r ? ' (בדרגה הבאה)' : ''}</small><span class="pips">${pips}</span></div>`;
+      const btn = document.createElement('button');
+      btn.textContent = full ? 'מלא' : 'שדרג'; btn.disabled = full || pts <= 0;
+      btn.addEventListener('click', () => this.buy(pk.k));
+      el.appendChild(btn); list.appendChild(el);
+    }
+  },
+  // the small badge on the phone button when a point is waiting
+  hud() {
+    const pts = G.save && G.save.perks ? this.points() : 0;
+    const b = $('phoneBtn');
+    if (b._pts !== pts) { b._pts = pts; b.classList.toggle('pts', pts > 0); $('phSkills').classList.toggle('pts', pts > 0); }
+  },
+};
+
+$('phSkills').addEventListener('click', () => Perks.open());
+$('skClose').addEventListener('click', () => Perks.close());
+
+// for automated tests
+Object.assign(window.__loko, { Perks, Weather });
+
+</script>
+<script>
 { for (const img of document.querySelectorAll('img[data-p]')) img.src = portrait(img.dataset.p); }
 {
   // sharing: the public address of the game, plus offline install on the phone
@@ -6463,7 +6813,7 @@ $('pauseBtn').addEventListener('click', () => { Snd.init(); if (G.state === 'pla
     // the message shows once the game's own worker has finished saving every file
     let tries = 0;
     const check = () => navigator.serviceWorker.getRegistration('./').then(reg => {
-      if (reg && reg.active && /\/loko\/$/.test(reg.scope)) return caches.has('loko-v5').then(ok => { if (ok) $('offOk').hidden = false; else throw 0; });
+      if (reg && reg.active && /\/loko\/$/.test(reg.scope)) return caches.has('loko-v6').then(ok => { if (ok) $('offOk').hidden = false; else throw 0; });
       throw 0;
     }).catch(() => { if (++tries < 60) setTimeout(check, 1000); });
     check();

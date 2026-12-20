@@ -58,7 +58,7 @@ function startReload(h) {
   const w = WEAP[h.weapon];
   if (h.mag >= w.mag) return;
   if (h === G.player && G.inv[h.weapon].ammo <= 0) return;
-  h.reloadT = w.reload;
+  h.reloadT = w.reload * (h === G.player ? 1 - 0.18 * Perks.r('hands') : 1);
   if (h === G.player) Snd.click();
 }
 function finishReload(h) {
@@ -83,11 +83,12 @@ function fire(h, ang, fromCar) {
   const p = isP(h);
   const dmgMul = (h === G.player && G.rageT > 0 ? 2.2 : 1) * (h.dmgMul || 1);
   for (let k = 0; k < w.pellets; k++) {
-    const a = ang + (Math.random() - 0.5) * 2 * w.spread * (h.acc || 1);
+    const a = ang + (Math.random() - 0.5) * 2 * w.spread * (h.acc || 1) * (h === G.player ? 1 - 0.15 * Perks.r('eye') : 1);
     const sp = w.speed * (w.pellets > 1 ? rand(0.85, 1.1) : 1);
     G.bullets.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: w.dmg * dmgMul, owner: h, p, life: w.range / sp, real: h === G.player, boom: !!w.rocket, heavy: w.dmg >= 60, homing: !!w.homing });
   }
   G.flashes.push({ x: mx, y: my, t: 0.06, r: 90 });
+  h.kickT = G.time;
   addP({ x: mx, y: my, vx: 0, vy: 0, life: 0.05, size: 10 + w.len * 0.5, color: '#ffe38a', type: 'flash', a: ang });
   if (!fromCar) addP({ x: h.x, y: h.y, vx: Math.cos(ang + 1.6) * rand(60, 120), vy: Math.sin(ang + 1.6) * rand(60, 120), life: 0.5, size: 2.5, color: '#d6b04a', type: 'shell', drag: 4 });
   Snd.shot(w.snd, h.x, h.y);
@@ -151,6 +152,7 @@ function kill(h, src) {
       G.civKills = G.civKills.filter(t => G.clock - t < 40);
       setWanted(Math.max(G.wanted, G.civKills.length >= 3 ? 2 : 1));
     }
+    if (src === G.player && h.team !== 'civ') Perks.gain(h.boss ? 120 : 12);
     if (h.team === 'cop' && !h.dirty) { G.stats.cops++; G.copKills++; setWanted(Math.min(5, Math.max(G.wanted, 2) + (G.copKills % 3 === 0 ? 1 : 0))); }
   }
   // drops
@@ -174,7 +176,11 @@ function updatePickups(dt) {
     if (k.life <= 0) { G.pickups.splice(i, 1); continue; }
     const px = p.inCar ? p.inCar.x : p.x, py = p.inCar ? p.inCar.y : p.y;
     if (!p.alive || dist2(px, py, k.x, k.y) > (p.inCar ? 40 * 40 : 26 * 26)) continue;
-    if (k.kind === 'cash') { G.addMoney(k.amount); Snd.cash(); floatText(k.x, k.y, '+' + fmtMoney(k.amount), '#7dff7a'); }
+    if (k.kind === 'cash') {
+      const amt = Math.round(k.amount * (1 + 0.12 * Perks.r('pocket')));
+      G.addMoney(amt); Snd.cash(); floatText(k.x, k.y, '+' + fmtMoney(amt), '#7dff7a');
+      Perks.gain(Math.min(60, amt / 25));
+    }
     else if (k.kind === 'health') { if (p.hp >= p.maxhp) continue; p.hp = Math.min(p.maxhp, p.hp + k.amount); Snd.pick(); floatText(k.x, k.y, '+בריאות', '#ff8080'); }
     else if (k.kind === 'armor') { p.armor = Math.min(100, p.armor + k.amount); Snd.pick(); floatText(k.x, k.y, '+שריון', '#80c0ff'); }
     else if (k.kind === 'ammo') {
@@ -209,6 +215,7 @@ function drawParts(ctx) {
   for (const p of G.parts) {
     const k = p.life / p.max;
     if (p.type === 'smoke') { ctx.globalAlpha = k * 0.45; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, TAU); ctx.fill(); }
+    else if (p.type === 'ring') { ctx.globalAlpha = k * 0.55; ctx.strokeStyle = '#d4e2ff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.6 - k), 0, TAU); ctx.stroke(); }
     else if (p.type === 'fire') { ctx.globalAlpha = k; ctx.fillStyle = k > 0.6 ? '#fff2a8' : k > 0.3 ? '#ff9a2a' : '#c0391a'; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.6 + k * 0.6), 0, TAU); ctx.fill(); }
     else if (p.type === 'flash') {
       ctx.globalAlpha = 1; ctx.fillStyle = p.color; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
@@ -345,7 +352,10 @@ function updateBullets(dt, realDt) {
     if (kind === 'wall') {
       for (let k = 0; k < 3; k++) addP({ x: hx, y: hy, vx: nrm.nx * rand(40, 140) + rand(-50, 50), vy: nrm.ny * rand(40, 140) + rand(-50, 50), life: 0.25, size: 2, color: '#ffe0a0', type: 'spark', drag: 3 });
       addP({ x: hx, y: hy, vx: 0, vy: 0, life: 0.5, size: 4, color: '#888', type: 'smoke', grow: 10 });
-    } else if (kind === 'h') { damage(obj, b.dmg, b.owner, b.vx / nd, b.vy / nd); Snd.hit(hx, hy); }
+    } else if (kind === 'h') {
+      damage(obj, b.dmg, b.owner, b.vx / nd, b.vy / nd); Snd.hit(hx, hy);
+      if (b.real) G.hitMark = { x: obj.x, y: obj.y, t: 0.22, kill: !obj.alive }; // a small X: the shot landed
+    }
     else if (kind === 'car') {
       damageCar(obj, b.dmg * 0.55, b.owner);
       addP({ x: hx, y: hy, vx: rand(-80, 80), vy: rand(-80, 80), life: 0.2, size: 2, color: '#fff3b0', type: 'spark' });
@@ -531,6 +541,7 @@ function updateCar(c, dt) {
   const d = c.d, fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
   let vf = c.vx * fx + c.vy * fy, vr = c.vx * rx + c.vy * ry;
   let max = d.max * (c.boost || 1) * (c.engMul || 1), acc = d.acc * (c.engMul || 1);
+  if (drv === G.player) { const wr = 1 + 0.06 * Perks.r('wheel'); max *= wr; acc *= wr; }
   // nitro: every car has a small tank, the personal car can get a big one
   const cap = c.nitroCap || 2.2;
   if (c.nitro === undefined) c.nitro = cap;
@@ -542,13 +553,13 @@ function updateCar(c, dt) {
     G.trauma = Math.max(G.trauma, 0.12);
     const bx = c.x - fx * d.len * 0.52, by = c.y - fy * d.len * 0.52;
     for (let k2 = 0; k2 < 2; k2++) addP({ x: bx + rand(-4, 4), y: by + rand(-4, 4), vx: -fx * rand(120, 220) + rand(-30, 30), vy: -fy * rand(120, 220) + rand(-30, 30), life: rand(0.12, 0.25), size: rand(5, 9), type: 'fire' });
-  } else { c.nitroSnd = false; if (!c.nitroOn) c.nitro = Math.min(cap, c.nitro + dt * cap / 9); }
+  } else { c.nitroSnd = false; if (!c.nitroOn) c.nitro = Math.min(cap, c.nitro + dt * cap / (drv === G.player ? 9 - 1.6 * Perks.r('wheel') : 9)); }
   c.brake = false;
   if (c.thr > 0) { if (vf < -10) { vf += acc * 2 * dt; c.brake = true; } else if (vf < max) vf += acc * c.thr * dt * (1 - Math.max(0, vf) / max * 0.6); }
   else if (c.thr < 0) { if (vf > 10) { vf -= d.acc * 2.2 * dt; c.brake = true; } else if (vf > -max * 0.4) vf += d.acc * 0.7 * c.thr * dt; }
   vf -= vf * (c.hb ? 1.6 : 0.45) * dt;
   if (Math.abs(vf) < 3 && !c.thr) vf = 0;
-  const grip = c.hb ? 1.6 : d.grip;
+  const grip = (c.hb ? 1.6 : d.grip) * (1 - Weather.wet * 0.28); // wet asphalt: the tail slides out sooner
   vr *= Math.exp(-grip * dt);
   const steerK = clamp(vf / 110, -1, 1);
   c.a += c.str * d.turn * steerK * dt * (c.hb ? 1.35 : 1);
@@ -1285,12 +1296,13 @@ function policeManager(dt) {
     if (!h.alive || h.team !== 'cop' || h.dirty) continue;
     const hx = h.inCar ? h.inCar.x : h.x, hy = h.inCar ? h.inCar.y : h.y;
     const d2v = dist2(hx, hy, tp.x, tp.y);
-    if (d2v < 700 * 700 && los(hx, hy, tp.x, tp.y)) { seen = true; break; }
+    const sight = 700 * (1 - 0.3 * Weather.rain); // rain hides you: police see less far
+    if (d2v < sight * sight && los(hx, hy, tp.x, tp.y)) { seen = true; break; }
   }
   if (G.heli && G.heli.alive && dist2(G.heli.x, G.heli.y, tp.x, tp.y) < 420 * 420) seen = true;
   if (seen) G.lostT = 0; else G.lostT += dt;
   G.searching = !seen;
-  if (G.lostT > G.searchTime()) { setWanted(0); G.toast('איבדתם את המשטרה'); }
+  if (G.lostT > G.searchTime()) { setWanted(0); G.toast('איבדת את המשטרה'); }
 }
 
 function spawnHeli() {
@@ -1348,7 +1360,7 @@ function drawHuman(ctx, h) {
     if (h.down) { ctx.rotate(-(h.a)); ctx.fillStyle = '#ffd24a'; ctx.font = 'bold 18px Rubik'; ctx.textAlign = 'center'; ctx.fillText('!', 0, -18); }
     ctx.restore(); return;
   }
-  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(3, 4, 11, 9, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(1 + Sun.x * 7, 1 + Sun.y * 7, 11, 9, 0, 0, TAU); ctx.fill();
   ctx.rotate(h.a);
   const ph = Math.sin(h.walk) * h.moveAmt;
   ctx.fillStyle = '#18181a';
@@ -1358,6 +1370,8 @@ function drawHuman(ctx, h) {
     ctx.fillStyle = s.skin; ctx.beginPath(); ctx.arc(2, -12, 3, 0, TAU); ctx.arc(2, 12, 3, 0, TAU); ctx.fill();
   } else if (h.weapon) {
     const L = WEAP[h.weapon].len;
+    const kick = h.kickT ? Math.max(0, 1 - (G.time - h.kickT) * 11) * 3.2 : 0;
+    if (kick) ctx.translate(-kick, 0);
     ctx.strokeStyle = s.shirt; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(11, -2); ctx.moveTo(0, 7); ctx.lineTo(11, 2); ctx.stroke();
     if (h.weapon === 'bat') { ctx.fillStyle = '#c8a06a'; ctx.beginPath(); ctx.moveTo(8, -1.5); ctx.lineTo(30, -3.5); ctx.lineTo(30, 3.5); ctx.lineTo(8, 1.5); ctx.fill(); }
@@ -1365,6 +1379,7 @@ function drawHuman(ctx, h) {
     else ctx.fillStyle = '#121212', ctx.fillRect(9, -2.5, L + 4, 5);
     if (h.weapon === 'rifle' || h.weapon === 'shotgun') { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(4, -2, 7, 4); }
     ctx.fillStyle = s.skin; ctx.beginPath(); ctx.arc(11, 0, 3, 0, TAU); ctx.fill();
+    if (kick) ctx.translate(kick, 0);
   } else {
     ctx.fillStyle = s.skin;
     ctx.beginPath(); ctx.arc(-ph * 5, -10, 3, 0, TAU); ctx.fill();
@@ -1396,12 +1411,22 @@ function drawHuman(ctx, h) {
   if (s.glasses) { ctx.fillStyle = '#0d0d0d'; ctx.fillRect(5, -4, 2, 8); }
   if (h.phone && !h.handsUp && !h.weapon) { ctx.fillStyle = s.skin; ctx.beginPath(); ctx.arc(3, -8, 2.6, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.fillRect(1, -8.5, 6, 3); }
   if (h.flash > 0) { ctx.globalAlpha = 0.7; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 0, 8, 12, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  // most people on the street open an umbrella when it rains (and drop it when they run)
+  if (Weather.rain > 0.25 && h.team === 'civ' && !h.handsUp && !(h.ai && h.ai.panic > 0)) {
+    if (h.umb === undefined) h.umb = Math.random() < 0.7 ? CIV_SHIRTS[(Math.random() * CIV_SHIRTS.length) | 0] : null;
+    if (h.umb) {
+      ctx.fillStyle = h.umb; ctx.beginPath(); ctx.arc(-1, 0, 15, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let k = 0; k < 4; k++) { const q = k * Math.PI / 4; ctx.moveTo(-1 + Math.cos(q) * 15, Math.sin(q) * 15); ctx.lineTo(-1 - Math.cos(q) * 15, -Math.sin(q) * 15); }
+      ctx.stroke(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-1, 0, 1.6, 0, TAU); ctx.fill();
+    }
+  }
   ctx.restore();
 }
 function drawCar(ctx, c) {
   const spr = carSprite(c.model, c.color, c.wreck);
   ctx.save(); ctx.translate(c.x, c.y);
-  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.save(); ctx.translate(4, 6); ctx.rotate(c.a); ctx.fillRect(-c.d.len / 2, -c.d.wid / 2, c.d.len, c.d.wid); ctx.restore();
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.save(); ctx.translate(2 + Sun.x * 9, 2 + Sun.y * 9); ctx.rotate(c.a); ctx.fillRect(-c.d.len / 2, -c.d.wid / 2, c.d.len, c.d.wid); ctx.restore();
   ctx.rotate(c.a);
   ctx.drawImage(spr, -c.d.len / 2 - 4, -c.d.wid / 2 - 4, c.d.len + 8, c.d.wid + 8);
   if (!c.wreck) {

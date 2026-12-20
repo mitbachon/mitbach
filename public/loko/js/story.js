@@ -255,7 +255,7 @@ const MISSIONS = [
         m.marker = null;
         return m.d.smashed >= 4;
       } },
-      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'ברחו מהמשטרה! (התמונה של מנמן משמאל מורידה 2 כוכבים)' : 'ברחו מהמשטרה! (X — מנמן מוריד 2 כוכבים)') : 'נקי', start(m, restored) {
+      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'ברח מהמשטרה! (התמונה של מנמן משמאל מורידה 2 כוכבים)' : 'ברח מהמשטרה! (X — מנמן מוריד 2 כוכבים)') : 'נקי', start(m, restored) {
         G.save.abil.menman = true;
         setWanted(2);
         if (restored) {
@@ -326,7 +326,7 @@ const MISSIONS = [
           G.pickups[G.pickups.length - 1].onPick = () => { m.d.bags++; if (m.d.bags === 1) { setWanted(3); G.radio('S', 'המשטרה בדרך. תעשו את זה מהר!'); } };
         }
       }, update: m => m.d.bags >= 3 },
-      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'אבדו את המשטרה (התמונה של ג׳וג׳ו משמאל מנקה הכל)' : 'אבדו את המשטרה (C — ג׳וג׳ו מתקשר לגולן)') : 'הביאו את הכסף למוסך', start(m, restored) {
+      { cp: true, obj: () => G.wanted > 0 ? (G.touch ? 'אבד את המשטרה (התמונה של ג׳וג׳ו משמאל מנקה הכל)' : 'אבד את המשטרה (C — ג׳וג׳ו מתקשר לגולן)') : 'הביאו את הכסף למוסך', start(m, restored) {
         if (restored) {
           setCrew(['juju'], 'here');
           const t = m.d.truck;
@@ -744,6 +744,7 @@ const MS = {
     const m = G.mission;
     const def = m.def;
     G.addMoney(def.reward);
+    Perks.gain(m.job ? 150 : 400, G.player.x, G.player.y);
     if (!m.job) { G.save.story = Math.max(G.save.story, m.idx + 1); G.stats.missions++; }
     this.cleanup(false);
     G.mission = null;
