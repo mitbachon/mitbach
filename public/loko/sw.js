@@ -1,7 +1,7 @@
 /* Offline support: every file of the game is cached on the first visit, then the game runs without internet.
    Online, game files come from the network so updates arrive; when the network is missing or too slow
    (more than 3 seconds), the cached copy is used. */
-const VERSION = 'loko-v11';
+const VERSION = 'loko-v12';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'fonts/fonts.css', 'fonts/Rubik-hebrew.woff2', 'fonts/Rubik-latin.woff2',
   'fonts/SecularOne-hebrew.woff2', 'fonts/SecularOne-latin.woff2',
