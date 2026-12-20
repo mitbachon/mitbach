@@ -474,11 +474,18 @@ function leaveCarInstant(h) {
   const side = c.pass.length % 2 ? 1 : -1;
   const candidates = [[-Math.sin(c.a), Math.cos(c.a)], [Math.sin(c.a), -Math.cos(c.a)], [-Math.cos(c.a), -Math.sin(c.a)], [Math.cos(c.a), Math.sin(c.a)]];
   if (side > 0) candidates.reverse();
+  // get out where there is room to walk: clear of walls and of other cars, never squeezed in
+  const free = (x, y) => !pointInSolid(x, y, 16) && !G.cars.some(o => o !== c && !o.gone && Math.hypot(o.x - x, o.y - y) < o.d.wid / 2 + 22);
   for (const [nx, ny] of candidates) {
-    const x = c.x + nx * (c.d.wid / 2 + 16), y = c.y + ny * (c.d.wid / 2 + 16);
-    if (!pointInSolid(x, y, 10)) { h.x = x; h.y = y; return; }
+    const x = c.x + nx * (c.d.wid / 2 + 20), y = c.y + ny * (c.d.wid / 2 + 20);
+    if (free(x, y)) { h.x = x; h.y = y; h.carGhost = G.time + 0.5; return; }
   }
-  h.x = c.x; h.y = c.y;
+  // no room right beside it: the nearest free spot further out
+  for (let r = c.d.wid / 2 + 30; r < 140; r += 14) for (let k = 0; k < 12; k++) {
+    const q = c.a + k * TAU / 12, x = c.x + Math.cos(q) * r, y = c.y + Math.sin(q) * r;
+    if (free(x, y)) { h.x = x; h.y = y; h.carGhost = G.time + 0.8; return; }
+  }
+  h.x = c.x; h.y = c.y; h.carGhost = G.time + 1.5;
 }
 
 function damageCar(c, amt, src) {
@@ -639,12 +646,14 @@ function carHumanCollisions() {
     for (const h of G.humans) {
       if (!h.alive || h.inCar) continue;
       if (Math.abs(h.x - c.x) > c.d.len || Math.abs(h.y - c.y) > c.d.len) continue;
+      if (h.carGhost > G.time && sp < 90) continue; // just got out, or was pinned: slip past a parked car
       const t = clamp((h.x - c.x) * fx + (h.y - c.y) * fy, -off, off);
       const px = c.x + fx * t, py = c.y + fy * t;
       const dx = h.x - px, dy = h.y - py, d = Math.hypot(dx, dy), mn = c.d.wid / 2 + h.r;
       if (d >= mn) continue;
       const nx = d > 0.01 ? dx / d : -fy, ny = d > 0.01 ? dy / d : fx;
       h.x = px + nx * mn; h.y = py + ny * mn;
+      h.carPushed = true;
       const rel = c.vx * nx + c.vy * ny;
       if (sp > 90 && rel > 60 && !h.down) {
         const drv = c.driver;

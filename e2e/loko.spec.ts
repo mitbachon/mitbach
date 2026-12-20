@@ -99,6 +99,36 @@ test.describe('touch (iPhone landscape)', () => {
     expect(await page.evaluate(() => window.G.mission.d.smashed)).toBe(1);
     expect(errors).toEqual([]);
   });
+  test('getting out of a boxed-in car never leaves Loko stuck', async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, true);
+    // a car parked along a wall, with cars right behind, ahead and beside it
+    await page.evaluate(() => {
+      const { G, W } = window.__loko, w = window as any;
+      const b = W.buildings.find((q: any) => q.w > 200 && !q.label);
+      for (const c of G.cars) c.gone = true;
+      const y = b.y + b.h + 23, x = b.x + b.w / 2;
+      const car = w.mkCar('sedan', x, y, 0); w.mkCar('van', x, y + 38, 0); w.mkCar('sedan', x + 62, y, 0); w.mkCar('sedan', x - 62, y, 0);
+      G.place(car.x, car.y); w.enterCar(G.player, car);
+    });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { window.__tap('#bAct', 'touchstart'); window.__tap('#bAct', 'touchend'); });
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(() => !!window.G.player.inCar)).toBe(false);
+    // the left thumb pushes down and to the right for a second
+    const start = await page.evaluate(() => ({ x: window.G.player.x, y: window.G.player.y }));
+    await page.evaluate(() => {
+      const z = document.getElementById('tzone')!, x0 = 190, y0 = innerHeight - 90;
+      const t = (x: number, y: number) => new Touch({ identifier: 3, target: z, clientX: x, clientY: y });
+      z.dispatchEvent(new TouchEvent('touchstart', { touches: [t(x0, y0)], changedTouches: [t(x0, y0)], bubbles: true, cancelable: true }));
+      z.dispatchEvent(new TouchEvent('touchmove', { touches: [t(x0 + 40, y0 + 40)], changedTouches: [t(x0 + 40, y0 + 40)], bubbles: true, cancelable: true }));
+    });
+    await page.waitForTimeout(1200);
+    const end = await page.evaluate(() => ({ x: window.G.player.x, y: window.G.player.y }));
+    expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeGreaterThan(100);
+    expect(errors).toEqual([]);
+  });
+
   test('the skip button ends a conversation and starts what it leads to', async ({ page }) => {
     const errors = watchErrors(page);
     await newGame(page, true);

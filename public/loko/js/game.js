@@ -332,6 +332,10 @@ function updatePlayer(dt) {
   const sprint = Input.down('ShiftLeft') || Input.down('ShiftRight') || (G.touch && Math.hypot(Input.L.x, Input.L.y) > 0.92);
   const sp = (sprint ? 225 : 155) * (G.rageT > 0 ? 1.15 : 1);
   p.mvx = mx * sp; p.mvy = my * sp;
+  // safety net: wanting to walk while a car keeps pushing Loko back (car against a wall) lets him slip out
+  if (p.carPushed && (mx || my)) p.pinT = (p.pinT || 0) + dt; else p.pinT = 0;
+  p.carPushed = false;
+  if (p.pinT > 0.45) { p.carGhost = G.time + 1; p.pinT = 0; }
   if (G.touch && !(Input.R.on && Math.hypot(Input.R.x, Input.R.y) > 0.18) && !G.tapShot) { if (mx || my) p.a = Math.atan2(my, mx); }
   else p.a = aim;
   if (firing && G.state === 'play' && !G.dlg.active) fire(p, p.a);
