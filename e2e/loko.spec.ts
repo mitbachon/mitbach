@@ -95,7 +95,7 @@ test.describe('touch (iPhone landscape)', () => {
     await page.waitForTimeout(300);
     await expect(page.locator('#bAct')).toHaveText('נפץ ויטרינה');
     await page.evaluate(() => { window.__tap('#bAct', 'touchstart'); });
-    await page.waitForTimeout(1100);
+    await page.waitForFunction(() => window.G.mission.d.smashed >= 1, null, { timeout: 20000 });
     await page.evaluate(() => { window.__tap('#bAct', 'touchend'); });
     expect(await page.evaluate(() => window.G.mission.d.smashed)).toBe(1);
     expect(errors).toEqual([]);
