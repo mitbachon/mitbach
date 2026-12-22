@@ -33,13 +33,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff2,webmanifest}'],
-        // the farm game (/farm/) and the gang game (/loko/) are separate pages with their own files,
+        // the farm game (/farm/), the gang game (/loko/) and the plumbing site (/zuaretz/) are separate pages with their own files,
         // never kept in this offline cache, so every visit gets their latest version
-        globIgnores: ['farm/**', 'loko/**'],
+        globIgnores: ['farm/**', 'loko/**', 'zuaretz/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
-        // older versions under /v1/ etc. and the games under /farm/ and /loko/ have their own pages
-        navigateFallbackDenylist: [/\/v\d+\//, /\/farm\//, /\/loko\//],
+        // older versions under /v1/ etc. and the pages under /farm/, /loko/ and /zuaretz/ have their own pages
+        navigateFallbackDenylist: [/\/v\d+\//, /\/farm\//, /\/loko\//, /\/zuaretz\//],
         cleanupOutdatedCaches: true,
       },
     }),
